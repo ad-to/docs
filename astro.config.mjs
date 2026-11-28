@@ -15,7 +15,7 @@ export default defineConfig({
 	// descriptions may still link the old URLs.
 	redirects: {
 		'/api/install-webhook/': '/api/webhooks/',
-		'/start/what-adto-does-not-do/': '/start/what-adto-does-not-do/',
+		'/start/what-dectog-does-not-do/': '/start/what-adto-does-not-do/',
 		'/self-hosting/privacy-and-data/': '/guides/privacy-and-data/',
 		'/self-hosting/scheduled-jobs-and-retention/': '/guides/scheduled-jobs-and-retention/',
 		'/self-hosting/attribution-internals/': '/start/attribution-internals/',
