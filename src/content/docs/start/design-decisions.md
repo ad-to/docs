@@ -211,8 +211,9 @@ the way a warm open has the whole URL. The copy is capped, and a key or value
 that is too long is dropped rather than cut. It lives on the click row, so it
 follows the click's retention and erasure; links should not carry personal
 data. Every match that names the click returns it, whichever signal found the
-click, and on a warm open the SDKs read the same keys from the opened URL with
-the same rules. The limits are on
+click. On a warm open through a Universal Link or App Link the SDKs read the
+same keys from the opened URL with the same rules; an app opened through its
+URL scheme gets the route's URL, which does not carry them. The limits are on
 [URL parameters](/links/url-parameters/#your-own-parameters). An in-app route
 still belongs in `adto_deeplink`.
 

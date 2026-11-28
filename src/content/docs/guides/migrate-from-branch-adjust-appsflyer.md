@@ -22,7 +22,7 @@ Every install report returns one `AdtoAppInstallResponse`. This table places the
 | Referring link (Branch `~referring_link`) | `install.link?.url` and `install.slug` |
 | Who invited the user (AppsFlyer `af_referrer_customer_id` or `deep_link_sub2`, Adjust `clickLabel` from `adj_label`, a Branch custom key such as `referring_user_id`) | `install.link?.referrerCustomerId`, from a link made by `createReferralLink`. The server reads it from the link, so editing the tapped URL cannot change it. See [Referral programs](/guides/referral-programs/). |
 | Campaign fields (Branch `~campaign`, `~channel`, `~feature`, `~tags`; Adjust `campaign`, `adgroup`, `creative`, `label`; AppsFlyer `pid`, `c`, `af_adset`, `af_ad`, `af_channel`) | The link's Tracking fields `label`, `campaign`, `adgroup`, `creative`, overridden per tap by `adto_label`, `adto_campaign`, `adto_adgroup`, `adto_creative`, plus `adto_tracker`. Returned as `install.clickParams`. `utm_*` is stored as well and feeds the Overview charts. |
-| Custom link data (Branch link data, AppsFlyer `deep_link_sub1` to `deep_link_sub10`) | Link `metadata` (any JSON), returned as `install.customParameters` |
+| Custom link data (Branch link data, AppsFlyer `deep_link_sub1` to `deep_link_sub10`) | Link `metadata` (any JSON), returned as `install.customParameters`, or your own parameters on the shared URL, returned as `install.clickParams.query` |
 | Identity (Branch `setIdentity`, AppsFlyer `setCustomerUserId`) | `adto.identify(customerId: ..., name: ..., email: ..., phone: ...)`; `adto.logout()` forgets it |
 | Events (Branch `BranchEvent`, Adjust event tokens, AppsFlyer `logEvent` with `af_revenue`) | `adto.trackConversion(revenue: ..., currency: ...)` and `adto.trackEvent(name)`. The first `identify` of a new customer on a fresh install records the signup lead. See [Events](/sdk/events/). |
 | Attribution read-back (AppsFlyer `onConversionDataSuccess`, Adjust attribution callback) | `onAppInstalled`, `currentAppInstall`, and `getAttributionData()`, which re-pulls `GET /api/v1/attribution` after a restart |
@@ -74,7 +74,7 @@ Adjust's tracker URL parameters keep their names in AdTo with a `adto_` prefix.
 |---|---|
 | OneLink `https://xyz.onelink.me/abc/...` | `https://{username}.adto.app/{slug}` |
 | `af_dp`, `deep_link_value` | `adto_deeplink` per tap; `ios_deep_link_path` and `android_deep_link_path` on the link |
-| `deep_link_sub1` to `deep_link_sub10` | Link `metadata` (returned as `customParameters`), or the `adto_*` tracking fields |
+| `deep_link_sub1` to `deep_link_sub10` | Link `metadata` (returned as `customParameters`), the `adto_*` tracking fields, or your own parameters on the URL (`clickParams.query`) |
 | `af_web_dp` | The link's `fallback_url` or `adto_fallback` |
 | `af_ios_url`, `af_android_url` | `adto_redirect_ios`, `adto_redirect_android`, or the link's `redirect_url` |
 | `af_r` | `adto_redirect` |
