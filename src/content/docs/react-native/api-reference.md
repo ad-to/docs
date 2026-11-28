@@ -141,10 +141,10 @@ The SDK queues events durably (at most 1000, batches of 100, an event over 32 KB
 | `error` | `AdtoError \| null` | Why it could not be processed. |
 | `linkResolution` | `AdtoLinkResolution \| null` | The link as the server describes it, when it resolved. |
 | `inApp` | `boolean` | Passed to `handleUrl`. |
-| `clickParams` | `AdtoClickParams \| null` | The `adto_*` values of `originalUrl`. |
-| `queryParameters` | `Record<string, string>` | Every query parameter of `originalUrl`, for the app's own keys. Only `adto_*` values survive a deferred install. |
+| `clickParams` | `AdtoClickParams \| null` | The `adto_*` values and the own parameters (`query`) of `originalUrl`; `null` when it has neither. |
+| `queryParameters` | `Record<string, string>` | Every query parameter of `originalUrl`, unfiltered. `clickParams.query` holds the app's own keys by the server's rules, the same map a deferred install returns. |
 
-`AdtoClickParams`: `deepLink` (`adto_deeplink`: the in-app route; on a warm open the raw value), `label`, `campaign`, `adgroup`, `creative`, `tracker`.
+`AdtoClickParams`: `deepLink` (`adto_deeplink`: the in-app route; on a warm open the raw value), `label`, `campaign`, `adgroup`, `creative`, `tracker`, and `query` (the URL's own parameters, by the rules on [URL parameters](/links/url-parameters/#your-own-parameters)).
 
 `isResolved(click)`: whether the click resolved with no error.
 
@@ -164,7 +164,7 @@ The SDK queues events durably (at most 1000, batches of 100, an event over 32 KB
 | `clickedAt` | `Date \| null` | When the credited link was tapped. |
 | `link` | `AdtoAppInstallLink \| null` | `slug`, `target`, `url`, `createdAt`, `metadata` of a credited permanent link, and `referrerCustomerId`: the customer whose referral link brought the install, else null (set by the server from the link, never from the tapped URL). |
 | `customParameters` | `object \| null` | The permanent link's metadata. |
-| `clickParams` | `AdtoClickParams \| null` | The credited click's `adto_*` values. |
+| `clickParams` | `AdtoClickParams \| null` | The credited click's `adto_*` values and its own parameters (`query`). |
 | `deepLink` | `string \| null` | The route to open. |
 | `routing` | `AdtoDeferredRoute \| null` | A medium-confidence candidate to route to without credit: `username`, `slug`, `deepLink`, `clickParams`, `confidence`, `clickedAt`. |
 | `fraudFlags` | `string[]` | Fraud rules the install tripped. |

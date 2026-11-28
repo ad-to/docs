@@ -79,7 +79,7 @@ An install is the first launch of the app on a device, registered once by the SD
 | `referrer_source` | Which deterministic reader won: `google_play`, `huawei`, `samsung`, `xiaomi`, `vivo` or `meta`. |
 | `match_confidence` | `guaranteed`, `high`, `medium`, `low` or `null`. |
 | `routing` | A route the app may open even without credit: present whenever the install is matched, and at `medium` confidence with `matched: false`. |
-| `username`, `slug`, `link`, `click_params`, `deep_link`, `clicked_at` | The matched link and the click's `adto_*` values. `link` is only present for permanent links. |
+| `username`, `slug`, `link`, `click_params`, `deep_link`, `clicked_at` | The matched link, and the click's `adto_*` values and own parameters (`click_params.query`). `link` is only present for permanent links. |
 | `is_reinstall`, `install_state` | Reinstall detection (same device seen before, or the SDK's own classification) and the client's `install` / `reinstall` / `update` classification. |
 | `fraud_flags` | [Fraud rule](/start/fraud-rules/) hits such as `emulator` or `click_reuse`. |
 | `apple_search_ads` | Always present; `null` until the SDK ever sent an AdServices token. |

@@ -95,7 +95,7 @@ The `data` of `app.installed` and `app.install_updated`:
   "country": "DE",
   "ip_hash": "9c1185a5c5e9fc54612808977ee8f548b2258d31f3f7a2b5a4e2f7c3d1b0a9e8",
   "clicked_at": "2026-10-12T08:59:12.000Z",
-  "click_params": { "deep_link": "sale/42", "label": null, "campaign": "spring", "adgroup": null, "creative": null, "tracker": null },
+  "click_params": { "deep_link": "sale/42", "label": null, "campaign": "spring", "adgroup": null, "creative": null, "tracker": null, "query": null },
   "deep_link": "sale/42",
   "apple_search_ads": null,
   "processed_at": "2026-10-12T09:03:40.000Z"
@@ -123,7 +123,7 @@ The `data` of `app.installed` and `app.install_updated`:
 | `country` | string or null | Where the install request came from: a two-letter country code (`XX` unknown), for organic and credited installs alike. |
 | `ip_hash` | string or null | The salted SHA-256 of the install request's IP (IPv6 cut to /64). |
 | `clicked_at` | string or null | The matched click's time; `null` when `matched` is false. |
-| `click_params` | object or null | `deep_link`, `label`, `campaign`, `adgroup`, `creative`, `tracker` from the matched click; `null` when `matched` is false or when the click carried none. |
+| `click_params` | object or null | `deep_link`, `label`, `campaign`, `adgroup`, `creative`, `tracker` and `query` (the tapped URL's own parameters, see [URL parameters](/links/url-parameters/#your-own-parameters)) from the matched click; `null` when `matched` is false or when the click carried none. |
 | `deep_link` | string or null | Mirrors `click_params.deep_link`. |
 | `apple_search_ads` | object or null | Same object as on the verdict: `null` until a token was sent, then `status`, `attribution`, `resolved_at` and, once Apple answered, the campaign record. An `app.install_updated` triggered by Apple has `"status": "resolved"`. |
 | `processed_at` | string | When the payload was built. |
