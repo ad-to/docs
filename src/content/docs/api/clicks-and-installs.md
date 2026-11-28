@@ -168,7 +168,7 @@ When a blocked rule withholds the credit, the response has `"matched": false`, `
     "username": "acme",
     "slug": "spring-sale",
     "deep_link": "sale/42",
-    "click_params": { "deep_link": "sale/42", "label": null, "campaign": "spring", "adgroup": null, "creative": null, "tracker": null },
+    "click_params": { "deep_link": "sale/42", "label": null, "campaign": "spring", "adgroup": null, "creative": null, "tracker": null, "query": null },
     "confidence": "guaranteed",
     "clicked_at": "2026-10-12T08:59:12.000Z"
   },
@@ -183,7 +183,7 @@ When a blocked rule withholds the credit, the response has `"matched": false`, `
     "metadata": { "screen": "sale" }
   },
   "custom_params": { "screen": "sale" },
-  "click_params": { "deep_link": "sale/42", "label": null, "campaign": "spring", "adgroup": null, "creative": null, "tracker": null },
+  "click_params": { "deep_link": "sale/42", "label": null, "campaign": "spring", "adgroup": null, "creative": null, "tracker": null, "query": null },
   "deep_link": "sale/42",
   "clicked_at": "2026-10-12T08:59:12.000Z",
   "install_id": "3d2b6c1e-8f0a-4b7c-9d2e-5a6b7c8d9e0f"
@@ -209,7 +209,7 @@ When a blocked rule withholds the credit, the response has `"matched": false`, `
 | `username`, `slug` | string | when matched | The matched link. |
 | `link` | object | when matched **and** the link is permanent | `slug`, `target`, `url`, `created_at`, `metadata`. A temporary-link match has `username` and `slug` but no `link`. |
 | `custom_params` | JSON or null | when matched | The permanent link's `metadata`; `null` for temporary links or when none is set. |
-| `click_params` | object or null | when matched | The matched click's `adto_*` values: `deep_link`, `label`, `campaign`, `adgroup`, `creative`, `tracker`. `null` when the click carried none. |
+| `click_params` | object or null | when matched | The matched click's `adto_*` values (`deep_link`, `label`, `campaign`, `adgroup`, `creative`, `tracker`) and `query`, the tapped URL's own parameters as `{key: value}` or `null` (see [URL parameters](/links/url-parameters/#your-own-parameters)). The whole object is `null` when the click stored none of them. |
 | `deep_link` | string or null | when matched | Mirrors `click_params.deep_link`. |
 | `clicked_at` | string or null | when matched | The matched click's time. |
 

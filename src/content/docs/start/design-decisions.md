@@ -205,6 +205,17 @@ route that must also survive the trip through the store goes in `adto_deeplink`
 URL's other parameters on the click to return them after the install: the click
 would store whatever a visitor's URL holds, personal data included, and an app
 would build on parameters that only some paths deliver.
+*Note (2026-11-20):* reversed. A tap now also keeps a bounded copy of the URL's
+other parameters, and the install verdict returns it as `click_params.query`,
+the way a warm open has the whole URL. The copy is capped, and a key or value
+that is too long is dropped rather than cut. It lives on the click row, so it
+follows the click's retention and erasure; links should not carry personal
+data. Every match that names the click returns it, whichever signal found the
+click. On a warm open through a Universal Link or App Link the SDKs read the
+same keys from the opened URL with the same rules; an app opened through its
+URL scheme gets the route's URL, which does not carry them. The limits are on
+[URL parameters](/links/url-parameters/#your-own-parameters). An in-app route
+still belongs in `adto_deeplink`.
 
 **27. No ad-network click route.** Ad networks cannot send
 AdTo their clicks server to server, and the advertising id is stored but never

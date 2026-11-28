@@ -248,13 +248,13 @@ The public resolve result, for permanent and temporary links. Only a live link r
 | `isResolved` | `bool get` | `linkResolution != null && error == null` |
 | `targetUrl` | `String? get` | `linkResolution?.target` |
 | `linkType` | `String? get` | `linkResolution?.type` |
-| `clickParams` | `AdtoClickParams? get` | The `adto_*` parameters of `originalUrl`, or `null` |
+| `clickParams` | `AdtoClickParams? get` | The `adto_*` parameters and the own parameters (`query`) of `originalUrl`, or `null` |
 
 Extension `AdtoLinkClickX` on `AdtoLinkClick`: `Map<String, String>? get queryParameters`, `String? queryParameter(String key)`, `String? get path`, `String? get host`, `String? get scheme`, `String? get fragment`, all read from `originalUrl`.
 
 ### AdtoClickParams
 
-The per-click `adto_*` overrides.
+The per-click `adto_*` overrides, and the URL's own parameters.
 
 | Field | Type | Query parameter |
 |---|---|---|
@@ -264,6 +264,7 @@ The per-click `adto_*` overrides.
 | `adgroup` | `String?` | `adto_adgroup` |
 | `creative` | `String?` | `adto_creative` |
 | `tracker` | `String?` | `adto_tracker` |
+| `query` | `Map<String, String>?` | The URL's own parameters (`?product=camera&ref=u_1`): data a share adds to a link, there after the install too. Without `adto_*`, `utm_*` and `_ch` / `_ipad` / `_ref`; a repeated key at its first valid value, the pairs taken in URL order; at most 20 keys and 2 KB, a key over 64 or a value over 256 characters left out; `null` when none is left. A warm open reads it from the opened URL with the server's rules. On a `medium`-confidence install (`matched: false`) it is on `routing.clickParams` instead. |
 
 `bool get isEmpty`, `AdtoClickParams.fromJson(Map<String, dynamic>)` (the server's `click_params` shape), `static AdtoClickParams? fromUri(Uri uri)` (`null` when the URL carries none), `Map<String, dynamic> toJson()`.
 
@@ -287,7 +288,7 @@ The verdict on `onAppInstalled`, `currentAppInstall`, `getAttributionData()` and
 | `clickedAt` | `DateTime?` | | The credited click's time |
 | `link` | `AdtoAppInstallLink?` | | The credited permanent link |
 | `customParameters` | `Map<String, dynamic>?` | | The credited link's metadata |
-| `clickParams` | `AdtoClickParams?` | | The credited click's `adto_*` values |
+| `clickParams` | `AdtoClickParams?` | | The credited click's `adto_*` values and its own parameters (`query`) |
 | `deepLink` | `String?` | | `clickParams?.deepLink`, the route to open |
 | `replayed` | `bool` | `false` | The server returned a stored verdict for a known attempt id |
 | `isReinstall` | `bool` | `false` | Server or client reinstall detection |

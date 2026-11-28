@@ -115,7 +115,7 @@ What a `AdtoLinkClick` carries:
 | `username`, `slug` | Parsed from the URL; `'unknown'` when parsing failed. |
 | `linkResolution` | The public `GET /api/v1/resolve/{username}/{slug}` answered. It is `null` when the request failed; the click and the open were still reported. |
 | `error` | The URL is not an AdTo link (`Invalid AdTo URL format`), processing failed, or the SDK was not initialized. |
-| `clickParams` (getter) | The URL carries `adto_*` parameters. `deepLink` is the raw `adto_deeplink` value as it appeared in the URL. |
+| `clickParams` (getter) | The URL carries `adto_*` parameters or its own (`query`, flutter_adto 1.2 and later). `deepLink` is the raw `adto_deeplink` value as it appeared in the URL. |
 | `isResolved`, `targetUrl`, `linkType` (getters) | Convenience views on `linkResolution`. |
 
 The `AdtoLinkClickX` extension adds `queryParameters`, `queryParameter(key)`, `path`, `host`, `scheme` and `fragment`, all read from `originalUrl`. `AdtoLinkResolution` is described on the [API reference](/sdk/api-reference/); its `target` is `null` when the link inherits the app's fallback URL.

@@ -69,7 +69,7 @@ Five free-form values are stored on the click and handed back to the app after a
 | `adto_creative` | The link's **Creative** |
 | `adto_tracker` | Nothing; it has no link-level default |
 
-Each value is trimmed; an empty value or one with control characters is dropped; longer values are truncated to 255 characters. The link's defaults are the Tracking fields of a permanent link (temporary links have none). The six stored values (`deep_link` plus the five above) live in the click's `link_params` and come back as `click_params` on the verdict and on the webhook, and as `AdtoClickParams` in the SDK, with `deepLink`, `label`, `campaign`, `adgroup`, `creative` and `tracker`.
+Each value is trimmed; an empty value or one with control characters is dropped; longer values are truncated to 255 characters. The link's defaults are the Tracking fields of a permanent link (temporary links have none). The six stored values (`deep_link` plus the five above) live in the click's `link_params` and come back as `click_params` on the verdict and on the webhook, and as `AdtoClickParams` in the SDK, with `deepLink`, `label`, `campaign`, `adgroup`, `creative` and `tracker`. The tap's own parameters ride in the same object as `query` (see [Your own parameters](#your-own-parameters)).
 
 ## `adto_referrer`: who shared the link
 
@@ -112,7 +112,7 @@ So `https://shop.example.com/sale` behind a link with `utm_source=newsletter` op
 
 Keys without the `adto_` or `utm_` prefix, such as a share-time `ref` or an `item`, never change routing. They still reach the app and, when the link asks, the website.
 
-**The app.** After a deferred install the verdict carries them as `click_params.query`, `{"productId": "42"}`. The SDKs expose that as `clickParams.query` (flutter_adto 1.2 and later, react-native-adto 1.0). On a `medium`-confidence install, which routes the user without crediting the link (`matched: false`), they are on `routing.clickParams.query` instead. On a warm open the SDKs fill the same field from the opened URL with the server's rules, so the app reads the same keys in both cases:
+**The app.** After a deferred install the verdict carries them as `click_params.query`, `{"productId": "42"}`. The SDKs expose that as `clickParams.query` (flutter_adto 1.2 and later, react-native-adto 1.0). On a `medium`-confidence install, which routes the user without crediting the link (`matched: false`), they are on `routing.clickParams.query` instead. On a warm open the SDKs fill the same field from the opened URL with the server's rules, so an app that a Universal Link or App Link opened reads the same keys in both cases:
 
 ```dart
 adto.onLinkClick.listen((click) => show(click.clickParams?.query)); // installed: {productId: 42}
@@ -125,7 +125,7 @@ The rules:
 - **Included:** each key at its first valid value, the pairs taken in URL order, at most 20 keys and 2 KB.
 - **Dropped:** a key over 64 characters or a value over 256, `utm_*` keys (they are on the click already), and AdTo's [reserved parameters](#reserved-parameters).
 
-A warm open still has the whole opened URL, unfiltered, in `click.queryParameters`.
+A warm open still has the whole opened URL, unfiltered, in `click.queryParameters`. An app opened through its URL scheme, as the Android intent bounce and the "Open in app" buttons do, gets the route's URL instead, which carries none of the tapped URL's parameters.
 
 **The website.** Turn on **Pass the link's query parameters to website destinations** in the link editor, under Tracking. Over the API, set `forward_query: true` on the link. The tap's own parameters are then copied onto every web destination that `utm_*` values reach (see above):
 
