@@ -323,7 +323,7 @@ How the round-trip runs:
 
 | `touch` field | Meaning |
 |---|---|
-| `network` | `apple_ads`. More networks will come, so read it as an open list. |
+| `network` | `apple_ads`. Read it as an open list: a value your code doesn't know is a network added after it was written. |
 | `kind` | `click` (the user tapped the ad) or `view` (the user saw it: a view-through). |
 | `touched_at` | When, as the network reports it (ISO 8601), else `null`. Apple sends a time (its `click_date` or `impression_date`) only when the user allowed tracking. |
 | `campaign_id`, `ad_group_id`, `ad_id` | The network's ids as strings, in every network's shape (Apple's numbers as text), matching the network's own reports. On another network the ad group is an ad set and the ad a creative. |
