@@ -9,16 +9,16 @@ The Settings screen, at https://dashboard.adto.app/dashboard/settings, groups it
 
 | Tab | Cards |
 |---|---|
-| **General** | [Account](#account), [Revenue currency](#revenue-currency), [Test environment](#test-environment) |
+| **General** | [Account](#account), [Revenue currency](#revenue-currency), [Test environment](#test-environment), [Test devices](#test-devices) |
 | **Team** | [Team](#team) |
 | **Billing** | [Plan](#plan) |
 | **Links & domains** | [Link configuration](#link-configuration), [Custom domain](#custom-domain), [QR code style](#qr-code-style) |
 | **Developers** | [Account key](#account-key), [SDK keys](#sdk-keys), [Flutter SDK quickstart](#flutter-sdk-quickstart), [Site keys](#site-keys), [Connected apps](#connected-apps) |
 | **Audit log** | [Audit log](#audit-log) |
 
-Which you see depends on your [role](/dashboard/account-and-sign-in/#teams) in the account: **Account key** is for owners; **SDK keys** and the **Team** and **Audit log** tabs are hidden from viewers; only owners can change the revenue currency and the retention window. **Billing** shows only where the deployment bills, as the hosted service does. A tab you cannot see opens **General** instead.
+Which you see depends on your [role](/dashboard/account-and-sign-in/#teams) in the account: **Account key** is for owners; **SDK keys**, **Test devices** and the **Team** and **Audit log** tabs are hidden from viewers; only owners can change the revenue currency and the retention window. **Billing** shows only where the deployment bills, as the hosted service does. A tab you cannot see opens **General** instead.
 
-Links from before the tabs still land in the right place: `#billing`, a plan picked on the pricing page (`?plan=`) and the return from checkout (`?billing=done`) open **Billing**; `#custom-domain` opens **Links & domains**; `#team` opens **Team**; `#audit-log` opens **Audit log**; `#test-environment` and `#revenue-currency` open **General**.
+Links from before the tabs still land in the right place: `#billing`, a plan picked on the pricing page (`?plan=`) and the return from checkout (`?billing=done`) open **Billing**; `#custom-domain` opens **Links & domains**; `#team` opens **Team**; `#audit-log` opens **Audit log**; `#test-environment`, `#test-devices` and `#revenue-currency` open **General**.
 
 Messages appear in a banner above the cards of every tab: green for a copied or regenerated key, red for an error.
 
@@ -123,6 +123,10 @@ The people who work in this account: the account itself (always an owner), then 
 A second account, `t-<username>`, for debug builds. **Create test environment** makes it with copies of your apps and shows its first SDK key; the key is also listed under **SDK keys** in the test environment. Put that key in debug builds: their installs, events, customers and links stay out of your live numbers, and test links carry `t-<username>` where yours carry your username (`https://t-acme.adto.app/<slug>` on the hosted service), so add that host to the debug build's associated domains.
 
 Once it exists, a **Live** / **Test** switch sits at the top of the sidebar. In the test environment every page shows the test account, an amber banner says so, and **Back to live** returns. Keys you create there are test keys; the custom domain stays with the live account. Changes made there are recorded in the test environment's own audit log, under your email, except team changes: the team is the live account's, so an invite or a role change made while in Test is in the live account's log. The test environment is never signed in to on its own: it has no password.
+
+## Test devices
+
+The phones and emulators your team tests the app on. No [fraud rule](/start/fraud-rules/#test-devices) runs on their installs, late claims or referrals, so a test is never flagged or blocked. Each row shows the device's name (or **Unnamed device**), its device ID and when it was added. Owners add a device by its **Device ID** and an optional **Name**, and **Remove** one; members see the list. The quickest way to add your own phone is **Mark as a test device** in one of its installs on the [Installs](/dashboard/installs/#the-install-detail) page, where its device ID is. A device counts from its next install on. The live account and its test environment each keep their own list, at most 100 devices.
 
 ## Audit log
 

@@ -1,6 +1,6 @@
 ---
 title: Fraud rules
-description: Every fraud rule AdTo checks installs and referrals against, how strong each one is, and what an app gets when it blocks a rule instead of only flagging it.
+description: Every fraud rule AdTo checks installs and referrals against, how strong each one is, what an app gets when it blocks a rule instead of only flagging it, and the test devices no rule runs on.
 sidebar:
   order: 4
 ---
@@ -69,6 +69,16 @@ On the [Apps](/dashboard/apps/) page, **Fraud rules** lists every rule with a ch
 The rules that acted on an install are in `blocked_by` on the webhook, the Installs list and exports.
 
 A fingerprint match whose credit was withheld can still be upgraded by a store referrer that arrives on a later launch: the claim judges the install again against the new tap, and if no blocked rule hits, the install is credited. An install a store referrer or pasted link decided stays as it is.
+
+## Test devices
+
+Testing trips the rules: an emulator, a reinstall seconds after a tap, a build installed from Android Studio, ten installs a day from the office network. If the app blocks those rules, the test install loses the very credit you are testing. List the phones and emulators your team tests on as **test devices**, and no rule runs on them.
+
+- **Add one** from an install of it: open the install on the [Installs](/dashboard/installs/#the-install-detail) page and select **Mark as a test device** under **This device's data**. You can also paste its device ID under [Settings, Test devices](/dashboard/settings/#test-devices). The device ID is the one the SDK sends: the Android ID on Android, the IDFV on iOS. The SDK sends it only when its `collect` includes the device tier.
+- **What it changes:** an install, a late claim or a referral from a test device has no `fraud_flags`, and nothing is blocked. The install detail says **No fraud rule ran: the install came from a test device**. The ladder's own rules (`stale_clipboard`, `stale_meta`, `click_reuse`) are skipped too, but the attribution windows still apply: an old pasted link routes the user without credit, and a reused tap earns none.
+- **From when:** a device counts from its next install on. Installs it made before keep their flags.
+- **Who:** members see the list; only owners change it, as only owners choose the rules an app blocks. The live account and its [test environment](/dashboard/settings/#test-environment) each keep their own list, at most 100 devices.
+- **When the ID changes:** an Android ID differs between builds signed with different keys, so a debug build and the store build on one phone are two test devices. On iOS the SDK keeps the IDFV in the Keychain, so it survives a reinstall, unless the app sets `persistDeviceId: false` or the Keychain is reset (as `xcrun simctl keychain booted reset` does on the simulator). If a device starts getting flagged again, add the ID of its latest install. Erasing a device's data does not take it off the list.
 
 ## Where you see flags
 
