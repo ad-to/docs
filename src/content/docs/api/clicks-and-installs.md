@@ -295,11 +295,14 @@ How the round-trip runs:
 
 ## Ad networks
 
-`network` on the verdict says which ad network has the install, in one shape for every network. Today the only network is Apple Ads, asked when the SDK sends `asa_token`.
+`network` on the verdict says which ad network has the install, in one shape for every network. Two networks are asked:
+
+- **Apple Ads**, when the SDK sends `asa_token` (iOS).
+- **Meta**, when the app's [Meta key](/dashboard/apps/#meta-ads) opened the ad Meta encrypts into the Google Play install referrer (Android). Meta's answer is there when the install is, so it is never `pending`.
 
 | `network` | When |
 |---|---|
-| `null` | No network was asked about the install: the SDK sent no Apple Search Ads token. |
+| `null` | No network was asked about the install: the SDK sent no Apple Search Ads token, and no Meta ad was opened from the referrer. |
 | `{"status": "pending", "touch": null}` | A network was asked and has not answered. The install response reads this whenever it carried a token, since Apple is asked after the response is sent: [`GET /api/v1/attribution`](/api/events-and-attribution/#get-apiv1attribution) and the `app.install_updated` webhook bring the answer. |
 | `{"status": "resolved", "touch": null}` | Every network asked has answered and none has the install: an AdTo link has it, or nobody does. |
 | `{"status": "resolved", "touch": {…}}` | A network has the install. `touch` is the ad behind it. |
@@ -316,6 +319,25 @@ How the round-trip runs:
     "ad_group_id": "542317095",
     "ad_group_name": null,
     "ad_id": "542317136",
+    "ad_name": null,
+    "claim_id": null
+  }
+}
+```
+
+```json title="An install Meta has"
+"network": {
+  "status": "resolved",
+  "touch": {
+    "network": "meta",
+    "kind": "click",
+    "touched_at": "2026-11-30T09:12:44.000Z",
+    "campaign_id": "120231234567890126",
+    "campaign_name": "Spring launch – app installs",
+    "ad_group_id": "120231234567890125",
+    "ad_group_name": "Spring – Android – Brazil",
+    "ad_id": "120231234567890124",
+    "ad_name": "Creator video 3",
     "claim_id": null
   }
 }
@@ -323,12 +345,12 @@ How the round-trip runs:
 
 | `touch` field | Meaning |
 |---|---|
-| `network` | `apple_ads`. Read it as an open list: a value your code doesn't know is a network added after it was written. |
-| `kind` | `click` (the user tapped the ad) or `view` (the user saw it: a view-through). |
-| `touched_at` | When, as the network reports it (ISO 8601), else `null`. Apple sends a time (its `click_date` or `impression_date`) only when the user allowed tracking. |
-| `campaign_id`, `ad_group_id`, `ad_id` | The network's ids as strings, in every network's shape (Apple's numbers as text), matching the network's own reports. On another network the ad group is an ad set and the ad a creative. |
-| `campaign_name`, `ad_group_name` | `null` until a network reports names. Apple sends ids only. |
-| `claim_id` | The network's own id for its claim, when it has one. Apple sends none. |
+| `network` | `apple_ads` or `meta`. Read it as an open list: a value your code doesn't know is a network added after it was written. |
+| `kind` | `click` (the user tapped the ad) or `view` (the user saw it: a view-through). Meta's is always `click`: the Play referrer carries a tap that led to the store. |
+| `touched_at` | When, as the network reports it (ISO 8601), else `null`. Apple sends a time (its `click_date` or `impression_date`) only when the user allowed tracking; Meta always sends one. |
+| `campaign_id`, `ad_group_id`, `ad_id` | The network's ids as strings (Apple's numbers as text; Meta's 18-digit ids exactly), matching the network's own reports. On Meta the campaign is the Ads Manager campaign, the ad group the ad set and the ad the ad. |
+| `campaign_name`, `ad_group_name`, `ad_name` | The names, when the network reports them: Meta does, Apple sends ids only (`null`). |
+| `claim_id` | The network's own id for its claim, when it has one. Apple and Meta send none. |
 
 A network has an install only when both hold:
 
@@ -337,6 +359,6 @@ A network has an install only when both hold:
 
 A credited link keeps the install whatever a network answers later, because the app has already acted on that verdict. A later claim that credits a link takes the install from the network. Fraud rules decide an AdTo link's credit, not a network's own claim: the install's `fraud_flags` still show, and changing which rules an app blocks never changes a past install's `network`.
 
-`matched`, `type` and the link fields keep their meanings. An install Apple Ads has reads `matched: false` and `type: "organic"`, with the ad in `network`. `network` is worked out from the stored install on every read, so it always agrees with `matched`. When a claim brings a new token after an `invalid` or `expired` answer, `status` goes back to `pending`.
+`matched`, `type` and the link fields keep their meanings. An install Apple Ads or Meta has reads `matched: false` and `type: "organic"`, with the ad in `network`. `network` is worked out from the stored install on every read, so it always agrees with `matched`. When a claim brings a new token after an `invalid` or `expired` answer, `status` goes back to `pending`.
 
-The webhooks' **Only attributed** filter and the Overview's [Apple Search Ads](/dashboard/overview/#apple-search-ads) card still go by Apple's own answer (`apple_search_ads.status: "resolved"`), not by `network`. The raw export carries `network` as [columns](/api/export/#columns), and the dashboard's [install detail](/dashboard/installs/#the-install-detail) shows it.
+The webhooks' **Only attributed** filter goes by each network's own answer, not by `network`: Apple's (`apple_search_ads.status: "resolved"`), or a Meta ad opened from the referrer, even on an install a link keeps. The Overview's [Apple Search Ads](/dashboard/overview/#apple-search-ads) card goes by Apple's answer. The raw export carries `network` as [columns](/api/export/#columns), and the dashboard's [install detail](/dashboard/installs/#the-install-detail) shows it.
