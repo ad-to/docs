@@ -31,7 +31,7 @@ The oldest app is the account's default app. It serves links created with **Defa
 
 ## The editor
 
-The editor replaces the table while it is open. Its top bar reads **Apps /** and the app's name for a saved app (the **Apps** link goes back to the table), or **Register your first app** or **New app** with the line "Only the name is required. Fill in each platform as you set it up." The top bar holds **Delete** (saved apps), **Close** (**Discard** once something changed) and **Save changes** (**Add app** for a new app). The sections are in tabs under the top bar: **Setup** (saved apps only), **General** (name, fallback URL, desktop, social preview), **Platforms** (iOS, Android, React Native), **Integrations** (webhooks, store notifications), **Fraud rules** and **Advanced**. A saved app opens on Setup, a new one on General. **Save changes** saves every tab at once. A link to a section, such as the checklist's **Open iOS settings** or `/dashboard/apps?app=<id>#app-ios`, opens its tab. The editor is always open while the account has no app.
+The editor replaces the table while it is open. Its top bar reads **Apps /** and the app's name for a saved app (the **Apps** link goes back to the table), or **Register your first app** or **New app** with the line "Only the name is required. Fill in each platform as you set it up." The top bar holds **Delete** (saved apps), **Close** (**Discard** once something changed) and **Save changes** (**Add app** for a new app). The sections are in tabs under the top bar: **Setup** (saved apps only), **General** (name, fallback URL, desktop, social preview), **Platforms** (iOS, Android, React Native), **Integrations** (webhooks, store notifications, Meta ads), **Fraud rules** and **Advanced**. A saved app opens on Setup, a new one on General. **Save changes** saves every tab at once. A link to a section, such as the checklist's **Open iOS settings** or `/dashboard/apps?app=<id>#app-ios`, opens its tab. The editor is always open while the account has no app.
 
 ### Are we live yet?
 
@@ -150,6 +150,21 @@ Shown for a saved app. **Turn on store notifications** creates the app's two URL
 | **Refresh** | Reloads the list below. |
 
 Below the buttons, the last 20 notifications: time received, store, notification type (with subtype and a non-production environment), transaction id, and the result (`recorded`, `updated`, `duplicate`, `ignored`, `unmatched`, `test`, `rejected`). What each notification records is on [Revenue](/sdk/revenue/#store-notifications).
+
+### Meta ads
+
+Shown for a saved app, under **Integrations**. An Android install from a Facebook or Instagram ad arrives with Meta's campaign, ad set and ad encrypted in its Google Play install referrer, which the SDK already sends. Only the app's own key opens it.
+
+| Item | Meaning |
+|---|---|
+| **Install Referrer Decryption Key** | Copy it from Meta's App Dashboard → your app → App settings → Basic → Android (when the app has a **Facebook App ID**, the hint below the field links straight to that app's Basic settings): 64 hexadecimal characters (spaces and capitals are ignored). **Save key** (or Enter) stores it encrypted; it is never shown again. When the app already has installs from Meta ads, the key must open one of the latest 20 of them, or it is refused with "This key does not open the Meta install referrers this app has received" and nothing is saved. |
+| **Install Referrer Decryption Key ending in …abcd** | Shown once a key is saved, with the day it was saved. |
+| **Replace key** | Shows the field again; the new key goes through the same check. |
+| **Remove** | Deletes the key after a confirmation. New installs from Meta ads stay closed until a key is saved again; installs already opened keep their campaign. |
+
+With a key saved, each new install's referrer is opened as it arrives (or when a late claim first brings it), and the app's earlier installs are opened once, in the background. Meta's record is stored on the install: campaign, ad set and ad with their ids and names, the ad account, the objective, and the platform and placement (for example `instagram` and `instagram_reels`). Meta's long ids are kept exactly, as text. The verdict the app received doesn't change, and nothing is sent to webhooks. A referrer from another Meta app's ads, or one Meta didn't encrypt, stays as it is.
+
+The key belongs to the Meta app the ads run under, which isn't always the one in the **Facebook App ID** field above. Each Meta referrer names its Meta app, so a key that opens none of them is the wrong one.
 
 ### Fraud rules
 
