@@ -320,6 +320,8 @@ How the round-trip runs:
     "ad_group_name": null,
     "ad_id": "542317136",
     "ad_name": null,
+    "publisher": null,
+    "placement": null,
     "claim_id": null
   }
 }
@@ -338,6 +340,8 @@ How the round-trip runs:
     "ad_group_name": "Spring – Android – Brazil",
     "ad_id": "120231234567890124",
     "ad_name": "Creator video 3",
+    "publisher": "instagram",
+    "placement": "instagram_reels",
     "claim_id": null
   }
 }
@@ -350,6 +354,7 @@ How the round-trip runs:
 | `touched_at` | When, as the network reports it (ISO 8601), else `null`. Apple sends a time (its `click_date` or `impression_date`) only when the user allowed tracking; Meta always sends one. |
 | `campaign_id`, `ad_group_id`, `ad_id` | The network's ids as strings (Apple's numbers as text; Meta's 18-digit ids exactly), matching the network's own reports. On Meta the campaign is the Ads Manager campaign, the ad group the ad set and the ad the ad. |
 | `campaign_name`, `ad_group_name`, `ad_name` | The names, when the network reports them: Meta does, Apple sends ids only (`null`). |
+| `publisher`, `placement` | Where the ad ran and the place in it, when the network says. Meta's `publisher` is its app: `instagram`, `facebook`, `messenger`, `whatsapp` or `audience_network`; its `placement` is a place such as `instagram_reels`, `instagram_stories` or `status`, or `null` when Meta gives none. Apple sends neither (`null`). |
 | `claim_id` | The network's own id for its claim, when it has one. Apple and Meta send none. |
 
 A network has an install only when both hold:
