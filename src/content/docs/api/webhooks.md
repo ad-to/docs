@@ -11,7 +11,7 @@ AdTo POSTs events to your own backend: every install verdict, your users signing
 
 **Add webhook** asks for the URL (http or https), whether it takes this app's events or every app's, whether it takes **only attributed** events, and the events (all but `click.recorded` are ticked at first). **Edit** changes all of these later and keeps the secret. The response to an add shows the signing secret, `whsec_` and 64 hex characters, **once**: copy it then. **Rotate secret** replaces it and shows the new one once; the old one stops working at once. The server keeps the secret encrypted and never returns it again.
 
-**Only attributed** skips what no link earned: an organic install (`app.installed`, `app.install_updated`), a `customer.identified` on an organic install, and an `event.conversion` or `event.lead` without a `slug`. `app.opened`, `referral.converted` and `click.recorded` always come from a link and always pass; link changes and the test event are never filtered.
+**Only attributed** skips what no link earned: an organic install (`app.installed`, `app.install_updated`), a `customer.identified` on an organic install, and an `event.conversion` or `event.lead` without a `slug`. An install Apple Search Ads attributed (`apple_search_ads.status: "resolved"`) passes, by Apple's own answer rather than by `network`, and so does one whose Meta ad was opened from its Play referrer. `app.opened`, `referral.converted` and `click.recorded` always come from a link and always pass; link changes and the test event are never filtered.
 
 Which app an event concerns: for installs, the credited or routed link's app, else the install's own app (the one whose Android package or iOS bundle ID equals the `package_name` the SDK sends), else the oldest app; for events, opens, referrals, clicks and links, the link's app, else the oldest app.
 
@@ -98,6 +98,7 @@ The `data` of `app.installed` and `app.install_updated`:
   "click_params": { "deep_link": "sale/42", "label": null, "campaign": "spring", "adgroup": null, "creative": null, "tracker": null, "query": null },
   "deep_link": "sale/42",
   "apple_search_ads": null,
+  "network": null,
   "processed_at": "2026-10-12T09:03:40.000Z"
 }
 ```
@@ -126,6 +127,7 @@ The `data` of `app.installed` and `app.install_updated`:
 | `click_params` | object or null | `deep_link`, `label`, `campaign`, `adgroup`, `creative`, `tracker` and `query` (the tapped URL's own parameters, see [URL parameters](/links/url-parameters/#your-own-parameters)) from the matched click; `null` when `matched` is false or when the click carried none. |
 | `deep_link` | string or null | Mirrors `click_params.deep_link`. |
 | `apple_search_ads` | object or null | Same object as on the verdict: `null` until a token was sent, then `status`, `attribution`, `resolved_at` and, once Apple answered, the campaign record. An `app.install_updated` triggered by Apple has `"status": "resolved"`. |
+| `network` | object or null | Same object as on the verdict: which ad network has the install, `null` while none was asked. An `app.install_updated` triggered by Apple carries its answer: the ad in `touch` when Apple Ads has the install. Meta's ad is there from `app.installed` on, or comes in an `app.install_updated` when a late claim first brings the referrer. See [Ad networks](/api/clicks-and-installs/#ad-networks). |
 | `processed_at` | string | When the payload was built. |
 
 The payload has no `routing` object and no `install_attempt_id`.

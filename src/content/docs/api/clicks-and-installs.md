@@ -145,7 +145,7 @@ Epoch values must fall between 1970 and 2100, otherwise they become `null`.
 5. **Link check.** A matched click whose link no longer exists makes the install organic.
 6. **Fraud rules.** The flags below are evaluated and stored, with what each rule compared. When the app the verdict concerns (the credited or routed link's app, else the install's own app, else the oldest) blocks a rule that hit (`fraud_block_rules`), a credited install's `matched` becomes `0`; `matched_click_id`, `matched_slug`, `match_source`, `referrer_source` and `match_confidence` stay as evidence, the click stays consumed, and the rule is recorded in `blocked_by`. A blocked `stale_clipboard` or `stale_meta` drops the stale routing instead.
 7. **Insert.** The row is written together with any synthesized click and the ad identifier. If two retries with the same `install_attempt_id` race, the unique index lets one in and the other receives the winner's verdict with `"replayed": true`.
-8. **Apple Search Ads.** A token starts its round-trip with Apple after the response is sent.
+8. **Apple Search Ads.** A token starts its round-trip with Apple after the response is sent, so the verdict's `network` reads `pending` until Apple answers (see [Ad networks](#ad-networks)).
 9. **Webhook.** `app.installed` goes to the webhooks that take the app the verdict concerns, after the response. See [Webhooks](/api/webhooks/).
 
 ### A withheld install on the wire
@@ -173,6 +173,7 @@ When a blocked rule withholds the credit, the response has `"matched": false`, `
     "clicked_at": "2026-10-12T08:59:12.000Z"
   },
   "apple_search_ads": null,
+  "network": null,
   "username": "acme",
   "slug": "spring-sale",
   "link": {
@@ -202,6 +203,7 @@ When a blocked rule withholds the credit, the response has `"matched": false`, `
 | `install_state` | string or null | always | What the SDK reported. |
 | `routing` | object or null | always | Where to route the user. Present when matched (mirrors the attribution, `confidence` equals `match_confidence`) and when the fingerprint ended at `medium` (`confidence: "medium"`, `matched` stays `false`: route the user, credit nobody). `null` otherwise. Fields: `username`, `slug`, `deep_link`, `click_params`, `confidence`, `clicked_at`. |
 | `apple_search_ads` | object or null | always | `null` when no token was ever sent. See below. |
+| `network` | object or null | always | Which ad network has the install; `null` while no network was asked. See [Ad networks](#ad-networks). |
 | `install_id` | string | always | The install row's id. Keep it: claims, events and the attribution pull use it. |
 | `replayed` | `true` | on replays | The verdict was stored earlier; this request wrote nothing. |
 | `claim`, `claim_reason` | string | on claim responses | See the claim route. |
@@ -272,7 +274,7 @@ adto POST /api/v1/app-installs/3d2b6c1e-8f0a-4b7c-9d2e-5a6b7c8d9e0f/claim '{
 
 ## Apple Search Ads
 
-`asa_token` is exchanged server-side with Apple's attribution API. The result is provenance only: it never changes `matched`, which is about AdTo links. See [Deterministic attribution](/sdk/deterministic-attribution/) for the SDK side.
+`asa_token` is exchanged server-side with Apple's attribution API. The result is provenance only: it never changes `matched`, which is about AdTo links. Whether Apple Ads has the install is in `network` ([Ad networks](#ad-networks)). See [Deterministic attribution](/sdk/deterministic-attribution/) for the SDK side.
 
 | `status` | Meaning |
 |---|---|
@@ -290,3 +292,73 @@ How the round-trip runs:
 - Both scheduled jobs (hourly at :07 and daily at 03:17 UTC) take up to 100 pending tokens, oldest first, and make one attempt each. Tokens older than 24 hours are marked `expired` without a call. See [Scheduled jobs and retention](/guides/scheduled-jobs-and-retention/).
 - Settling clears the token from the row; `asa_attempts` keeps the count.
 - Only `resolved` and `no_attribution` are final: a later token on a `pending`, `invalid`, `expired` or `failed` row restarts the process; a later token on a settled row is ignored.
+
+## Ad networks
+
+`network` on the verdict says which ad network has the install, in one shape for every network. Two networks are asked:
+
+- **Apple Ads**, when the SDK sends `asa_token` (iOS).
+- **Meta**, when the app's [Meta key](/dashboard/apps/#meta-ads) opened the ad Meta encrypts into the Google Play install referrer (Android). Meta's answer is there as soon as the referrer is, so it is never `pending`: with the install, or with the late claim that first brings the referrer (the SDK sends one when it reads the referrer after registering), which then sends `app.install_updated`.
+
+| `network` | When |
+|---|---|
+| `null` | No network was asked about the install: the SDK sent no Apple Search Ads token, and no Meta ad was opened from the referrer. |
+| `{"status": "pending", "touch": null}` | A network was asked and has not answered. The install response reads this whenever it carried a token, since Apple is asked after the response is sent: [`GET /api/v1/attribution`](/api/events-and-attribution/#get-apiv1attribution) and the `app.install_updated` webhook bring the answer. |
+| `{"status": "resolved", "touch": null}` | Every network asked has answered and none has the install: an AdTo link has it, or nobody does. |
+| `{"status": "resolved", "touch": {…}}` | A network has the install. `touch` is the ad behind it. |
+
+```json title="An install Apple Ads has"
+"network": {
+  "status": "resolved",
+  "touch": {
+    "network": "apple_ads",
+    "kind": "click",
+    "touched_at": "2026-10-08T17:17:00.000Z",
+    "campaign_id": "542370539",
+    "campaign_name": null,
+    "ad_group_id": "542317095",
+    "ad_group_name": null,
+    "ad_id": "542317136",
+    "ad_name": null,
+    "claim_id": null
+  }
+}
+```
+
+```json title="An install Meta has"
+"network": {
+  "status": "resolved",
+  "touch": {
+    "network": "meta",
+    "kind": "click",
+    "touched_at": "2026-11-30T09:12:44.000Z",
+    "campaign_id": "120231234567890126",
+    "campaign_name": "Spring launch – app installs",
+    "ad_group_id": "120231234567890125",
+    "ad_group_name": "Spring – Android – Brazil",
+    "ad_id": "120231234567890124",
+    "ad_name": "Creator video 3",
+    "claim_id": null
+  }
+}
+```
+
+| `touch` field | Meaning |
+|---|---|
+| `network` | `apple_ads` or `meta`. Read it as an open list: a value your code doesn't know is a network added after it was written. |
+| `kind` | `click` (the user tapped the ad) or `view` (the user saw it: a view-through). Meta's is always `click`: the Play referrer carries a tap that led to the store. |
+| `touched_at` | When, as the network reports it (ISO 8601), else `null`. Apple sends a time (its `click_date` or `impression_date`) only when the user allowed tracking; Meta always sends one. |
+| `campaign_id`, `ad_group_id`, `ad_id` | The network's ids as strings (Apple's numbers as text; Meta's 18-digit ids exactly), matching the network's own reports. On Meta the campaign is the Ads Manager campaign, the ad group the ad set and the ad the ad. |
+| `campaign_name`, `ad_group_name`, `ad_name` | The names, when the network reports them: Meta does, Apple sends ids only (`null`). |
+| `claim_id` | The network's own id for its claim, when it has one. Apple and Meta send none. |
+
+A network has an install only when both hold:
+
+- No AdTo link is credited with it (`matched: false`): an organic install, one routed at `medium` confidence, or one whose credit a blocked fraud rule withheld.
+- It is not an app update (`install_state: "update"` on a device AdTo did not know). An `update` on a device AdTo already knew is a reinstall, as everywhere else, and a network can have it.
+
+A credited link keeps the install whatever a network answers later, because the app has already acted on that verdict. A later claim that credits a link takes the install from the network. Fraud rules decide an AdTo link's credit, not a network's own claim: the install's `fraud_flags` still show, and changing which rules an app blocks never changes a past install's `network`.
+
+`matched`, `type` and the link fields keep their meanings. An install Apple Ads or Meta has reads `matched: false` and `type: "organic"`, with the ad in `network`. `network` is worked out from the stored install on every read, so it always agrees with `matched`. When a claim brings a new token after an `invalid` or `expired` answer, `status` goes back to `pending`.
+
+The webhooks' **Only attributed** filter goes by each network's own answer, not by `network`: Apple's (`apple_search_ads.status: "resolved"`), or a Meta ad opened from the referrer, even on an install a link keeps. The Overview's [Apple Search Ads](/dashboard/overview/#apple-search-ads) card goes by Apple's answer. The raw export carries `network` as [columns](/api/export/#columns), and the dashboard's [install detail](/dashboard/installs/#the-install-detail) shows it.
