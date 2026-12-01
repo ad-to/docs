@@ -61,6 +61,8 @@ Only Google Play documents how it hands the `referrer` parameter of a store URL 
 
 The Facebook App ID enables this read: the one saved on the dashboard's Apps page, which the SDK reads at start-up, or `AdtoConfig.fbAppId`, which takes precedence. With the ID set to your Facebook App ID (digits only), the plugin queries the install-referrer content providers of the Facebook, Instagram and Facebook Lite apps for that app id and sends what they recorded as `meta_referrer`, with Meta's timestamp and its click-through flag (`meta_referrer_is_ct`). When the recorded referrer carries `adto_click`, the server credits that click with `matchSource: 'referrer'` and `referrerSource: 'meta'`. The read has a 1.5-second budget and runs only on Android; iOS has no equivalent.
 
+**Meta's ads on Google Play.** Separately from this read, an install from one of Meta's ads arrives with a Play install referrer naming `apps.facebook.com` or `apps.instagram.com`, with the ad encrypted inside. With the app's Install Referrer Decryption Key saved on the Apps page ([Meta ads](/dashboard/apps/#meta-ads)), the server opens it and keeps Meta's campaign, ad set and ad on the install. Nothing changes in the app, and the verdict stays as the signals above decide it.
+
 Meta's referrer earns credit only while its click is recent: 7 days by default, set per app as the **Pasted-link and Meta window** on the Apps page. An older one opens the link's content (`routing`) but the install counts as organic with the flag `stale_meta`.
 
 ## Pasteboard on Android
