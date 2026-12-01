@@ -298,7 +298,7 @@ How the round-trip runs:
 `network` on the verdict says which ad network has the install, in one shape for every network. Two networks are asked:
 
 - **Apple Ads**, when the SDK sends `asa_token` (iOS).
-- **Meta**, when the app's [Meta key](/dashboard/apps/#meta-ads) opened the ad Meta encrypts into the Google Play install referrer (Android). Meta's answer is there when the install is, so it is never `pending`.
+- **Meta**, when the app's [Meta key](/dashboard/apps/#meta-ads) opened the ad Meta encrypts into the Google Play install referrer (Android). Meta's answer is there as soon as the referrer is, so it is never `pending`: with the install, or with the late claim that first brings the referrer (the SDK sends one when it reads the referrer after registering), which then sends `app.install_updated`.
 
 | `network` | When |
 |---|---|

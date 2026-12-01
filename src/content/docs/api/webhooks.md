@@ -127,7 +127,7 @@ The `data` of `app.installed` and `app.install_updated`:
 | `click_params` | object or null | `deep_link`, `label`, `campaign`, `adgroup`, `creative`, `tracker` and `query` (the tapped URL's own parameters, see [URL parameters](/links/url-parameters/#your-own-parameters)) from the matched click; `null` when `matched` is false or when the click carried none. |
 | `deep_link` | string or null | Mirrors `click_params.deep_link`. |
 | `apple_search_ads` | object or null | Same object as on the verdict: `null` until a token was sent, then `status`, `attribution`, `resolved_at` and, once Apple answered, the campaign record. An `app.install_updated` triggered by Apple has `"status": "resolved"`. |
-| `network` | object or null | Same object as on the verdict: which ad network has the install, `null` while none was asked. An `app.install_updated` triggered by Apple carries its answer: the ad in `touch` when Apple Ads has the install. Meta's ad is there from `app.installed` on. See [Ad networks](/api/clicks-and-installs/#ad-networks). |
+| `network` | object or null | Same object as on the verdict: which ad network has the install, `null` while none was asked. An `app.install_updated` triggered by Apple carries its answer: the ad in `touch` when Apple Ads has the install. Meta's ad is there from `app.installed` on, or comes in an `app.install_updated` when a late claim first brings the referrer. See [Ad networks](/api/clicks-and-installs/#ad-networks). |
 | `processed_at` | string | When the payload was built. |
 
 The payload has no `routing` object and no `install_attempt_id`.
