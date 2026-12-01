@@ -9,7 +9,7 @@ The Installs screen, at https://dashboard.adto.app/dashboard/installs, lists eve
 
 ## The list
 
-Each row shows when the app was installed, the verdict (`referrer`, `clipboard` or `fingerprint` with the confidence, `organic`, or `credit withheld` when a fraud rule the app blocks withheld it), the link it was credited to (or, for a withheld one, the link that was tapped), the OS with its version and the device model, the app version, and chips for a reinstall, an app update and each fraud flag, labelled by rule (for example **Emulator** for a simulator build). A flag chip is amber when the rule only flags and red when a blocked rule acted on it; hovering it explains the rule. See [Fraud rules](/start/fraud-rules/). 25 rows load at a time; **Load more** adds the next 25. An install an ad network has still reads `organic` here and under the verdict filter; the [install detail](#the-install-detail) names the network.
+Each row shows when the app was installed, the verdict (`referrer`, `clipboard` or `fingerprint` with the confidence, `organic`, `credit withheld` when a fraud rule the app blocks withheld it, or the ad network that has the install, **Apple Ads** or **Meta**, with its campaign when you hover it), the link it was credited to (or, for a withheld one, the link that was tapped), the OS with its version and the device model, the app version, and chips for a reinstall, an app update and each fraud flag, labelled by rule (for example **Emulator** for a simulator build). A flag chip is amber when the rule only flags and red when a blocked rule acted on it; hovering it explains the rule. See [Fraud rules](/start/fraud-rules/). 25 rows load at a time; **Load more** adds the next 25. An install an ad network has reads the network's name, as in the [install detail](#the-install-detail); next to `credit withheld` when a blocked rule took a link's credit.
 
 **reinstall** means one of two things: the app reported that it was installed on this device before, or the server already has an install with the same device id in this account. On an iPhone the SDK knows from a first-install date it keeps in the Keychain, which survives deleting the app; Android cannot tell on the phone, so there only the server's check applies. A reinstall is credited like any install and counted under the Overview's Reinstalls and each link's `+{n} reinstalls`, not under Installs.
 
@@ -19,7 +19,7 @@ Above the list:
 
 - **Search** finds one install id, one device id or one link. A viewer searches install ids and links only, because viewers never see device ids.
 - **iOS and Android** narrows to one platform.
-- **Every verdict** narrows to credited or organic installs, to one signal (**Store referrer**, **Pasted link** or **Fingerprint**), or to **Blocked by a fraud rule**: installs a blocked rule acted on.
+- **Every verdict** narrows to credited or organic installs (**Organic** leaves out installs an ad network has), to **Ad network (Apple Ads, Meta)**: installs an ad network has, to one signal (**Store referrer**, **Pasted link** or **Fingerprint**), or to **Blocked by a fraud rule**: installs a blocked rule acted on.
 - **With or without fraud flags** narrows to **Any fraud flag** or to one rule. The Overview's fraud chips open the screen with this filter set (`?flag=<rule>`).
 
 Clicking a row opens the install detail, described below.
