@@ -49,7 +49,7 @@ Every delivery is a POST of the same envelope:
 | `event.conversion`, `event.lead` | The SDK's event batch, or [`adto.js`](/sdk/web/) on your website, stored a conversion or a lead (the automatic signup lead included); duplicates are not sent again. `source` is `web` for the website's, `store` for a store notification's, `null` for the app's. | `{username, event: {id, type, event_name, revenue, currency, revenue_base, transaction_type, transaction_id, original_transaction_id, product_id, store, source, customer_id, install_id, slug, open_slug, client_timestamp, metadata, created_at}}` |
 | `app.opened` | A link opened the installed app (`POST /api/v1/app-opens`). | `{username, open: {id, slug, click_id, install_id, device_id, app_version, os, created_at}}` |
 | `referral.converted` | A referred user signed up. | `{username, referral: {…}}`, see [Referral programs](/guides/referral-programs/#4-reward-from-the-webhook) |
-| `click.recorded` | Every tap and every in-app open the SDK reports. Not ticked by default: one delivery per tap. | `{username, click: {id, slug, link_kind, source, device_type, os, browser, country, lang, referrer, ip_hash, utm_source, utm_medium, utm_campaign, utm_term, utm_content, link_params, clicked_at}}`; never the raw IP, the user agent or a device id |
+| `click.recorded` | Every tap and every in-app open the SDK reports. Not ticked by default: one delivery per tap. | `{username, click: {id, slug, link_kind, source, device_type, os, browser, country, lang, referrer, ip_hash, utm_source, utm_medium, utm_campaign, utm_term, utm_content, gclid, gbraid, wbraid, fbclid, ttclid, link_params, clicked_at}}`; never the raw IP, the user agent or a device id. `gclid` to `ttclid` are the [ad click ids](/links/url-parameters/#ad-click-ids) the tapped URL carried, `null` each without; a tap the SDK reports has none |
 | `link.created` | A permanent link was created: the API, the dashboard, a bulk create or import, an upsert, a referral link. | `{username, link}` with the [Link object](/api/links/#the-link-object) |
 | `link.updated` | A permanent link changed, including pause, resume, archive, an expiry and a restore. | the same |
 | `link.deleted` | A permanent link was deleted. | the same, plus `permanent` (`true` when its history went too) |
@@ -67,6 +67,7 @@ The `data` of `app.installed` and `app.install_updated`:
   "referrer_source": "google_play",
   "install_store": "google_play",
   "install_source": "adto_link",
+  "install_referrer_ad_click_ids": null,
   "match_confidence": "guaranteed",
   "install_state": "install",
   "is_reinstall": false,
@@ -96,6 +97,7 @@ The `data` of `app.installed` and `app.install_updated`:
   "ip_hash": "9c1185a5c5e9fc54612808977ee8f548b2258d31f3f7a2b5a4e2f7c3d1b0a9e8",
   "clicked_at": "2026-10-12T08:59:12.000Z",
   "click_params": { "deep_link": "sale/42", "label": null, "campaign": "spring", "adgroup": null, "creative": null, "tracker": null, "query": null },
+  "ad_click_ids": { "gclid": "Cj0KCQiA…", "gbraid": null, "wbraid": null, "fbclid": null, "ttclid": null },
   "deep_link": "sale/42",
   "apple_search_ads": null,
   "network": null,
@@ -112,6 +114,7 @@ The `data` of `app.installed` and `app.install_updated`:
 | `referrer_source` | string or null | `google_play`, `huawei`, `samsung`, `xiaomi`, `vivo`, `meta`, or `null`. |
 | `install_store` | string or null | The store that installed the app: `app_store`, `testflight`, `simulator`, `google_play`, `huawei`, `samsung`, `xiaomi`, `vivo`, `oppo`, `amazon`, `sideload`, another installer's package name, or `null` when the device named none. |
 | `install_source` | string or null | What the store's install referrer names: `adto_link`, `google_ads`, `adjust`, `instagram`, `facebook`, `gemini`, `google_search`, `play_store`, `other`, or `null` without a referrer (every iOS install and most Android ones). |
+| `install_referrer_ad_click_ids` | object or null | The Google Ads click ids in the Play install referrer, `gclid`, `gbraid` and `wbraid` (`null` each it lacks), whether or not a link is credited: what an install from a Google ad brings with it, for an offline conversion to Google. `null` unless `install_source` is `google_ads`, and `null` on an app update (`install_state` `update`): Play hands an update the referrer of the install it updates, so that ad click is not the update's. |
 | `match_confidence` | string or null | `guaranteed`, `high`, `medium`, `low`, or `null`. |
 | `install_state` | string or null | `install`, `reinstall`, `update`, or `null`. |
 | `is_reinstall` | boolean | |
@@ -125,6 +128,7 @@ The `data` of `app.installed` and `app.install_updated`:
 | `ip_hash` | string or null | The salted SHA-256 of the install request's IP (IPv6 cut to /64). |
 | `clicked_at` | string or null | The matched click's time; `null` when `matched` is false. |
 | `click_params` | object or null | `deep_link`, `label`, `campaign`, `adgroup`, `creative`, `tracker` and `query` (the tapped URL's own parameters, see [URL parameters](/links/url-parameters/#your-own-parameters)) from the matched click; `null` when `matched` is false or when the click carried none. |
+| `ad_click_ids` | object or null | The [ad click ids](/links/url-parameters/#ad-click-ids) on the matched tap's URL: `gclid`, `gbraid`, `wbraid`, `fbclid`, `ttclid`, `null` each it did not carry. `null` when `matched` is false. The SDK's verdict does not have them. |
 | `deep_link` | string or null | Mirrors `click_params.deep_link`. |
 | `apple_search_ads` | object or null | Same object as on the verdict: `null` until a token was sent, then `status`, `attribution`, `resolved_at` and, once Apple answered, the campaign record. An `app.install_updated` triggered by Apple has `"status": "resolved"`. |
 | `network` | object or null | Same object as on the verdict: which ad network has the install, `null` while none was asked. An `app.install_updated` triggered by Apple carries its answer: the ad in `touch` when Apple Ads has the install. Meta's ad is there from `app.installed` on, or comes in an `app.install_updated` when a late claim first brings the referrer. See [Ad networks](/api/clicks-and-installs/#ad-networks). |

@@ -139,6 +139,12 @@ Anyone who shares a link with this on can put parameters on your site's URL, `ut
 
 A route meant for the app belongs in `adto_deeplink` (`?adto_deeplink=products/42`), which the app gets on both paths as `deep_link` and which routes the intent and the "Open in app" buttons too. The prefix also keeps AdTo's keys apart from your website's own parameters. The reasons are in [Design decisions](/start/design-decisions/).
 
+### Ad click ids
+
+An ad network adds its own id to the URL an ad opens: Google Ads `gclid` (or `gbraid` and `wbraid` on iOS), Meta `fbclid`, TikTok `ttclid`. A tap keeps these five in fields of their own as well, whatever the 20-key and 256-character limits above leave out: the first value of each, as the network wrote it, up to 1,024 characters. A longer one, an empty one or one with a control character is dropped, not cut, so a cut id never reaches a network.
+
+They come back where your server needs them to report a conversion to the network: the [`click.recorded` webhook](/api/webhooks/#events), the [raw clicks](/api/export/), and the install webhooks as `ad_click_ids` of the [credited tap](/api/webhooks/#the-install-events). The verdict has no field for them: the app sees them only in `click_params.query`, within its limits. A tap the SDK reports from the installed app has none, since the SDK sends only the opened URL's `adto_*` and `utm_*` values. An install from a Google ad that no tap led to brings Google's click ids in its Play install referrer, and the install webhooks carry those as `install_referrer_ad_click_ids`; an app update brings the referrer of the install it updates, so it gets none.
+
 ## Reserved parameters
 
 | Parameter | Set by | Meaning |
