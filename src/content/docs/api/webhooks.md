@@ -114,7 +114,7 @@ The `data` of `app.installed` and `app.install_updated`:
 | `referrer_source` | string or null | `google_play`, `huawei`, `samsung`, `xiaomi`, `vivo`, `meta`, or `null`. |
 | `install_store` | string or null | The store that installed the app: `app_store`, `testflight`, `simulator`, `google_play`, `huawei`, `samsung`, `xiaomi`, `vivo`, `oppo`, `amazon`, `sideload`, another installer's package name, or `null` when the device named none. |
 | `install_source` | string or null | What the store's install referrer names: `adto_link`, `google_ads`, `adjust`, `instagram`, `facebook`, `gemini`, `google_search`, `play_store`, `other`, or `null` without a referrer (every iOS install and most Android ones). |
-| `install_referrer_ad_click_ids` | object or null | The Google Ads click ids in the Play install referrer, `gclid`, `gbraid` and `wbraid` (`null` each it lacks), whether or not a link is credited: what an install from a Google ad brings with it, for an offline conversion to Google. `null` unless `install_source` is `google_ads`. |
+| `install_referrer_ad_click_ids` | object or null | The Google Ads click ids in the Play install referrer, `gclid`, `gbraid` and `wbraid` (`null` each it lacks), whether or not a link is credited: what an install from a Google ad brings with it, for an offline conversion to Google. `null` unless `install_source` is `google_ads`, and `null` on an app update (`install_state` `update`): Play hands an update the referrer of the install it updates, so that ad click is not the update's. |
 | `match_confidence` | string or null | `guaranteed`, `high`, `medium`, `low`, or `null`. |
 | `install_state` | string or null | `install`, `reinstall`, `update`, or `null`. |
 | `is_reinstall` | boolean | |
