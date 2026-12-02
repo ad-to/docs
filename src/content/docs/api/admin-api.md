@@ -293,7 +293,7 @@ The first row that fits wins, and the channel is worked out when you ask, so it 
 | Install source | The referrer carries |
 |---|---|
 | `adto_link` | An AdTo link's own tag |
-| `google_ads` | A Google Ads click id (`gclid`, `gbraid`, `wbraid`) |
+| `google_ads` | A Google Ads click id (`gclid`, `gbraid`, `wbraid`), without Instagram's or Facebook's tags below: a store link opened in their app can keep a `gclid` it held before |
 | `adjust` | An Adjust tracking link's id |
 | `instagram`, `facebook` | `utm_source=apps.instagram.com` or `apps.facebook.com`: the install started in that app |
 | `gemini` | The Gemini app's tag: the assistant sent the person to the store page |
