@@ -273,7 +273,7 @@ The dimensions are `link`, `campaign`, `adgroup`, `creative` (the link's trackin
 
 | Channel | A tap is in it when |
 |---|---|
-| `paid` | Its `utm_medium` says it was bought: `cpc`, `ppc`, `cpm`, `paid`, `paid_social`, `display` and the like. AdTo keeps no ad click ids, so an ad tap without such a `utm_medium` falls into the channel of its referrer. |
+| `paid` | Its `utm_medium` says it was bought: `cpc`, `ppc`, `cpm`, `paid`, `paid_social`, `display` and the like. The channel does not read a tap's [ad click ids](/links/url-parameters/#ad-click-ids): Facebook adds `fbclid` to ordinary links people share too. So an ad tap without such a `utm_medium` falls into the channel of its referrer. |
 | `ai_assistant` | It came from an AI assistant, such as ChatGPT, Perplexity, Gemini, Claude or Copilot, by referrer or by `utm_source` (ChatGPT adds `utm_source=chatgpt.com` to many of its links). |
 | `email` | Its `utm_medium` is `email` or `newsletter`, or it came from a webmail page or a mail app. |
 | `messaging` | It came from WhatsApp, Telegram, Messenger, Slack, Discord or LINE. |
