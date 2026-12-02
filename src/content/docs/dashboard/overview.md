@@ -102,16 +102,17 @@ Each bar stacks first installs and, lighter on top, reinstalls. The label above 
 
 - Each attributed install is grouped by the `utm_campaign` query parameter of the click it was matched to. `(direct)` collects matched clicks that carried no `utm_campaign`. A reinstall counts under a campaign only when a new tap won it; one routed to its first install's click is `Organic`.
 - `Organic` collects installs that were not matched to any click. It has 0 clicks, so it never shows a conversion label.
+- An install an [ad network](/api/clicks-and-installs/#ad-networks) has counts under that network's campaign instead of `Organic`. The network has it when Apple Ads attributed it or Meta's install referrer named the ad. The bar is named for the campaign, or for its id when there is no name (Apple Ads sends ids only), or `(none)` when the network named no campaign. It has 0 clicks, and its tooltip names the ad network.
 - Clicks are grouped by their own `utm_campaign`, so a campaign with clicks but no installs still appears, with a bar of 0.
 - Conversion per bucket is first installs ÷ clicks, one decimal.
 - The chart shows the top 8 buckets, sorted by first installs, then reinstalls.
-- The tooltip adds **Flagged for fraud** when any: first installs from a tap on that campaign that tripped a [fraud rule](/start/fraud-rules/), whether credited or not. An install whose credit a blocked rule withheld is counted under `Organic` for installs but under its tap's campaign here, so a campaign that only draws fraud still shows it.
+- The tooltip adds **Flagged for fraud** when any: first installs from a tap on that campaign that tripped a [fraud rule](/start/fraud-rules/), whether credited or not. An install whose credit a blocked rule withheld is counted under `Organic` for installs but under its tap's campaign here, so a campaign that only draws fraud still shows it. If an ad network has the withheld install, its installs count under the network instead of `Organic`. A flagged install with no tap counts under its ad network's campaign, else `Organic`.
 
 This chart reads the `utm_campaign` parameter on the URL people tapped. It does not read the **Campaign** field in a link's Tracking section, nor `adto_campaign`. Those values are stored on the click and returned to the app, but they do not feed this chart. See [URL parameters](/links/url-parameters/).
 
 ### Installs by source
 
-The same grouping, using `utm_source` instead of `utm_campaign`, with no top-8 limit.
+The same grouping, using `utm_source` instead of `utm_campaign`, with no top-8 limit. An install an ad network has counts under the network's name, **Apple Ads** or **Meta**. That bar stays separate even when a link's `utm_source` has the same name.
 
 ### Top referrers
 
@@ -123,12 +124,12 @@ Empty state: "No clicks in this window."
 
 ## Breakdown
 
-On the **Sources** tab, under the charts, **Breakdown** puts every metric side by side for one dimension: clicks, installs (first installs), reinstalls, conversion, opens, leads, revenue and LTV (the net revenue to date of the window's first installs, per install: what an install from that source has been worth so far; app revenue only, since a website purchase has no install), per link, campaign, country, platform, OS, language, referrer, channel (the referrer and UTM values read as one source: search, social, AI assistant, email and so on, listed under [the analytics query](/api/admin-api/#the-analytics-query)), UTM value, app version, match source, install store (the App Store, Google Play or another Android store), install source (what Google Play says brought an Android install: Instagram, a Google search, Gemini, an ad), routing rule (to compare A/B variants), page button (the button a visitor took on a link page) or event source (the app, the website through `adto.js`, or a store) (the **By** menu). It covers the range selector's window, cut into days in your browser's time zone, and loads on its own rather than on the minute refresh.
+On the **Sources** tab, under the charts, **Breakdown** puts every metric side by side for one dimension: clicks, installs (first installs), reinstalls, conversion, opens, leads, revenue and LTV (the net revenue to date of the window's first installs, per install: what an install from that source has been worth so far; app revenue only, since a website purchase has no install), per link, campaign, country, platform, OS, language, referrer, channel (the referrer and UTM values read as one source: search, social, AI assistant, email and so on, listed under [the analytics query](/api/admin-api/#the-analytics-query)), UTM value, app version, match source, ad network and ad network campaign (the network that has the install, as on [Installs](/dashboard/installs/)), install store (the App Store, Google Play or another Android store), install source (what Google Play says brought an Android install: Instagram, a Google search, Gemini, an ad), routing rule (to compare A/B variants), page button (the button a visitor took on a link page) or event source (the app, the website through `adto.js`, or a store) (the **By** menu). It covers the range selector's window, cut into days in your browser's time zone, and loads on its own rather than on the minute refresh.
 
 - Click a value to keep only it. A chip appears above the table, "Country is GB"; click another value to add it to the chip.
 - Hover a row and click **−** to leave that value out instead: "Country is not US". A chip keeps values or leaves them out, not both; picking the other way for the same dimension replaces it.
 - Click **is** or **is not** on a chip to turn it around, **×** to remove it, **Clear** to remove them all. Chips stay when you change **By**, so you can keep Germany and break it down by campaign.
-- `(organic)` is what no link brought, such as installs no tap won; `(none)` is a link that carried no value for the dimension, such as a tap without a `utm_source`. A metric the dimension does not apply to shows `—`: taps have no app version, and only installs have a match source, an install store or an install source.
+- `(organic)` is what no link brought, such as installs no tap won. It includes the installs an ad network has: pick **Ad network** under **By** to split those out. `(none)` is a link that carried no value for the dimension, such as a tap without a `utm_source`. By ad network, `(none)` is an install no network has. A metric the dimension does not apply to shows `—`: taps have no app version, and only installs have a match source, an ad network, an install store or an install source.
 - An install counts under its winning tap's values, an event under the link it is credited to (the re-opening link inside its window, else the install's), the same rules as the [link stats](/dashboard/links/).
 
 The table shows the 50 largest values by clicks. **Export CSV** downloads it with up to 1,000; **Raw rows…** downloads the clicks, installs, app opens or events of the window that pass the chips; the installs file has every install report, reinstalls and app updates included, and a chip the rows cannot have (clicks by match source) stops the download with a message. A file over 50,000 rows is written in the background when the deployment has an exports bucket: the card says so and turns into a download link, good for 7 days. See [Export raw data](/api/export/).
@@ -189,7 +190,7 @@ Empty state: "No connectivity data yet."
 
 ### How installs were matched
 
-Subtitle: "A deterministic referrer or copied link beats the fingerprint."
+Subtitle: "A deterministic referrer or copied link beats the fingerprint. An ad network has an install no link has, when it names the ad."
 
 Non-reinstall installs in the window, grouped by how they were matched, as bars reading `{percent} · {count}` in this order:
 
@@ -198,7 +199,8 @@ Non-reinstall installs in the window, grouped by how they were matched, as bars 
 | **Install referrer (deterministic)** | Matched through an install referrer handed over by a store (Google Play, Huawei, Samsung, Xiaomi, vivo) or by Meta's on-device referrer. |
 | **Copied link (deterministic)** | Matched through a link found on the device's clipboard: the iOS tap-to-store page copies it, or the user pasted it. |
 | **Device fingerprint (probabilistic)** | Every other matched install, including rows that record no match source. |
-| **Organic** | Installs not matched to a click, including those whose credit a blocked [fraud rule](/start/fraud-rules/) withheld. |
+| **Ad network (Apple Ads, Meta)** | Not matched to a click, and an [ad network](/api/clicks-and-installs/#ad-networks) has it: Apple Ads attributed it, or Meta's install referrer named the ad. |
+| **Organic** | Installs not matched to a click that no ad network has, including those whose credit a blocked [fraud rule](/start/fraud-rules/) withheld. |
 
 Empty state: "No installs in this window."
 
@@ -332,5 +334,5 @@ These differences are by design. Knowing them saves you from chasing phantom dis
 - **Recent events.** Always the latest 12, whatever the range.
 - **Per-link numbers.** The [Links](/dashboard/links/) screen shows lifetime totals, so its columns do not match a 7-, 30- or 90-day Overview.
 - **Fraud counts.** First installs only, in the total and in each rule's chip.
-- **Withheld installs.** An install whose credit a blocked fraud rule withheld appears as Organic in the match sources and installs, even though the server still records which link it came from; the flagged counts place it under that link and campaign. See [Fraud rules](/start/fraud-rules/).
+- **Withheld installs.** An install whose credit a blocked fraud rule withheld appears as Organic in the match sources and installs, or under the ad network that has it, even though the server still records which link it came from; the flagged counts place it under that link and campaign. See [Fraud rules](/start/fraud-rules/).
 
