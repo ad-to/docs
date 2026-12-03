@@ -1,0 +1,81 @@
+---
+// "Ask AdTo": a button in the page corner and the chat it opens. The chat's markup waits in a
+// <template>, so a page's text holds none of it, and its code loads on the first open.
+// Styles: src/styles/ask-adto.css.
+import { Icon } from '@astrojs/starlight/components';
+import { MAX_QUESTION } from '../ask-adto/chat';
+
+const suggestions = [
+	'How do I install the Flutter SDK?',
+	'How does AdTo decide which link gets an install?',
+	'How do I move from Firebase Dynamic Links?',
+];
+---
+
+<ask-adto class="ask-adto">
+	<button type="button" class="ask-open" aria-expanded="false" hidden>
+		<Icon name="comment-alt" size="1.125rem" />
+		Ask AdTo
+	</button>
+	<template>
+		<dialog class="ask-panel" aria-labelledby="ask-title">
+			<header class="ask-head">
+				<h2 id="ask-title">Ask AdTo</h2>
+				<button type="button" class="ask-new" hidden>New chat</button>
+				<button type="button" class="ask-icon ask-close" aria-label="Close">
+					<Icon name="close" size="1.25rem" />
+				</button>
+			</header>
+			<div class="ask-log" tabindex="0" role="region" aria-label="Conversation">
+				<div class="ask-empty">
+					<p>Ask a question about AdTo. The answer is written from these docs and adto.app.</p>
+					<ul>
+						{suggestions.map((text) => <li><button type="button">{text}</button></li>)}
+					</ul>
+				</div>
+			</div>
+			<form class="ask-form">
+				<div class="ask-field">
+					<textarea
+						name="question"
+						rows="1"
+						maxlength={MAX_QUESTION}
+						placeholder="Type a question"
+						aria-label="Your question"
+						dir="auto"
+						required></textarea>
+					<button type="submit" class="ask-icon ask-send" aria-label="Send" disabled>
+						<Icon name="up-arrow" size="1.25rem" />
+					</button>
+					<button type="button" class="ask-icon ask-stop" aria-label="Stop the answer" hidden>
+						<span></span>
+					</button>
+				</div>
+				<p class="ask-note">
+					AI answers can be wrong, so check the linked page. Don't paste keys or customer data.
+				</p>
+			</form>
+			<p class="sr-only" role="status"></p>
+		</dialog>
+	</template>
+</ask-adto>
+
+<script>
+	import { hasOpenChat } from '../ask-adto/store';
+
+	class AskAdto extends HTMLElement {
+		connectedCallback() {
+			const button = this.querySelector<HTMLButtonElement>('.ask-open')!;
+			button.hidden = false;
+			button.addEventListener('click', () => this.open(button, true));
+			// Following a link from an answer keeps the chat open beside the new page. On a phone the
+			// chat covers the page, so it stays closed there.
+			if (hasOpenChat() && matchMedia('(min-width: 50em)').matches) this.open(button, false);
+		}
+		async open(button: HTMLButtonElement, focus: boolean) {
+			const { openPanel } = await import('../ask-adto/panel');
+			openPanel(this, button, focus);
+		}
+	}
+	customElements.define('ask-adto', AskAdto);
+</script>
