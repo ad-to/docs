@@ -18,6 +18,12 @@ campaigns. *Revisit* if re-attribution windows become a feature. (2026-10-13)
 *Note (2026-10-15):* the fingerprint is also skipped for an install without an
 IP hash, a registration that carries `recovered_from`, and an app whose
 **Probabilistic match** switch is off.
+*Note (2026-12-03):* a reinstall after a long absence (90 days since the
+device's last counted install and 14 days without opening the app, each set
+per app) counts as a new install: whatever brought the device back won it
+again, and install counts then compare with other attribution services.
+It keeps `is_reinstall: true`; `counted_as` says what an install counts as.
+See [How attribution works](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install).
 
 **2. v1 DELETE answers 404 for an unknown slug; the admin DELETE answers 200.**
 Different clients: an SDK or script wants to know the slug was wrong; the

@@ -134,7 +134,7 @@ Epoch values must fall between 1970 and 2100, otherwise they become `null`.
 ### What the server does, in order
 
 1. **Replay.** When `install_attempt_id` matches a row of your account, the stored verdict comes back with `"replayed": true`. Nothing is written and nothing is re-matched.
-2. **Reinstall flag.** `is_reinstall` is `true` when `install_state` is `reinstall`, or when the same `device_id` already has a non-reinstall install in your account. The flag does not stop matching; the dashboard counts reinstalls apart from first installs.
+2. **Reinstall flag.** `is_reinstall` is `true` when `install_state` is `reinstall`, or when the same `device_id` already has a non-reinstall install in your account. The flag does not stop matching; the dashboard counts reinstalls apart from new installs. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) keeps the flag and counts as a new install: `counted_as` says which.
 3. **Deterministic ladder.** Signals are tried in order: store referrer, clipboard URL, Meta referrer. Each signal that carries `adto_click=<id>` is resolved:
    - The click exists and no install holds it: match. `match_source` is `referrer` (store or Meta) or `clipboard`, `referrer_source` is the store name, `meta`, or `null` for clipboard, and `match_confidence` is `guaranteed`.
    - The click is held by an install with the same `device_id`: that install's verdict is replayed (`"replayed": true`), nothing is written.
@@ -163,6 +163,7 @@ When a blocked rule withholds the credit, the response has `"matched": false`, `
   "match_confidence": "guaranteed",
   "fraud_flags": [],
   "is_reinstall": false,
+  "counted_as": "install",
   "install_state": "install",
   "routing": {
     "username": "acme",
@@ -199,7 +200,8 @@ When a blocked rule withholds the credit, the response has `"matched": false`, `
 | `referrer_source` | string or null | always | `google_play`, `huawei`, `samsung`, `xiaomi`, `vivo`, `meta`, or `null`. |
 | `match_confidence` | string or null | always | `guaranteed` (deterministic), `high`, `medium`, `low`, or `null` when nothing was found. |
 | `fraud_flags` | string array | always | Empty when clean. |
-| `is_reinstall` | boolean | always | |
+| `is_reinstall` | boolean | always | The device had the app before. |
+| `counted_as` | string | always | What the install counts as in the reports: `install` (a device new to the app, or a [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install), where `is_reinstall` stays `true`), `reinstall` or `update` (an existing user's first launch of a build with the SDK). |
 | `install_state` | string or null | always | What the SDK reported. |
 | `routing` | object or null | always | Where to route the user. Present when matched (mirrors the attribution, `confidence` equals `match_confidence`) and when the fingerprint ended at `medium` (`confidence: "medium"`, `matched` stays `false`: route the user, credit nobody). `null` otherwise. Fields: `username`, `slug`, `deep_link`, `click_params`, `confidence`, `clicked_at`. |
 | `apple_search_ads` | object or null | always | `null` when no token was ever sent. See below. |
@@ -230,7 +232,7 @@ Unless the app blocks a rule, the flags are annotations only; attribution stands
 | Value | Effect |
 |---|---|
 | `install` | Normal first launch. |
-| `reinstall` | `is_reinstall` is `true`. Matching still runs. |
+| `reinstall` | `is_reinstall` is `true`. Matching still runs. It counts as a reinstall, or as a new install [after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install). |
 | `update` | An existing user updated into a build that includes the SDK. The fingerprint never runs, so the install cannot take a click from the pool. Deterministic signals still apply. |
 
 ## POST /api/v1/app-installs/:id/claim
