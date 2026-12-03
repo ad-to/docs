@@ -176,7 +176,6 @@ If the log shows no run, check that `app_remove` is a key event. If it shows a r
 
 | Where | What |
 |---|---|
-| [Reports](/dashboard/reports/) | **Uninstalls** as a metric of a saved report: for the report's links, by link and by day, with a breakdown by country, network or another dimension. |
 | [Installs](/dashboard/installs/) | An **uninstalled** chip on the install, and in its detail the removal time and how long the app stayed. |
 | [Webhooks](/api/webhooks/) | `app.uninstalled`, with the install and `uninstalled_at`. |
 | [Export](/api/export/) | `uninstalled_at` on each install row. |
@@ -184,7 +183,7 @@ If the log shows no run, check that `app_remove` is a key event. If it shows a r
 
 An uninstall counts on the day the app was removed, for the link or ad network that has the install. So "uninstalls by link" answers which link's users leave.
 
-The **Overview** does not show uninstalls. The count is Android only, and the Overview's numbers cover every platform, so the two would not compare. A report covers the links you pick, so the removals of organic installs are in the analytics query only.
+The dashboard shows a removal on the install itself. Its **Overview** and **Reports** do not show an uninstall count: the count is Android only, and their numbers cover every platform, so the two would not compare. The count is in the analytics query and the MCP `analytics` tool.
 
 A webhook that already exists does not start receiving `app.uninstalled` by itself: tick the event on the webhook. New webhooks have it ticked.
 
@@ -194,5 +193,5 @@ A webhook that already exists does not start receiving `app.uninstalled` by itse
 - **Match Google Play's numbers.** Play Console counts uninstalls its own way, per device and per user, and Firebase says its `app_remove` count differs from them. Read the AdTo count as a trend and a comparison between sources, not as Play's total.
 - **Catch every removal.** A removal reaches AdTo only when the user property reached Firebase first. An app removed minutes after its first launch can be reported without an id, and an app whose Analytics collection is turned off is not reported at all, or arrives without an id. Neither can be counted.
 - **Reach past retention.** AdTo deletes an install at the end of your retention window (400 days unless you set less). A removal reported after that answers 404 and is not counted, and a removal already counted leaves the count when its install is deleted. With a short window, the uninstalls of a past day shrink as its installs age out.
-- **Give an uninstall rate.** AdTo shows the count. Divide it by installs yourself with care: the installs of a period and the uninstalls of the same period are mostly different users.
+- **Give an uninstall rate.** AdTo gives the count. Divide it by installs yourself with care: the installs of a period and the uninstalls of the same period are mostly different users.
 - **Change the install.** The verdict, the credited link and what a later reinstall counts as stay as they were. A user who reinstalls gets a new install row; the old one stays uninstalled.
