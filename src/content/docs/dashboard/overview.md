@@ -98,21 +98,21 @@ Empty state, over the chart: "Nothing in this window. Try a longer range.", or "
 
 ### Installs by campaign
 
-Each bar stacks first installs and, lighter on top, reinstalls. The label above each bar is that bucket's conversion rate (first installs ÷ clicks); it is blank for buckets with no clicks.
+One row per campaign: its full name, its first installs, and a bar of first installs and, lighter, reinstalls. The line under the bar names the ad network, the conversion rate (first installs ÷ clicks; left out for a bucket with no clicks), the reinstalls and the installs flagged for fraud, each when there is one.
 
 - Each attributed install is grouped by the `utm_campaign` query parameter of the click it was matched to. `(direct)` collects matched clicks that carried no `utm_campaign`. A reinstall counts under a campaign only when a new tap won it; one routed to its first install's click is `Organic`.
-- `Organic` collects installs that were not matched to any click. It has 0 clicks, so it never shows a conversion label.
-- An install an [ad network](/api/clicks-and-installs/#ad-networks) has counts under that network's campaign instead of `Organic`. The network has it when Apple Ads attributed it or Meta's install referrer named the ad. The bar is named for the campaign, or for its id when there is no name (Apple Ads sends ids only), or `(none)` when the network named no campaign. It has 0 clicks, and its tooltip names the ad network.
+- `Organic` collects installs that were not matched to any click. It has 0 clicks, so it never shows a conversion rate.
+- An install an [ad network](/api/clicks-and-installs/#ad-networks) has counts under that network's campaign instead of `Organic`. The network has it when Apple Ads attributed it or Meta's install referrer named the ad. The bar is named for the campaign, or for its id when there is no name (Apple Ads sends ids only), or `(none)` when the network named no campaign. It has 0 clicks, and the line under its bar names the ad network.
 - Clicks are grouped by their own `utm_campaign`, so a campaign with clicks but no installs still appears, with a bar of 0.
 - Conversion per bucket is first installs ÷ clicks, one decimal.
-- The chart shows the top 8 buckets, sorted by first installs, then reinstalls.
-- The tooltip adds **Flagged for fraud** when any: first installs from a tap on that campaign that tripped a [fraud rule](/start/fraud-rules/), whether credited or not. An install whose credit a blocked rule withheld is counted under `Organic` for installs but under its tap's campaign here, so a campaign that only draws fraud still shows it. If an ad network has the withheld install, its installs count under the network instead of `Organic`. A flagged install with no tap counts under its ad network's campaign, else `Organic`.
+- The list shows the top 8 buckets, sorted by first installs, then reinstalls.
+- A row adds **flagged for fraud** when any: first installs from a tap on that campaign that tripped a [fraud rule](/start/fraud-rules/), whether credited or not. An install whose credit a blocked rule withheld is counted under `Organic` for installs but under its tap's campaign here, so a campaign that only draws fraud still shows it. If an ad network has the withheld install, its installs count under the network instead of `Organic`. A flagged install with no tap counts under its ad network's campaign, else `Organic`.
 
 This chart reads the `utm_campaign` parameter on the URL people tapped. It does not read the **Campaign** field in a link's Tracking section, nor `adto_campaign`. Those values are stored on the click and returned to the app, but they do not feed this chart. See [URL parameters](/links/url-parameters/).
 
 ### Installs by source
 
-The same grouping, using `utm_source` instead of `utm_campaign`, with no top-8 limit. An install an ad network has counts under the network's name, **Apple Ads** or **Meta**. That bar stays separate even when a link's `utm_source` has the same name.
+The same grouping, using `utm_source` instead of `utm_campaign`, with no top-8 limit: the first 8 show, and **Show all** lists the rest. Rows have no conversion rate. An install an ad network has counts under the network's name, **Apple Ads** or **Meta**. That bar stays separate even when a link's `utm_source` has the same name.
 
 ### Top referrers
 
