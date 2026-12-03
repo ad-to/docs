@@ -28,7 +28,7 @@ No SDK update is needed: the install id is on the verdict the SDKs already retur
 
 ## 1. Tell Firebase the install id
 
-Set the user property on Android, on every launch. A reinstall is a new install with a new id, and setting a property to the value it already has does nothing.
+Set the user property on Android, on every launch: a reinstall is a new install with a new id. Setting it again sends no request of its own, because Firebase keeps the value on the phone and uploads it with its next batch.
 
 Flutter, with `firebase_analytics`:
 
