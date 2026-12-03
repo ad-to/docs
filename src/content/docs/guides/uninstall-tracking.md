@@ -168,7 +168,7 @@ The request is signed like every `/api/v1` call; see [Request signing](/api/over
 2. Leave the app installed long enough for Firebase to upload the user property. Firebase sends data in batches, not at once; turning on its [debug mode](https://firebase.google.com/docs/analytics/debugview) on the test phone shortens the wait.
 3. Remove the app.
 4. Watch the function's log in the Firebase console. It runs when Firebase delivers `app_remove`, which is not the moment the app is deleted.
-5. The install now carries an **uninstalled** chip, and the Overview's **Uninstalls** tile counts it on the day it was removed.
+5. On the **Installs** screen, the install now carries an **uninstalled** chip, and its detail says when the app was removed.
 
 If the log shows no run, check that `app_remove` is a key event. If it shows a run with `result: null`, AdTo does not hold that install: the id came from another AdTo account or a test database, or the install is older than your [retention window](/dashboard/settings/).
 
@@ -176,14 +176,15 @@ If the log shows no run, check that `app_remove` is a key event. If it shows a r
 
 | Where | What |
 |---|---|
-| [Overview](/dashboard/overview/#kpi-tiles) | An **Uninstalls** tile (pick it with the pencil on a tile) and **Uninstalls** in the chart, by day and compared by link, network, country or any other install dimension. |
-| [Reports](/dashboard/reports/) | **Uninstalls** as a metric. |
+| [Reports](/dashboard/reports/) | **Uninstalls** as a metric of a saved report: for the report's links, by link and by day, with a breakdown by country, network or another dimension. |
 | [Installs](/dashboard/installs/) | An **uninstalled** chip on the install, and in its detail the removal time and how long the app stayed. |
 | [Webhooks](/api/webhooks/) | `app.uninstalled`, with the install and `uninstalled_at`. |
 | [Export](/api/export/) | `uninstalled_at` on each install row. |
-| [The analytics query](/api/admin-api/#the-analytics-query) and the MCP `analytics` tool | The `uninstalls` metric, when asked for by name. |
+| [The analytics query](/api/admin-api/#the-analytics-query) and the MCP `analytics` tool | The `uninstalls` metric, when asked for by name: for the whole account, organic installs included, by day, link, network, country or any other install dimension. |
 
 An uninstall counts on the day the app was removed, for the link or ad network that has the install. So "uninstalls by link" answers which link's users leave.
+
+The **Overview** does not show uninstalls. The count is Android only, and the Overview's numbers cover every platform, so the two would not compare. A report covers the links you pick, so the removals of organic installs are in the analytics query only.
 
 A webhook that already exists does not start receiving `app.uninstalled` by itself: tick the event on the webhook. New webhooks have it ticked.
 

@@ -124,7 +124,7 @@ The decision is made once, when the install arrives, and is kept with it. Changi
 
 ### Uninstalls
 
-AdTo does not see an app leave a phone: nothing runs in a removed app. On Android your own server can report it, from Firebase's `app_remove` event; see [Uninstall tracking](/guides/uninstall-tracking/). The removal is stored on the install and counted under **Uninstalls** on the day it happened. It changes nothing above: the reinstall rules read install and app-start times only, so an install is judged the same whether or not its earlier removal was reported.
+AdTo does not see an app leave a phone: nothing runs in a removed app. On Android your own server can report it, from Firebase's `app_remove` event; see [Uninstall tracking](/guides/uninstall-tracking/). The removal is stored on the install and counted as an uninstall on the day it happened. It changes nothing above: the reinstall rules read install and app-start times only, so an install is judged the same whether or not its earlier removal was reported.
 
 ## Late claims
 
