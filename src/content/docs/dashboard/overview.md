@@ -60,11 +60,12 @@ Under its number, each KPI tile shows the change against the previous window of 
 - The change is relative, rounded to one decimal: `(current − previous) ÷ previous × 100`.
 - When the previous window is 0, there is no percentage to show: the tile reads "No earlier period to compare" if the current value is above 0, and **0%** if it is 0 too.
 - Green with an up arrow and a `+` means an increase; red with a down arrow and a `−` a decrease; gray **0%** with no arrow means no change.
+- **Uninstalls** counts losses, so its colors are the other way round: an increase is red and a decrease green. The arrows and signs stay.
 - For **Conversion** the change is the relative change of the rate, not a difference in percentage points. A rate that moves from 2.0% to 3.0% shows +50%.
 
 ## KPI tiles
 
-**Summary** shows four tiles, by default **Clicks**, **Installs**, **Opens** and **Revenue**. The pencil on a tile lists the nine KPIs below; picking one shows it in that tile, and a KPI already in another tile is marked "shown". The choice is kept in this browser only.
+**Summary** shows four tiles, by default **Clicks**, **Installs**, **Opens** and **Revenue**. The pencil on a tile lists the ten KPIs below; picking one shows it in that tile, and a KPI already in another tile is marked "shown". The choice is kept in this browser only.
 
 Selecting a tile charts its metric in [the chart](#the-summary-chart) under the tiles, and an orange dot marks the tile. **Unique visitors** and **Referrals** have no chart, so their tiles cannot be selected.
 
@@ -76,6 +77,7 @@ Counts use the server's own timestamps, so an install counts in the window in wh
 | **Unique visitors** | | The number of distinct hashed IP addresses among those clicks. It counts IP addresses, not devices or people: two phones on one Wi-Fi network are one visitor, and one phone that moves from Wi-Fi to cellular is two. |
 | **Installs** | `new installs · {n} attributed · {n} flagged` | New installs reported in the window: first installs (on a device the server had not seen install the app before) and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install). "Attributed" is the subset the server matched to a click; "flagged" (shown when any) the ones that tripped a [fraud rule](/start/fraud-rules/). App updates are not installs: when an existing user updates into your first build with AdTo, the SDK reports the install as an app update. When the window has any, a second line reads `{n} app updates by existing users, not counted`. |
 | **Reinstalls** | `on a device that had the app before` | Reinstalls reported in the window: the server had seen the device install the app before, or the SDK found its own first-install date on the device. They go through the same matching as any other install and are counted here instead of under Installs. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) is the exception: it counts under Installs, not here. |
+| **Uninstalls** | `apps removed, as your server reports them` | Installs whose app was removed in the window, counted on the day of the removal, not of the install. AdTo cannot see a removal itself: your server reports it, on Android from Firebase's `app_remove` event, so the tile stays at 0 until [uninstall tracking](/guides/uninstall-tracking/) is set up, and it never counts iOS. Any install can be one: a first install, a reinstall or an app update. |
 | **Conversion** | `attributed installs ÷ clicks` | Attributed new installs divided by clicks, as a percentage with one decimal. Organic installs had no tap to convert, so they are left out. |
 | **Revenue** | `tracked conversions` | Net revenue of the window: purchases minus refunds, each converted into your revenue currency (Settings) with the exchange rate of its day. Amounts whose rate is not known yet count as 0 until the daily conversion run. |
 | **Leads** | `signup events` | Events whose type is `lead`. The automatic signup lead is recorded only on a first install, never on a reinstall (one that counts as a new install included) or an app update, so existing users signing in after an update do not count. |
@@ -88,8 +90,8 @@ Under the tiles, a chart of one metric per day: one point per calendar day in UT
 
 | Control | What it does |
 |---|---|
-| **Show** | The metric: **Clicks** (the default), **Installs** (new installs), **Reinstalls**, **Opens**, **Conversion** (attributed installs ÷ clicks of each day), **Leads** or **Revenue**. Selecting a tile picks its metric here too. |
-| **Compare by** | **Nothing**, or any dimension [Breakdown](#breakdown) offers that the metric has data for. **Region**, **City** and **Browser** are stored on taps only, so Installs, Reinstalls, Leads and Revenue don't list them. The chart then draws the 5 largest values of that dimension over the window as lines, orange first, with a legend of each value and its total (no total for Conversion). When there are more, a note says "The 5 largest {dimension} values are shown." |
+| **Show** | The metric: **Clicks** (the default), **Installs** (new installs), **Reinstalls**, **Uninstalls** (by the day of the removal), **Opens**, **Conversion** (attributed installs ÷ clicks of each day), **Leads** or **Revenue**. Selecting a tile picks its metric here too. |
+| **Compare by** | **Nothing**, or any dimension [Breakdown](#breakdown) offers that the metric has data for. **Region**, **City** and **Browser** are stored on taps only, so Installs, Reinstalls, Uninstalls, Leads and Revenue don't list them. The chart then draws the 5 largest values of that dimension over the window as lines, orange first, with a legend of each value and its total (no total for Conversion). When there are more, a note says "The 5 largest {dimension} values are shown." |
 | **Add filter** | Opens a panel: **Filter on** (a dimension), **Values** (one or more of its values, searchable), then **Keep these** or **Leave these out**, and **Add filter**. Each filter becomes a chip such as "Country is EG, SA" or "Platform is not Desktop"; **×** removes it. One filter per dimension: adding another for the same dimension replaces it. Filters stay while you change the metric or the comparison, but are not saved. |
 
 Empty state, over the chart: "Nothing in this window. Try a longer range.", or "Nothing in this window with these filters. Try a longer range or remove a filter."
