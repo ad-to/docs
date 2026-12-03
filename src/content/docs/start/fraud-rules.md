@@ -73,7 +73,7 @@ A fingerprint match whose credit was withheld can still be upgraded by a store r
 ## Where you see flags
 
 - **Installs:** each flag as a chip with the rule's label (amber when it only flags, red when a blocked rule acted), a filter by rule, and **Blocked by a fraud rule** under the verdicts. The install detail lists every rule with what it compared.
-- **Overview:** the Installs card counts flagged first installs, the campaign and source charts show them per bar, and the Attribution quality card lists them by rule; each rule opens the Installs list on it.
+- **Overview:** the Installs card counts flagged new installs, the campaign and source charts show them per bar, and the Attribution quality card lists them by rule; each rule opens the Installs list on it.
 - **Links:** each link counts its flagged installs, including those whose credit was withheld; a referral link counts its flagged and rejected referrals.
 - **Customers:** the install's flags, and each referral's status and flags.
 
