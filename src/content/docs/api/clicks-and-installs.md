@@ -303,7 +303,7 @@ adto POST /api/v1/app-installs/3d2b6c1e-8f0a-4b7c-9d2e-5a6b7c8d9e0f/uninstall '{
 
 The removal is stored once, on the install's own row. A user who installs again gets a new install with a new id, so an install is removed at most once.
 
-- **Counted on the day of the removal**, whatever the install counted as (a first install, a reinstall or an app update), for the link or [ad network](#ad-networks) that has the install: the `uninstalls` metric of [the analytics query](/api/admin-api/#the-analytics-query), and **Uninstalls** in a [saved report](/dashboard/reports/). The Overview does not show it, because the count is Android only and the Overview's numbers cover every platform.
+- **Counted on the day of the removal**, whatever the install counted as (a first install, a reinstall or an app update), for the link or [ad network](#ad-networks) that has the install: the `uninstalls` metric of [the analytics query](/api/admin-api/#the-analytics-query). The dashboard's Overview and Reports do not show it, because the count is Android only and their numbers cover every platform.
 - **Shown** as `uninstalled_at` on the install in the dashboard, in the [export](/api/export/) and in a device's data export.
 - **Not changed**: the verdict, `is_reinstall`, `counted_as`, and whether a later reinstall [counts as a new install](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install).
 

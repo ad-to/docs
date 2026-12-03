@@ -335,7 +335,7 @@ The dashboard's **Reports** tab: a named comparison of chosen links, run by the 
 | `links` | Up to 100 link slugs of the account, permanent or temporary, deleted ones included. |
 | `groups` | Up to 20 link group ids of the account. A group stands for the links in it each time the report runs, however many, deleted ones included: a link added to it later is in the report, and a group deleted since covers none. A report saved before groups reads back with `groups: []`. |
 
-| `metrics` | Any of the analytics metrics. Default: `clicks`, `installs`, `reinstalls`, `opens`, `leads`, `revenue`. |
+| `metrics` | Any of the analytics metrics but `uninstalls`. Default: `clicks`, `installs`, `reinstalls`, `opens`, `leads`, `revenue`. |
 | `filters` | `[{dimension, values, exclude?}]`: any analytics dimension but `link`, each once, 1 to 100 values. `exclude: true` drops those values. |
 | `period` | `{preset}`, one of `today`, `yesterday`, `7d`, `30d` (the default), `90d`, `this_month`, `last_month`, `365d`, counted from the day the report runs. Or `{start, end}`: fixed local days, at most 366. |
 | `tz` | An IANA time zone: the report's days are counted in it whoever runs it, so a team sees the same numbers. Null: the viewer's (the run's `tz`). |
