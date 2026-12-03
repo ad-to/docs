@@ -41,7 +41,7 @@ Temporary links are listed too. **Show deleted links** adds deleted ones, which 
 
 A preset is counted from the day the report runs, so a saved **Last 30 days** always shows the latest 30 days. The days follow the report's time zone, which is the zone of the person who made it (shown under its name), so everyone on the team sees the same numbers.
 
-**Metrics:** **Clicks**, **Installs** (new installs: first installs and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install)), **Reinstalls**, **App opens**, **Leads**, **Purchases** (a refund comes off the revenue, not the count), **Revenue** and **LTV** (net revenue to date per first install of the period). Click one to show or hide it; at least one stays on.
+**Metrics:** **Clicks**, **Installs** (new installs: first installs and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install)), **Reinstalls**, **App opens**, **Leads**, **Purchases** (a refund comes off the revenue, not the count), **Revenue**, **LTV** (net revenue to date per first install of the period) and **Uninstalls** (the apps your server reported removed in the period, by the link that has the install; Android only, see [Uninstall tracking](/guides/uninstall-tracking/)). Click one to show or hide it; at least one stays on.
 
 **Filters:** **Add filter** opens two pickers.
 - **The first picks what to filter:** platform, country, campaign, a UTM, city, OS version, channel, install store, or any other of [the analytics dimensions](/api/admin-api/#the-analytics-query). Type to search.
