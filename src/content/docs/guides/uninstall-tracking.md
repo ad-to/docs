@@ -165,7 +165,7 @@ The request is signed like every `/api/v1` call; see [Request signing](/api/over
 ## 4. Check it
 
 1. Install a build with step 1 on an Android phone and open it. The install appears on the dashboard's **Installs** screen.
-2. Leave the app installed long enough for Firebase to upload the user property. Firebase sends data in batches, not at once; its [DebugView](https://firebase.google.com/docs/analytics/debugview) mode uploads immediately.
+2. Leave the app installed long enough for Firebase to upload the user property. Firebase sends data in batches, not at once; turning on its [debug mode](https://firebase.google.com/docs/analytics/debugview) on the test phone shortens the wait.
 3. Remove the app.
 4. Watch the function's log in the Firebase console. It runs when Firebase delivers `app_remove`, which is not the moment the app is deleted.
 5. The install now carries an **uninstalled** chip, and the Overview's **Uninstalls** tile counts it on the day it was removed.
@@ -191,7 +191,7 @@ A webhook that already exists does not start receiving `app.uninstalled` by itse
 
 - **iOS.** Apple offers no removal signal, so iOS installs never show as uninstalled.
 - **Match Google Play's numbers.** Play Console counts uninstalls its own way, per device and per user, and Firebase says its `app_remove` count differs from them. Read the AdTo count as a trend and a comparison between sources, not as Play's total.
-- **Catch every removal.** A removal reaches AdTo only when the user property reached Firebase first. An app removed minutes after its first launch, or by a user who turned Analytics collection off, is reported without an id and cannot be counted.
+- **Catch every removal.** A removal reaches AdTo only when the user property reached Firebase first. An app removed minutes after its first launch can be reported without an id, and an app whose Analytics collection is turned off is not reported at all, or arrives without an id. Neither can be counted.
 - **Reach past retention.** AdTo deletes an install at the end of your retention window (400 days unless you set less). A removal reported after that answers 404 and is not counted, and a removal already counted leaves the count when its install is deleted. With a short window, the uninstalls of a past day shrink as its installs age out.
 - **Give an uninstall rate.** AdTo shows the count. Divide it by installs yourself with care: the installs of a period and the uninstalls of the same period are mostly different users.
 - **Change the install.** The verdict, the credited link and what a later reinstall counts as stay as they were. A user who reinstalls gets a new install row; the old one stays uninstalled.
