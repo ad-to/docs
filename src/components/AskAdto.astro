@@ -2,6 +2,7 @@
 // "Ask AdTo": a button in the page corner and the chat it opens. The chat's markup waits in a
 // <template>, so a page's text holds none of it, and its code loads on the first open.
 // Styles: src/styles/ask-adto.css.
+import { getCollection } from 'astro:content';
 import { Icon } from '@astrojs/starlight/components';
 import { MAX_QUESTION } from '../ask-adto/chat';
 
@@ -10,6 +11,9 @@ const suggestions = [
 	'How does AdTo decide which link gets an install?',
 	'How do I move from Firebase Dynamic Links?',
 ];
+
+// Answers keep only the docs links that are on this list.
+const pages = (await getCollection('docs')).map(({ id }) => (id === 'index' ? '/' : `/${id}/`));
 ---
 
 <ask-adto class="ask-adto">
@@ -17,7 +21,7 @@ const suggestions = [
 		<Icon name="comment-alt" size="1.125rem" />
 		Ask AdTo
 	</button>
-	<template>
+	<template data-pages={pages.join(' ')}>
 		<dialog class="ask-panel" aria-labelledby="ask-title">
 			<header class="ask-head">
 				<h2 id="ask-title">Ask AdTo</h2>

@@ -17,7 +17,9 @@ export function openPanel(host: HTMLElement, trigger: HTMLButtonElement, focus: 
 }
 
 function createPanel(host: HTMLElement, trigger: HTMLButtonElement) {
-	host.append(host.querySelector('template')!.content.cloneNode(true));
+	const template = host.querySelector('template')!;
+	const pages = new Set(template.dataset.pages!.split(' '));
+	host.append(template.content.cloneNode(true));
 	const find = <T extends HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
 	const dialog = find<HTMLDialogElement>('.ask-panel');
 	const log = find('.ask-log');
@@ -85,7 +87,7 @@ function createPanel(host: HTMLElement, trigger: HTMLButtonElement) {
 	}
 
 	function show(element: HTMLElement, answer: string) {
-		element.innerHTML = renderMarkdown(answer);
+		element.innerHTML = renderMarkdown(answer, pages);
 		for (const link of element.querySelectorAll('a')) {
 			if (link.origin !== location.origin && link.protocol !== 'mailto:') {
 				link.target = '_blank';
@@ -130,10 +132,10 @@ function createPanel(host: HTMLElement, trigger: HTMLButtonElement) {
 		update();
 		log.scrollTop = log.scrollHeight;
 
-		let answer = '';
+		let turn: Turn | undefined;
 		let failure: ChatError | undefined;
 		try {
-			answer = await ask(question, previous, run.signal);
+			turn = await ask(question, previous, run.signal);
 		} catch (error) {
 			if (!run.signal.aborted) failure = error instanceof ChatError ? error : new ChatError('failed');
 		}
@@ -157,13 +159,13 @@ function createPanel(host: HTMLElement, trigger: HTMLButtonElement) {
 			notice.append(retry);
 			status.textContent = FAILURES[failure.reason];
 			log.scrollTop = log.scrollHeight;
-		} else if (answer) {
+		} else if (turn) {
 			reply.classList.remove('ask-waiting');
-			show(reply, answer);
+			show(reply, turn.answer);
 			addCopyButtons(reply);
 			// A long answer is read from its start: the question moves to the top of the panel.
 			log.scrollTop += asked.getBoundingClientRect().top - log.getBoundingClientRect().top - 20;
-			turns.push({ question, answer });
+			turns.push(turn);
 			remember();
 			status.textContent = 'The answer is ready';
 		} else {
