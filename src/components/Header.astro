@@ -1,13 +1,15 @@
 ---
 // Header in the adto.app layout: logo and "Docs" on the left, search in the middle, GitHub,
 // theme and the account links on the right. Below 800px the right group moves into the menu
-// (MobileMenuFooter.astro) and the search field becomes an icon.
+// (MobileMenuFooter.astro) and the search field becomes an icon. The chat button is here because
+// the header is on every page; it is fixed to the page corner.
 import config from 'virtual:starlight/user-config';
 import Search from 'virtual:starlight/components/Search';
 import SiteTitle from 'virtual:starlight/components/SiteTitle';
 import SocialIcons from 'virtual:starlight/components/SocialIcons';
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
 import AccountLinks from './AccountLinks.astro';
+import AskAdto from './AskAdto.astro';
 
 /** Same rule as Starlight's header: render search when Pagefind is on or the component is overridden. */
 const shouldRenderSearch =
@@ -23,6 +25,7 @@ const shouldRenderSearch =
 		<AccountLinks />
 	</div>
 </div>
+<AskAdto />
 
 <style>
 	.header {

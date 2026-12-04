@@ -103,6 +103,7 @@ When a `/api/v1` call is refused as malformed, the server stores the account, th
 - **Google:** the OAuth code exchange when you sign in with Google, and, when an app receives Play notifications, a download of Google's public signing keys (`https://www.googleapis.com/oauth2/v3/certs`) to verify the push tokens. That request carries no data.
 - **Render:** the service and its Postgres database run on Render in Frankfurt, Germany, in the EU.
 - **Cloudflare's proxy:** every request to links, the API and the dashboard (`*.adto.app`) passes through Cloudflare, which sees the request and the visitor's IP address and adds its location data (country, region, city and ASN) before handing it to AdTo.
+- **Ask AdTo, the chat on this documentation site:** a question, and the question and answer before it, go to `ai-search.adto.app`, which runs on Cloudflare AI Search: Cloudflare finds the matching pages, writes the answer with a language model and may log both. AdTo adds no account, cookie or visitor id to the request. The conversation is kept in the browser tab's session storage until the tab is closed or **New chat** is pressed. Nothing is sent until a question is.
 - **Visitors' browsers contact only AdTo's hosts.** Link pages and the dashboard load their fonts (Outfit, Inter, Fira Code, all SIL OFL) and country flags from AdTo itself; no page asks Google Fonts, a CDN or any other host for anything.
 
 ## Accounts

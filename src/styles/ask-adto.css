@@ -1,0 +1,381 @@
+/* "Ask AdTo": the corner button and the chat panel (src/components/AskAdto.astro). Messages are
+   made in the browser, so these rules are global and start from .ask-adto. */
+
+.ask-adto {
+	display: contents;
+	--ask-edge: 1.5rem;
+	font-size: 0.9375rem;
+	line-height: 1.6;
+	color: var(--dt-body);
+}
+.ask-adto [hidden] {
+	display: none;
+}
+.ask-adto button {
+	border: 0;
+	background: none;
+	padding: 0;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+}
+.ask-adto :focus-visible {
+	outline: 2px solid var(--dt-accent-light);
+	outline-offset: 2px;
+}
+
+.ask-adto .ask-open {
+	position: fixed;
+	inset-block-end: max(var(--ask-edge), env(safe-area-inset-bottom));
+	inset-inline-end: var(--ask-edge);
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.75rem;
+	border-radius: var(--dt-radius-pill);
+	padding: 0 1.125rem 0 1rem;
+	background-color: var(--dt-ink);
+	box-shadow: 0 4px 16px rgba(12, 12, 13, 0.2);
+	color: var(--dt-page);
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+.ask-adto .ask-open[hidden],
+/* The phone menu covers the page; the button is part of the page. */
+body:has(#starlight__sidebar:popover-open) .ask-open {
+	display: none;
+}
+.ask-adto .ask-open:hover {
+	background-color: var(--dt-body);
+}
+
+@media print {
+	.ask-adto {
+		display: none;
+	}
+}
+
+/* ---- Panel: covers a phone, sits in the corner beside the page on a wide screen ---- */
+
+.ask-panel {
+	position: fixed;
+	inset: 0;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: 100%;
+	max-width: none;
+	height: 100dvh;
+	max-height: none;
+	margin: 0;
+	border: 0;
+	padding: 0;
+	background-color: var(--dt-page);
+	color: inherit;
+	overflow: hidden;
+}
+.ask-panel[open] {
+	display: flex;
+}
+@media (min-width: 50em) {
+	.ask-panel {
+		inset: auto var(--ask-edge) var(--ask-edge) auto;
+		width: 26rem;
+		height: min(40rem, calc(100dvh - var(--sl-nav-height) - 2 * var(--ask-edge)));
+		border: 1px solid var(--dt-hairline);
+		border-radius: 1rem;
+		box-shadow: 0 12px 40px rgba(12, 12, 13, 0.18);
+	}
+}
+
+.ask-head {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	border-bottom: 1px solid var(--dt-hairline);
+	padding: 0.625rem 0.75rem 0.625rem 1.25rem;
+}
+.ask-head h2 {
+	flex: 1;
+	margin: 0;
+	font-family: var(--dt-font-display);
+	font-size: 1.0625rem;
+	font-weight: 600;
+	color: var(--dt-ink);
+}
+.ask-adto .ask-new {
+	min-height: 2.25rem;
+	border-radius: var(--dt-radius-pill);
+	padding-inline: 0.75rem;
+	color: var(--dt-secondary);
+	font-size: 0.8125rem;
+	font-weight: 500;
+}
+.ask-adto .ask-icon {
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: 50%;
+	color: var(--dt-secondary);
+}
+.ask-adto .ask-icon[hidden] {
+	display: none;
+}
+.ask-adto :is(.ask-new, .ask-close):hover {
+	background-color: var(--dt-surface);
+	color: var(--dt-ink);
+}
+
+/* ---- Conversation ---- */
+
+.ask-log {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 1.25rem;
+	scrollbar-color: var(--dt-surface-strong) transparent;
+	scrollbar-width: thin;
+}
+.ask-adto .ask-log:focus-visible {
+	outline-offset: -2px;
+}
+.ask-log ::selection {
+	background-color: var(--dt-accent);
+	color: #141414;
+}
+
+.ask-empty p {
+	margin: 0 0 1rem;
+	color: var(--dt-secondary);
+}
+.ask-empty ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.ask-empty li {
+	border-top: 1px solid var(--dt-hairline);
+}
+.ask-adto .ask-empty button {
+	width: 100%;
+	padding-block: 0.75rem;
+	color: var(--dt-ink);
+	font-weight: 500;
+	text-align: start;
+}
+.ask-adto .ask-empty button:hover {
+	color: var(--dt-link);
+}
+
+.ask-question {
+	width: fit-content;
+	max-width: 88%;
+	margin-inline-start: auto;
+	border-radius: 1rem;
+	padding: 0.5rem 0.875rem;
+	background-color: var(--dt-surface);
+	color: var(--dt-ink);
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+:is(.ask-answer, .ask-failure) + .ask-question {
+	margin-top: 1.75rem;
+}
+.ask-answer,
+.ask-failure {
+	margin-top: 1rem;
+	overflow-wrap: break-word;
+}
+
+.ask-answer > * {
+	margin: 0;
+}
+.ask-answer > * + * {
+	margin-top: 0.75rem;
+}
+.ask-answer :is(h1, h2, h3, h4, h5, h6) {
+	font-family: var(--dt-font-display);
+	font-size: 1rem;
+	font-weight: 600;
+	color: var(--dt-ink);
+}
+.ask-answer :is(ul, ol) {
+	padding-inline-start: 1.25rem;
+}
+.ask-answer li + li {
+	margin-top: 0.375rem;
+}
+.ask-answer li > * {
+	margin-block: 0 0.375rem;
+}
+.ask-answer strong {
+	font-weight: 600;
+	color: var(--dt-ink);
+}
+.ask-answer a,
+.ask-failure button {
+	color: var(--dt-link);
+	text-decoration-line: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+}
+.ask-answer a:hover,
+.ask-failure button:hover {
+	text-decoration-thickness: 2px;
+}
+.ask-answer code {
+	border-radius: 0.375rem;
+	padding: 0.125rem 0.375rem;
+	background-color: var(--dt-surface-strong);
+	color: var(--dt-ink);
+	font-family: var(--__sl-font-mono);
+	font-size: 0.8125rem;
+	font-variant-ligatures: none;
+}
+.ask-code {
+	position: relative;
+	border-radius: 0.75rem;
+	background-color: var(--dt-surface);
+}
+.ask-code pre {
+	margin: 0;
+	padding: 0.875rem 1rem;
+	overflow-x: auto;
+	scrollbar-color: var(--dt-hairline) transparent;
+	scrollbar-width: thin;
+}
+.ask-code code {
+	padding: 0;
+	background: none;
+	line-height: 1.7;
+}
+.ask-code:has(button) pre {
+	padding-top: 2.25rem;
+}
+.ask-adto .ask-code button {
+	position: absolute;
+	inset-block-start: 0.375rem;
+	inset-inline-end: 0.5rem;
+	border-radius: var(--dt-radius-pill);
+	padding: 0.125rem 0.625rem;
+	color: var(--dt-secondary);
+	font-size: 0.75rem;
+	font-weight: 500;
+}
+.ask-adto .ask-code button:hover {
+	background-color: var(--dt-surface-strong);
+	color: var(--dt-ink);
+}
+.ask-table {
+	overflow-x: auto;
+}
+.ask-table table {
+	border-collapse: collapse;
+	font-size: 0.8125rem;
+}
+.ask-table :is(th, td) {
+	border-bottom: 1px solid var(--dt-hairline);
+	padding: 0.5rem 0.75rem 0.5rem 0;
+	text-align: start;
+	vertical-align: top;
+}
+
+/* Waiting: the orange dot that marks things on this site, breathing. */
+.ask-waiting {
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+	color: var(--dt-secondary);
+}
+.ask-waiting::before {
+	content: '';
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background-color: var(--dt-accent);
+	animation: ask-breathe 1.2s ease-in-out infinite alternate;
+}
+@keyframes ask-breathe {
+	to {
+		opacity: 0.25;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.ask-waiting::before {
+		animation: none;
+	}
+}
+
+.ask-failure {
+	border-radius: 0.75rem;
+	padding: 0.75rem 1rem;
+	background-color: var(--dt-danger-tint);
+	color: var(--dt-ink);
+}
+.ask-adto .ask-failure button {
+	display: block;
+	margin-top: 0.375rem;
+	color: var(--dt-ink);
+	font-weight: 500;
+}
+
+/* ---- Question field ---- */
+
+.ask-form {
+	padding: 0.75rem 1.25rem max(0.875rem, env(safe-area-inset-bottom));
+}
+.ask-field {
+	display: flex;
+	align-items: flex-end;
+	gap: 0.5rem;
+	border-radius: 1.5rem;
+	padding: 0.375rem 0.375rem 0.375rem 1rem;
+	background-color: var(--dt-surface);
+}
+.ask-field:focus-within {
+	outline: 2px solid var(--dt-accent-light);
+}
+.ask-adto .ask-field textarea {
+	flex: 1;
+	min-width: 0;
+	box-sizing: border-box;
+	max-height: 8rem;
+	border: 0;
+	padding: 0.375rem 0;
+	background: none;
+	color: var(--dt-ink);
+	caret-color: var(--dt-accent);
+	font: inherit;
+	/* iOS zooms the page into a field with smaller text. */
+	font-size: 1rem;
+	line-height: 1.5;
+	outline: 0;
+	resize: none;
+}
+.ask-field textarea::placeholder {
+	color: var(--dt-secondary);
+	opacity: 1;
+}
+.ask-adto :is(.ask-send, .ask-stop) {
+	background-color: var(--dt-ink);
+	color: var(--dt-page);
+}
+.ask-adto .ask-send:disabled {
+	background-color: var(--dt-surface-strong);
+	color: var(--dt-meta);
+	cursor: default;
+}
+.ask-stop span {
+	width: 0.75rem;
+	height: 0.75rem;
+	border-radius: 0.1875rem;
+	background-color: currentColor;
+}
+.ask-note {
+	margin: 0.625rem 0 0;
+	color: var(--dt-meta);
+	font-size: 0.75rem;
+	line-height: 1.5;
+}
