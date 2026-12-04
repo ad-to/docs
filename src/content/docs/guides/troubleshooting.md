@@ -63,7 +63,7 @@ Testing on an emulator or a debug build? **Emulator** flags every simulator inst
 
 ### Check the SDK side
 
-- `onAppInstalled` emits once per install, plus once more when a late claim upgrades the verdict. `currentAppInstall` holds the latest verdict. To retest, uninstall the app; on Android `adb shell pm clear <package>` also works. The SDK keeps its state in `.adto_install.json` in a backup-excluded directory and validates it against the package's first-install time, so a restored backup does not suppress a real install.
+- `onAppInstalled` emits once per install, plus once more when a late claim upgrades the verdict. `currentAppInstall` holds the latest verdict. To retest, uninstall the app. On Android, `adb shell pm clear <package>` makes the SDK register again, but with the original install's Play referrer, so it cannot test a new tap. The SDK keeps its state in `.adto_install.json` in a backup-excluded directory and validates it against the package's first-install time, so a restored backup does not suppress a real install.
 - Set `enableDebugLogging: true` and look for the install POST. A 401 means the key was regenerated or is wrong; the server's four 401 bodies are listed under [Automation and agents](/guides/automation-and-agents/). A 429 is retried after `Retry-After` (up to 10 seconds in-process, otherwise on the next launch).
 
 ## Check the app against the dashboard

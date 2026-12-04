@@ -110,7 +110,7 @@ A restored backup therefore never carries a `tracked` sentinel onto a fresh inst
 
 The sentinel records the status (`pending`, `tracked`, `failed`, `abandoned`), `install_attempt_id`, the attempt counter, timestamps, the last error, the server `install_id`, whether the referrer and the Apple Search Ads token were delivered and acknowledged, and how many launches have re-read the referrer. The same directory holds the SDK state file (`.adto_sdk_state.json`) and the event queue (`.adto_event_queue.jsonl`).
 
-To make a device register again during development, uninstall the app (iOS) or run `adb shell pm clear <package>` (Android). See [Testing](/sdk/testing/).
+To make a device register again during development, uninstall the app (iOS) or run `adb shell pm clear <package>` (Android). `pm clear` keeps the Play referrer of the original install, so it re-registers with that click; to test a new tap, uninstall. See [Testing](/sdk/testing/).
 
 ## The idempotent attempt id
 
