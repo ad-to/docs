@@ -274,6 +274,45 @@ adto POST /api/v1/app-installs/3d2b6c1e-8f0a-4b7c-9d2e-5a6b7c8d9e0f/claim '{
 }'
 ```
 
+## POST /api/v1/app-installs/:id/uninstall
+
+Reports that the app of an install was removed from its device. No SDK calls this route: nothing runs in a removed app, so the report comes from your server. On Android the signal is Firebase's `app_remove` event, and [Uninstall tracking](/guides/uninstall-tracking/) has the setup and a ready Cloud Function. iOS has no such signal.
+
+`:id` is the install's `install_id`, as the app read it. The key is an SDK key or the account key, and the call is signed like any other.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `uninstalled_at` | string, optional | When the app was removed: a full ISO 8601 time with its zone (`Z` or an offset), on the phone's own clock. The Firebase event's `logTime` is one. |
+
+The body may be empty. AdTo keeps the reported time when it can be true: not before the install was recorded, and not ahead of the server's clock (a time up to 5 minutes ahead is cut to now). A time that is left out or cannot be true is replaced by the moment the report arrived. Anything else answers `400 {"error": {"code": "invalid_request", "message": "uninstalled_at must be an ISO 8601 time with its zone, like 2026-03-02T09:14:07Z"}}`: a bare date, a number, or a time without a zone is not read as a guess.
+
+**Send the time.** It also tells AdTo which install was removed. The id an app reads is not always that of the install on the phone: a phone that installs the app again keeps its device id, and `getAttributionData()` reads by device and answers the install a link has, which can be an earlier one. So AdTo stores the removal on the phone's latest install of the same app recorded by the reported time, and names it in the answer's `install_id`. Without a time it can keep, AdTo takes the install you named: that one is gone for certain, while a later install may have come after the removal.
+
+```bash title="A removal Firebase logged at 09:14 UTC"
+adto POST /api/v1/app-installs/3d2b6c1e-8f0a-4b7c-9d2e-5a6b7c8d9e0f/uninstall '{
+  "uninstalled_at": "2026-03-02T09:14:07.000Z"
+}'
+# {"install_id":"3d2b6c1e-8f0a-4b7c-9d2e-5a6b7c8d9e0f","uninstalled_at":"2026-03-02T09:14:07.000Z","recorded":true}
+```
+
+| Answer | When | Retry? |
+|---|---|---|
+| `200`, `"recorded": true` | The removal was stored on the install that `install_id` names, and the `app.uninstalled` [webhook](/api/webhooks/) fires. | |
+| `200`, `"recorded": false` | That install was already reported removed. Nothing changes, no webhook fires, and `uninstalled_at` is the time stored the first time. | No |
+| `404 not_found` | The account holds no such install: the id is not yours, the device was erased, or the install is older than the [retention window](/dashboard/settings/). | No |
+| `402 plan_limit` | The account's SDK traffic is paused; see [Errors](/api/overview/#errors). | No |
+| `429`, `5xx` | Over a rate limit, or a server fault. | Yes, after `Retry-After` on a 429 |
+
+The removal is stored once, on the install's own row. A user who installs again gets a new install with a new id, so an install is removed at most once. That holds when the store hands the app the same referrer again: an install that was reported removed is never handed back to its phone.
+
+The removal and its `app.uninstalled` event are stored together. A report that fails has stored nothing, so repeating it is safe and loses nothing.
+
+- **Counted on the day of the removal**, whatever the install counted as (a first install, a reinstall or an app update), for the link or [ad network](#ad-networks) that has the install: the `uninstalls` metric of [the analytics query](/api/admin-api/#the-analytics-query). The dashboard's Overview and Reports do not show it, because the count is Android only and their numbers cover every platform.
+- **Shown** as `uninstalled_at` on the install in the dashboard, in the [export](/api/export/) and in a device's data export.
+- **Not changed**: the verdict, `is_reinstall`, `counted_as`, and whether a later reinstall [counts as a new install](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install).
+
+A report names no device, so it is held to the [rate limit](/api/overview/#rate-limits) per account and IP address, 600 a minute.
+
 ## Apple Search Ads
 
 `asa_token` is exchanged server-side with Apple's attribution API. The result is provenance only: it never changes `matched`, which is about AdTo links. Whether Apple Ads has the install is in `network` ([Ad networks](#ad-networks)). See [Deterministic attribution](/sdk/deterministic-attribution/) for the SDK side.
