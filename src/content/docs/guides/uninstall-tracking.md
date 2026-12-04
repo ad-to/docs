@@ -14,7 +14,7 @@ iOS has no such event, so this counts **Android uninstalls only**.
 1. On Android, your app saves the install's AdTo id in a Firebase user property, `adto_install_id`.
 2. The user removes the app. Firebase logs `app_remove` with the user properties the app had set.
 3. A Cloud Function on that event reads the id and calls `POST /api/v1/app-installs/{id}/uninstall`.
-4. AdTo stores the removal time on that install. From then on the removal is counted, shown on the install and sent to your webhooks: see [what you get](#what-you-get).
+4. AdTo stores the removal time on the install that was on the phone then. From then on the removal is counted, shown on the install and sent to your webhooks: see [what you get](#what-you-get).
 
 No SDK update is needed: the install id is on the verdict the SDKs already return.
 
@@ -70,6 +70,8 @@ await tellFirebaseTheInstall(verdict?.installId);
 
 `onAppInstalled` covers the first launch, where the verdict arrives after the install is registered. `getAttributionData()` covers every later launch.
 
+On a phone that had your app before, the id from `getAttributionData()` can be that of an earlier install: the read goes by device, and answers the install a link has. You do not need to correct for it. The function below sends the time of the removal, and AdTo stores the removal on the install that was on the phone at that time.
+
 - **Send the install id, never a device id.** Google Analytics does not accept a device identifier the user cannot reset, such as `ANDROID_ID`, in a user property. The install id is a random id AdTo gives each install.
 - **Keep the value as it is.** A user property's value holds at most 36 characters, and the install id is exactly 36. A prefix would be cut off.
 - **Keep the name** `adto_install_id` unless you also change it in the function below. A user property's name holds at most 24 characters.
@@ -99,11 +101,15 @@ const { defineSecret } = require("firebase-functions/params");
 const { createHash, createHmac } = require("node:crypto");
 
 const ADTO_API = "https://api.adto.app";
+// One try may take this long. Four tries and their waits fit in the
+// function's 300 seconds.
+const TRY_TIMEOUT_MS = 15_000;
 const adtoApiKey = defineSecret("ADTO_API_KEY");
 
 /**
  * Tells AdTo that the app of this install was removed.
- * Returns AdTo's answer, or null when AdTo will never accept this report.
+ * Returns AdTo's answer, or null when AdTo holds no such install.
+ * Throws when AdTo refuses the report or cannot be reached.
  */
 async function reportUninstall(apiKey, installId, uninstalledAt) {
   const url = `${ADTO_API}/api/v1/app-installs/${encodeURIComponent(installId)}/uninstall`;
@@ -114,7 +120,8 @@ async function reportUninstall(apiKey, installId, uninstalledAt) {
   for (let attempt = 1; ; attempt++) {
     const ts = Math.floor(Date.now() / 1000).toString();
     const sig = createHmac("sha256", apiKey).update(`${ts}.${bodyHash}`).digest("hex");
-    let status = 0; // 0: the request never got an answer
+    let again = true;
+    let failure;
     let waitSeconds = attempt * 2;
     try {
       const res = await fetch(url, {
@@ -126,19 +133,24 @@ async function reportUninstall(apiKey, installId, uninstalledAt) {
           "x-adto-signature": `v1=${sig}`,
         },
         body,
+        // Without a limit, one request that gets no answer holds the
+        // function until the platform stops it.
+        signal: AbortSignal.timeout(TRY_TIMEOUT_MS),
       });
-      if (res.ok) return await res.json();
-      status = res.status;
-      // Over the rate limit, AdTo says how long to wait.
-      if (status === 429) waitSeconds = Number(res.headers.get("retry-after")) || 60;
-    } catch {
-      // A network error: tried again below.
+      const answer = await res.json().catch(() => null);
+      if (res.ok && answer) return answer;
+      // AdTo holds no such install: nothing to count or to try again.
+      if (res.status === 404) return null;
+      failure = res.ok ? `HTTP ${res.status} without a JSON body` : `HTTP ${res.status} ${answer?.error?.code ?? ""}`.trim();
+      // Only a busy or failing server is worth another try. A key AdTo
+      // refuses (401) or a paused account (402) stays what it is.
+      again = res.ok || res.status === 429 || res.status >= 500;
+      // Over the rate limit, AdTo says how long to wait: a minute at most.
+      if (res.status === 429) waitSeconds = Math.min(Math.max(Number(res.headers.get("retry-after")) || 60, 1), 60);
+    } catch (e) {
+      failure = `no answer (${e.name}: ${e.message})`;
     }
-    // Only a busy or failing server is worth another try. A 404 (AdTo holds
-    // no such install) or a 402 (the account is paused) stays what it is.
-    const again = status === 0 || status === 429 || status >= 500;
-    if (!again) return null;
-    if (attempt === 4) throw new Error(`AdTo did not take the report (${status ? `HTTP ${status}` : "no answer"})`);
+    if (!again || attempt === 4) throw new Error(`AdTo did not take the report: ${failure}`);
     await new Promise((resolve) => setTimeout(resolve, waitSeconds * 1000));
   }
 }
@@ -168,9 +180,18 @@ The request is signed like every `/api/v1` call; see [Request signing](/api/over
 2. Leave the app installed long enough for Firebase to upload the user property. Firebase sends data in batches, not at once; turning on its [debug mode](https://firebase.google.com/docs/analytics/debugview) on the test phone shortens the wait.
 3. Remove the app.
 4. Watch the function's log in the Firebase console. It runs when Firebase delivers `app_remove`, which is not the moment the app is deleted.
-5. On the **Installs** screen, the install now carries an **uninstalled** chip, and its detail says when the app was removed.
+5. On the **Installs** screen, the install now carries an **uninstalled** chip, and its detail says when the app was removed. The function's log names the install in `result.install_id`.
 
 If the log shows no run, check that `app_remove` is a key event. If it shows a run with `result: null`, AdTo does not hold that install: the id came from another AdTo account or a test database, or the install is older than your [retention window](/dashboard/settings/).
+
+A run that ends with the error `AdTo did not take the report` says why:
+
+| The error ends with | It means |
+|---|---|
+| `HTTP 401` | The key in `ADTO_API_KEY` is wrong or was revoked. Set the secret again and deploy. |
+| `HTTP 402 plan_limit` | Your AdTo account is paused; see [Errors](/api/overview/#errors). |
+| `HTTP 400` | AdTo refused what was sent. The function as written does not cause this, so look at a change to its body or its time. |
+| `HTTP 429`, `HTTP 5xx`, `no answer` | AdTo was busy or out of reach for all four tries. That removal is not counted. |
 
 ## What you get
 
@@ -182,6 +203,8 @@ If the log shows no run, check that `app_remove` is a key event. If it shows a r
 | [The analytics query](/api/admin-api/#the-analytics-query) and the MCP `analytics` tool | The `uninstalls` metric, when asked for by name: for the whole account, organic installs included, by day, link, network, country or any other install dimension. |
 
 An uninstall counts on the day the app was removed, for the link or ad network that has the install. So "uninstalls by link" answers which link's users leave.
+
+Each install is counted for itself. A user who came by a link, removed the app, installed it again from the store and removed it again is two uninstalls: one for the link, and one organic, for the second install.
 
 The dashboard shows a removal on the install itself. Its **Overview** and **Reports** do not show an uninstall count: the count is Android only, and their numbers cover every platform, so the two would not compare. The count is in the analytics query and the MCP `analytics` tool.
 
