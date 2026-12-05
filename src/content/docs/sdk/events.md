@@ -9,21 +9,23 @@ Post-install events let the dashboard show leads and revenue per link. The SDK q
 
 ## Identify
 
-Bind your own user id to this device's install, with optional contact fields:
+Bind your own user id to this device's install, with the user's contact fields:
 
 ```dart
 await adto.identify(
   customerId: user.id,
-  name: user.name,     // optional
-  email: user.email,   // optional
-  phone: user.phone,   // optional
+  name: user.name,     // whenever the app has it
+  email: user.email,   // whenever the app has it
+  phone: user.phone,   // whenever the app has it
 );
 ```
+
+- Pass `name`, `email` and `phone` whenever the app has them (the signed-in profile, the sign-up form, the auth provider), not the id alone: the dashboard's [Customers](/dashboard/customers/) page shows and searches them, and a customer identified by id alone appears as that id. Leave out a field the app does not have and never send a placeholder such as `"N/A"`: a blank is ignored, but any other value overwrites the stored one. Call `identify` after sign-up, after every sign-in and at launch when a session is restored, so users who were already signed in are identified too.
 
 - The id is persisted and stamped onto every later event until `logout()`.
 - A repeat call with the same `customerId`, `name`, `email` and `phone` as the previous one sends nothing, so calling `identify` on every launch is safe. Any changed field, a `logout()` or an opt-out in between sends a new identify.
 - The server upserts the customer record. A field you send again **overwrites** the stored value; a field you omit keeps its old value. Only the install association is first-seen: the customer stays attached to the install it was first identified on.
-- `name`, `email` and `phone` are stored in plain text on the server until the retention cutoff.
+- `name`, `email` and `phone` are stored in plain text on the server until the retention cutoff. They are contact info linked to the user: declare them in the store privacy forms (App Store: Contact Info; Google Play: Personal info).
 
 ### Signup leads
 
