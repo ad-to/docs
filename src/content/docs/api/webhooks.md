@@ -71,6 +71,7 @@ The `data` of `app.installed` and `app.install_updated`:
   "match_confidence": "guaranteed",
   "install_state": "install",
   "is_reinstall": false,
+  "counted_as": "install",
   "fraud_flags": [],
   "blocked_by": [],
   "username": "acme",
@@ -117,7 +118,8 @@ The `data` of `app.installed` and `app.install_updated`:
 | `install_referrer_ad_click_ids` | object or null | The Google Ads click ids in the Play install referrer, `gclid`, `gbraid` and `wbraid` (`null` each it lacks), whether or not a link is credited: what an install from a Google ad brings with it, for an offline conversion to Google. `null` unless `install_source` is `google_ads`, and `null` on an app update (`install_state` `update`): Play hands an update the referrer of the install it updates, so that ad click is not the update's. |
 | `match_confidence` | string or null | `guaranteed`, `high`, `medium`, `low`, or `null`. |
 | `install_state` | string or null | `install`, `reinstall`, `update`, or `null`. |
-| `is_reinstall` | boolean | |
+| `is_reinstall` | boolean | The device had the app before. |
+| `counted_as` | string | What the install counts as in the reports: `install`, `reinstall` or `update`. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) says `install` while `is_reinstall` stays `true`. |
 | `fraud_flags` | string array | [Fraud rule](/start/fraud-rules/) names; empty when clean. |
 | `blocked_by` | string array | The flags a rule the app blocks acted on: the credit was withheld (`matched` is false) or a stale link was not routed. Empty when none. |
 | `username` | string | Your username. |

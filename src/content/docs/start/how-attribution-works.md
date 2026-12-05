@@ -92,9 +92,35 @@ The per-app window is the install's own app's: the app whose package or bundle I
 | Case | How it is detected | What happens |
 |---|---|---|
 | App update | The SDK sees that the app was installed before this build (`install_state: update`) | Registered, never fingerprint-matched. The Overview's quality panel counts these as "kept out of matching". A deterministic signal still applies. |
-| Reinstall | The server has seen the device id before, or the SDK classifies it from the iOS Keychain dates (`install_state: reinstall`) | Registered with `is_reinstall: true`. It still runs the ladder, and the dashboard counts it under Reinstalls, next to the first installs, on the Overview and per link. The quality panel includes it. When nothing else matches, it is routed (not credited) to the link its earlier install on the same device came from, if that tap is within the pasted-link window (7 days by default), so the user lands on the same content again. It is not routed back when two taps on its network made since the first install tied, since one of them more likely brought the user back. |
+| Reinstall | The server has seen the device id before, or the SDK classifies it from the iOS Keychain dates (`install_state: reinstall`) | Registered with `is_reinstall: true`. It still runs the ladder, and the dashboard counts it under Reinstalls, next to the installs, on the Overview and per link, unless it comes after a long absence (below). The quality panel includes it. When nothing else matches, it is routed (not credited) to the link its earlier install on the same device came from, if that tap is within the pasted-link window (7 days by default), so the user lands on the same content again. It is not routed back when two taps on its network made since the first install tied, since one of them more likely brought the user back. |
 
 The device id survives a reinstall by default (`ANDROID_ID` on Android, the first IDFV kept in the Keychain on iOS with `persistDeviceId`). Repeated test installs on one device therefore show as reinstalls.
+
+### A reinstall after a long absence counts as a new install
+
+A user who deletes the app and installs it again a week later was already won; that install is a reinstall. A device that comes back after months is different: whatever brought it back won it again. Such a reinstall counts as a new install when both of these hold:
+
+- at least **90 days** have passed since the device's last counted install, and
+- the device did not open the app for at least **14 days** before this install.
+
+Each app sets the two periods (Apps, Advanced: 30 to 365 days and 1 to 30 days), and an app can turn the rule off. Other attribution services count a returning device as a new install on similar rules (Adjust's defaults are the same two periods), so install counts compare like for like.
+
+| Detail | Rule |
+|---|---|
+| The last counted install | The device's first install, the install an app update stands for, or an earlier reinstall that counted as new. A reinstall that did not count starts nothing. |
+| Its date | The device's own install time when it is earlier than the day the server first heard of the install. An existing user's install is reported with your first build with AdTo, long after it happened, and still counts from its real date. |
+| Days without opening the app | Whole UTC days since the device's last app start or earlier install, up to the day of this launch. The launch's own app start is not counted, and an install that reaches the server days late is judged at its launch. |
+| A device the server has no install of | When the SDK reports a reinstall the server never saw (the first-install date in the iOS Keychain), that date is used, and no record of the device counts as no use. |
+| Never counted as new | A launch the SDK reports as an update (the app was not deleted), a registration that replaces a lost install id, and an install without a device id. |
+
+What changes for an install that counts as new:
+
+- It is in **Installs**, conversion, the retention cohorts and its link's installs, not in Reinstalls. The link a new tap credits gets an install.
+- The verdict keeps `is_reinstall: true` and says `counted_as: "install"`. Every verdict carries `counted_as`: `install`, `reinstall` or `update`.
+- The device starts over. An event that names no install, a subscription whose install came from no link, and an attribution read by device id go to the link credited at or after this install, never to a link credited before it.
+- Signup leads and referral rewards do not change: the device had the app before, so it earns neither again.
+
+The decision is made once, when the install arrives, and is kept with it. Changing an app's periods changes the installs that arrive afterwards, never the ones already counted. The install's page in the dashboard says which case applied and the days it found.
 
 ## Late claims
 
