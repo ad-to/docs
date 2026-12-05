@@ -108,10 +108,12 @@ const dartNamedArgs = {
 				if (!next?.content.startsWith(':')) return [token];
 				const m = token.content.match(/^(.*?)([A-Za-z_]\w*)$/s);
 				if (!m || /[;=?]/.test(m[1])) return [token];
-				// A plain identifier has the theme's text colour, which says which theme this is.
-				const light = token.color?.toLowerCase() === palette.light.text;
-				const colour = palette[light ? 'light' : 'dark'].property;
-				return [...(m[1] ? [{ ...token, content: m[1] }] : []), { ...token, content: m[2], color: colour }];
+				// Only a token still in a theme's plain text colour is recoloured (so `default:`,
+				// `case Foo:` and `'$a: $b'` keep their role), and that colour says which theme it is.
+				const colour = token.color?.toLowerCase();
+				const theme = colour === palette.light.text ? 'light' : colour === palette.dark.text ? 'dark' : null;
+				if (!theme) return [token];
+				return [...(m[1] ? [{ ...token, content: m[1] }] : []), { ...token, content: m[2], color: palette[theme].property }];
 			}),
 		);
 	},
