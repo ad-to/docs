@@ -1,55 +1,127 @@
 // @ts-check
 import { defineEcConfig } from '@astrojs/starlight/expressive-code';
 
-// Code blocks in the adto.app identity. Syntax uses three colors only: the text color for code,
-// strings and names; the link tone for keywords, tag names and property names; green-gray for
-// comments and punctuation.
+// Code blocks in the adto.app identity, with the same syntax colours as adto.app
+// (ad-to/adto apps/web/src/lib/syntax.ts): brand orange for keywords, one hue per role (strings,
+// numbers and constants, functions, types, properties and named arguments) and italic comments.
+// Each colour meets AA (4.5:1) on the code background: #232323 dark, #f5f5f5 light.
 const palette = {
-	light: { background: '#f7f8f7', text: '#1f2420', keyword: '#c2410c', quiet: '#5a6b5d' },
-	dark: { background: '#1f2420', text: '#e8ecea', keyword: '#ff7732', quiet: '#a7b0a9' },
+	dark: {
+		background: '#232323',
+		text: '#ededed',
+		comment: '#8f9491',
+		punctuation: '#a3a3a3',
+		keyword: '#ff7732',
+		string: '#a8d98a',
+		number: '#c4a5ff',
+		fn: '#7cc7ff',
+		type: '#ffcf6b',
+		property: '#7fd8cf',
+	},
+	light: {
+		background: '#f5f5f5',
+		text: '#1f1f1f',
+		comment: '#6b6b6b',
+		punctuation: '#5c5c5c',
+		keyword: '#c2410c',
+		string: '#2e7d32',
+		number: '#7c3aed',
+		fn: '#1d5fbf',
+		type: '#a15c00',
+		property: '#0e7470',
+	},
 };
 
 /** @param {'light' | 'dark'} type */
 const theme = (type) => {
-	const { background, text, keyword, quiet } = palette[type];
+	const p = palette[type];
 	return {
 		name: `adto-${type}`,
 		type,
-		colors: { 'editor.background': background, 'editor.foreground': text },
+		colors: { 'editor.background': p.background, 'editor.foreground': p.text },
 		settings: [
-			{ settings: { background, foreground: text } },
-			{ scope: ['comment', 'punctuation', 'meta.brace'], settings: { foreground: quiet } },
-			{ scope: ['punctuation.definition.string'], settings: { foreground: text } },
+			{ settings: { background: p.background, foreground: p.text } },
+			{
+				scope: ['comment', 'punctuation.definition.comment'],
+				settings: { foreground: p.comment, fontStyle: 'italic' },
+			},
+			{ scope: ['punctuation', 'meta.brace', 'keyword.operator'], settings: { foreground: p.punctuation } },
 			{
 				scope: [
 					'keyword',
 					'storage',
-					'constant.language',
-					'entity.name.tag',
-					'support.type.property-name',
-				],
-				settings: { foreground: keyword },
-			},
-			// Symbol operators (=, ?, !=) stay in the text color; word operators (new, as, in) are keywords.
-			{ scope: ['keyword.operator'], settings: { foreground: text } },
-			{
-				scope: [
+					'storage.type',
+					'storage.modifier',
+					'keyword.control',
+					// Word operators (new, as, in) are keywords; symbol operators stay punctuation.
 					'keyword.operator.new',
 					'keyword.operator.expression',
 					'keyword.operator.word',
 					'keyword.operator.wordlike',
 					'keyword.operator.logical.python',
 				],
-				settings: { foreground: keyword },
+				settings: { foreground: p.keyword },
+			},
+			{ scope: ['string', 'punctuation.definition.string'], settings: { foreground: p.string } },
+			{
+				scope: ['constant.numeric', 'constant.language', 'constant.other'],
+				settings: { foreground: p.number },
+			},
+			{ scope: ['entity.name.function', 'support.function'], settings: { foreground: p.fn } },
+			{
+				scope: [
+					'entity.name.type',
+					'entity.name.class',
+					'support.class',
+					'support.type',
+					'entity.other.inherited-class',
+				],
+				settings: { foreground: p.type },
+			},
+			{
+				scope: [
+					'variable.parameter',
+					'meta.object-literal.key',
+					'support.type.property-name',
+					'entity.name.tag',
+					'entity.other.attribute-name',
+				],
+				settings: { foreground: p.property },
 			},
 		],
 	};
+};
+
+/**
+ * Dart's grammar gives named arguments (`customerId: id`) no scope; give the identifier directly
+ * before a `:` the property colour, as TypeScript's object keys get. Only recolours: the text of
+ * every line stays the same, which is all Expressive Code allows a transformer to do.
+ * @type {import('shiki').ShikiTransformer}
+ */
+const dartNamedArgs = {
+	name: 'adto-dart-named-args',
+	tokens(lines) {
+		if (this.options.lang !== 'dart') return;
+		return lines.map((line) =>
+			line.flatMap((token, i) => {
+				const next = line[i + 1];
+				if (!next?.content.startsWith(':')) return [token];
+				const m = token.content.match(/^(.*?)([A-Za-z_]\w*)$/s);
+				if (!m || /[;=?]/.test(m[1])) return [token];
+				// A plain identifier has the theme's text colour, which says which theme this is.
+				const light = token.color?.toLowerCase() === palette.light.text;
+				const colour = palette[light ? 'light' : 'dark'].property;
+				return [...(m[1] ? [{ ...token, content: m[1] }] : []), { ...token, content: m[2], color: colour }];
+			}),
+		);
+	},
 };
 
 export default defineEcConfig({
 	themes: [theme('dark'), theme('light')],
 	// The palette is chosen to meet AA (4.5:1); keep Expressive Code from shifting it further.
 	minSyntaxHighlightingColorContrast: 4.5,
+	shiki: { transformers: [dartNamedArgs] },
 	// Shell blocks use the same frame as other code: no terminal title bar.
 	defaultProps: {
 		overridesByLang: { 'bash,sh,shell,zsh,console,powershell': { frame: 'code' } },
