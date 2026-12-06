@@ -23,10 +23,10 @@ A customer exists as soon as the SDK sends an `identify` event with a customer I
 |---|---|
 | **First seen** | The date and time of the customer's first `identify`. |
 | **Customer** | The name, or the customer ID when there is no name. Under it: the email masked as `e****@domain.com` (the detail page shows it in full), or the ID in monospace when there is a name but no email. An amber **Shared device · {n}** chip appears when other customers sent events from one of this customer's devices; its tooltip reads "Shares a device with {n} other customer(s)". |
-| **Attributed link** | `/{slug}` of the link credited with the customer's install, or **Organic** (also when a blocked [fraud rule](/start/fraud-rules/) withheld the credit). **Unknown** when the customer's device data was deleted (see **Country**). |
+| **Attributed link** | `/{slug}` of the link credited with the customer's install. When no link is credited and an [ad network](/api/clicks-and-installs/#ad-networks) has the install, a chip names the network and, when it says, the app its ad ran in, such as **Meta · Instagram** or **Apple Ads**; its tooltip names the campaign. **Organic** when neither has it (also when a blocked [fraud rule](/start/fraud-rules/) withheld a link's credit and no network has the install). **Unknown** when the customer's device data was deleted (see **Country**). |
 | **Country** | A flag and the name of the country the customer's install request came from, by the geolocation of its network address, for attributed and organic customers alike. **Device data deleted** when erasing the customer's device took its install and events, so neither the country nor the link is known any more; its tooltip gives the date and time. **Unknown** when no install is linked yet or its request had no country. |
 
-Empty states: "No customers match your search." for a search, "Every customer has an install." for the without-install filter, and for an account with no customer yet "No customers yet — call `AdTo.identify(customerId: …)` in your app after sign-in." above three made-up rows in the list's columns, marked **Example**, to show what a customer row looks like.
+Empty states: "No customers match your search." for a search, "Every customer has an install." for the without-install filter, and for an account with no customer yet "No customers yet — call `AdTo.identify(customerId: …, name: …, email: …, phone: …)` in your app after sign-in." above three made-up rows in the list's columns, marked **Example**, to show what a customer row looks like.
 
 ### How a customer is tied to an install
 
@@ -65,12 +65,14 @@ Empty fields are hidden. Name, email and phone are stored in plain text; see [Pr
 
 ### Attribution
 
-Subtitle: "The link click that led to this customer's install. Open install shows why it matched or stayed organic." Empty state: "No install linked to this customer yet.", or, when the customer's device data was deleted, "This customer's device data was deleted on {date · time}: its install, with the attributed link and country, and its events."
+Subtitle: "The link click or the ad network that led to this customer's install. Open install shows why it matched or stayed organic." Empty state: "No install linked to this customer yet.", or, when the customer's device data was deleted, "This customer's device data was deleted on {date · time}: its install, with the attributed link and country, and its events."
 
 | Field | Value |
 |---|---|
-| **Attributed link** | `/{slug}` as a link to the live URL for a permanent link; the slug in plain monospace when the link was temporary; the slug with a **credit withheld** chip when a blocked [fraud rule](/start/fraud-rules/) withheld the credit; **Organic** otherwise. |
-| **Match** | **Install referrer (deterministic)**, **Copied link (deterministic)**, **Device fingerprint (probabilistic)** or **Organic**; `· credit withheld` follows the match when a blocked fraud rule withheld the credit. |
+| **Attributed link** | `/{slug}` as a link to the live URL for a permanent link; the slug in plain monospace when the link was temporary; the slug with a **credit withheld** chip when a blocked [fraud rule](/start/fraud-rules/) withheld the credit; hidden when no link is credited and an ad network has the install; **Organic** otherwise. |
+| **Ad network** | The [ad network](/api/clicks-and-installs/#ad-networks) that has the install when no link is credited, and the app its ad ran in when it says, such as **Meta · Instagram** or **Apple Ads**. |
+| **Ad campaign** | That network's campaign: its name, else its id (Apple Ads sends ids only). |
+| **Match** | **Install referrer (deterministic)**, **Copied link (deterministic)**, **Device fingerprint (probabilistic)**, **Ad network** or **Organic**; `· credit withheld` follows the match when a blocked fraud rule withheld the credit. |
 | **Referrer source** | Which store or SDK handed over the referrer: `google_play`, `huawei`, `samsung`, `xiaomi`, `vivo` or `meta`. |
 | **Clicked at**, **Installed at** | The server-side times of the matched click and of the install report. |
 | **Country**, **Region**, **Network** | From the click, so where the link was tapped: the country and city, the region, and the network provider with its AS number. The install's own country is under **App & device**; the two can differ. |

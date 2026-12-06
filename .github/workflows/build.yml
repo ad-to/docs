@@ -37,6 +37,8 @@ jobs:
       # own pages, so only a critical advisory fails the build.
       - run: npm audit --omit=dev --audit-level=critical
 
+      - run: npm test
+
       # astro build also runs the internal-link validator and builds the search index.
       - run: npm run build
 

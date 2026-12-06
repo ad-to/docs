@@ -37,6 +37,7 @@ export default defineConfig({
 				'./src/styles/custom.css',
 				'./src/styles/chrome.css',
 				'./src/styles/content.css',
+				'./src/styles/ask-adto.css',
 			],
 			components: {
 				Footer: './src/components/Footer.astro',
