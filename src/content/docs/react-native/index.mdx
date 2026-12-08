@@ -54,11 +54,18 @@ Without Expo's prebuild, add the same by hand, as in [Platform setup](/sdk/platf
 ## Initialize and handle links
 
 ```tsx
+import { Platform } from 'react-native';
 import Adto from 'react-native-adto';
 
 // Subscribe first: the link that opened the app arrives during initialize.
 Adto.onLinkClick((click) => {
-  const route = click.clickParams?.deepLink ?? click.linkResolution?.iosDeepLinkPath;
+  // Route on adto_deeplink when the URL carries one, else on the link's path for this platform.
+  const link = click.linkResolution;
+  const path =
+    Platform.OS === 'ios'
+      ? (link?.iosDeepLinkPath ?? link?.androidDeepLinkPath)
+      : (link?.androidDeepLinkPath ?? link?.iosDeepLinkPath);
+  const route = click.clickParams?.deepLink ?? path;
   if (route) router.push(`/${route}`);
 });
 
