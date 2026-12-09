@@ -93,7 +93,7 @@ After the install the SDK can report:
 | Object | SDK call | What it is |
 |---|---|---|
 | Event | `trackConversion`, `trackEvent`, `identify` | Typed rows (`conversion`, `custom`, `lead`, `identify`) stamped with the install's matched link, so leads and revenue appear per link. `identify` is stored as an event too; the first identify of a new user on a fresh install is the `lead`. Batches of up to 100 events. |
-| Customer | `identify(customerId: ...)` | Your user id with optional name, email and phone, bound to the device's install attribution. A later call overwrites the fields it sends and keeps the ones it omits; the install association stays with the first install. Browse them under **Customers**. |
+| Customer | `identify(customerId: ...)` | Your user id with the user's name, email and phone (pass each one the app has), bound to the device's install attribution. A later call overwrites the fields it sends and keeps the ones it omits; the install association stays with the first install. Browse them under **Customers**. |
 | App open | Automatic | An AdTo link opened the already-installed app. Counted as **Opens** on the Overview and per link. |
 
 See [Events](/sdk/events/) and [Events and attribution](/api/events-and-attribution/).
