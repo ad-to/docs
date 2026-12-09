@@ -50,7 +50,7 @@ Matching is case-insensitive. A device with no recognizable brand goes to Google
 
 Tagging replaces any `ct` or `referrer` parameter already present on the configured URL. The `adto_l` part names the link, so an install can be attributed from the referrer alone even when the web click was never recorded.
 
-A custom mobile redirect (`adto_redirect_<platform>`, `adto_redirect`, or the link's **If the app isn't installed (mobile) > Custom URL**) is tagged the same way, but only when its host is a store: `apple.com` or a subdomain on iOS; `play.google.com` or one of the Huawei, Samsung or Xiaomi hosts above on Android. Any other URL is used verbatim. Because the vivo store has no host list, a custom vivo URL is never tagged; only the app's **vivo store URL** field is.
+A custom mobile redirect (`adto_redirect_<platform>`, `adto_redirect`, or the link's **If the app isn't installed (iOS)** or **(Android) > Custom URL**) is tagged the same way, but only when its host is a store for the tap's platform: `apple.com` or a subdomain on iOS; `play.google.com` or one of the Huawei, Samsung or Xiaomi hosts above on Android. Any other URL is used verbatim. Because the vivo store has no host list, a custom vivo URL is never tagged; only the app's **vivo store URL** field is.
 
 :::note[The App Store tag is not an attribution path]
 Apple's `ct` parameter is an App Store Connect campaign token. It only works when paired with a `pt` provider token, and even then the data lands in App Store Connect, never in AdTo. iOS installs become deterministic through [iOS tap-to-store](/links/how-a-tap-is-routed/) and the SDK's pasteboard read, or through Apple Search Ads; otherwise the fingerprint decides. See [How attribution works](/start/how-attribution-works/).

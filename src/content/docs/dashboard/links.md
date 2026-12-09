@@ -26,7 +26,7 @@ A permanent link is sent to `POST /api/admin/links`; a temporary one to `POST /a
 
 ### Advanced options
 
-**Advanced options** appears under the form for permanent links once the account has at least one app. It starts with **Fallback URL** (see the table above) while the selected app has a Fallback URL of its own. Its header shows an orange chip for every section in use: `fallback URL` (a custom fallback chosen here), `deep link`, `redirect`, `desktop fallback`, `tracking`.
+**Advanced options** appears under the form for permanent links once the account has at least one app. It starts with **Fallback URL** (see the table above) while the selected app has a Fallback URL of its own. Its header shows an orange chip for every section in use: `fallback URL` (a custom fallback chosen here), `deep link`, `iOS redirect`, `Android redirect`, `desktop fallback`, `tracking`.
 
 #### Deep link · the route your app opens
 
@@ -54,9 +54,15 @@ Hint: "Saved on every click of this link and returned to your app after install.
 
 These values are stored on every click of the link, can be overridden per tap with `adto_label`, `adto_campaign`, `adto_adgroup` and `adto_creative`, and come back to the app in the install verdict and in the `app.installed` webhook. They do not feed the Overview's campaign and source charts, which read `utm_campaign` and `utm_source`; see [Overview](/dashboard/overview/).
 
-#### If the app isn't installed (mobile)
+#### If the app isn't installed (iOS) and (Android)
 
-**App Store / Play Store (default)** sends a phone without the app to the store configured on the app: the App Store, Google Play, or the OEM store that matches the phone's brand. **Custom URL** (placeholder `https://promo.example.com/offer`) sends it to that address instead. When the custom address is itself a store page on an Apple, Google Play, Huawei, Samsung or Xiaomi host, AdTo adds its attribution tag to it; vivo store addresses are not tagged. Stored as `redirect_url`; must be http(s).
+Two sections, one per platform, each with a default and **Custom URL** (placeholder `https://promo.example.com/offer`). The default sends a phone without the app to the store configured on the app: **App Store (default)** on iOS, **Play Store (default)** on Android, which reads for example **Play Store, or the phone maker's store on Huawei phones (default)** when the app also names a phone maker's store. When the app has no store URL for that platform, the default says where the phone goes instead, such as **No App Store URL on the app: the app's fallback URL (default)**. **Custom URL** sends that platform's phones to the address instead; the other platform keeps its own choice. Stored as `ios_redirect_url` and `android_redirect_url`; each must be http(s). A Custom URL left empty is not sent, so that platform stays on its store.
+
+Typing in one section fills the other, the way the two deep link paths do: choosing **Custom URL** on one side, or typing its address, sets the other side to **Custom URL** with the same address, until you change the other side yourself (its choice or its address, emptying it included). From then on the two are independent. A store address is never copied to the other platform: an App Store, iTunes or TestFlight address typed for iOS leaves Android on its store, and a Google Play, AppGallery, Galaxy Store or GetApps address typed for Android leaves iOS on the App Store.
+
+A store address for the other platform shows a warning under the field, for example "play.google.com is an Android store. iPhones without the app will still be sent there.", and still saves as typed. A vivo store address is not recognised as a store, since vivo's store has no fixed host, so it is copied like any other address and draws no warning.
+
+When the custom address is itself a store page for that platform, on an Apple host for iOS or a Google Play, Huawei, Samsung or Xiaomi host for Android, AdTo adds its attribution tag to it; vivo store addresses are not tagged.
 
 #### If the app can't open the link (desktop)
 
@@ -137,7 +143,7 @@ Empty states: "No permanent links yet.", "No temporary links. Pick an expiry whe
 
 ## Importing links
 
-**Import CSV** opens a panel with two column presets: **AdTo columns** (headers named like the API fields, such as `slug`, `target`, `campaign`, `utm_source`, `external_id`) and **Firebase Dynamic Links export** (see [Importing an FDL export](/guides/migrate-from-firebase-dynamic-links/#importing-an-fdl-export)). After you pick a file, the panel shows how many links it found, the first ten with notes (a row without a slug, which gets a generated one; `afl` and `ifl` that differ), and **Import {n} links**. Links are created 100 per request; the result reads "{n} created, {m} failed." with a table of the failed rows by line number and error. Nothing is created until you press the button.
+**Import CSV** opens a panel with two column presets: **AdTo columns** (headers named like the API fields, such as `slug`, `target`, `ios_redirect_url`, `android_redirect_url`, `campaign`, `utm_source`, `external_id`; a `redirect_url` column from an older file fills both platforms' URLs where the row leaves them empty) and **Firebase Dynamic Links export** (see [Importing an FDL export](/guides/migrate-from-firebase-dynamic-links/#importing-an-fdl-export)). After you pick a file, the panel shows how many links it found, the first ten with notes (such as a row without a slug, which gets a generated one), and **Import {n} links**. Links are created 100 per request; the result reads "{n} created, {m} failed." with a table of the failed rows by line number and error. Nothing is created until you press the button.
 
 ## Editing a link
 
@@ -159,7 +165,7 @@ Permanent links only. The label, campaign, adgroup and creative from the create 
 
 ### Geo and language routing
 
-Permanent links only (the block is titled **Routing rules**). **Add rule** adds a block with its name in the header (placeholder `Rule 1`; recorded on each click it routes), **Countries** (two-letter codes such as `DE, AT, CH`), **Languages** (such as `de`), **From** and **Until** (scheduled routing, in your browser's time zone), **Share of visitors (%)** (an A/B split, a whole number such as `50` or `50%`; empty for everyone), and the destinations it replaces for a matching tap: **Desktop destination**, **Mobile without the app**, **iOS deep link path**, **Android deep link path** and **Fallback URL**. Empty fields keep the link's own. The first matching rule wins; **Move up** reorders and **Remove** deletes a rule. **Save rules** sends them all; the server's error, such as `routing_rules[0] needs a condition: countries, languages, percent, starts_at or ends_at`, shows next to the button. Taps that match no rule are routed as usual. See [How a tap is routed](/links/how-a-tap-is-routed/#geo-and-language-routing).
+Permanent links only (the block is titled **Routing rules**). **Add rule** adds a block with its name in the header (placeholder `Rule 1`; recorded on each click it routes), **Countries** (two-letter codes such as `DE, AT, CH`), **Languages** (such as `de`), **From** and **Until** (scheduled routing, in your browser's time zone), **Share of visitors (%)** (an A/B split, a whole number such as `50` or `50%`; empty for everyone), and the destinations it replaces for a matching tap: **Desktop destination**, **iOS without the app**, **Android without the app**, **iOS deep link path**, **Android deep link path** and **Fallback URL**. The two "without the app" fields are separate: a rule that sets only one leaves the other platform on the link's own choice (placeholder "The link's own when empty"). Empty fields keep the link's own. The first matching rule wins; **Move up** reorders and **Remove** deletes a rule. **Save rules** sends them all; the server's error, such as `routing_rules[0] needs a condition: countries, languages, percent, starts_at or ends_at`, shows next to the button. Taps that match no rule are routed as usual. See [How a tap is routed](/links/how-a-tap-is-routed/#geo-and-language-routing).
 
 ### Preview
 
@@ -195,7 +201,7 @@ Permanent links only.
 | Field | Options |
 |---|---|
 | **iOS deep link path**, **Android deep link path** | Free text, placeholder `products/42?color=black`, with the same server rules as the create form. Each box is disabled, with the placeholder `no scheme set`, while the link's own app has no scheme for that platform, because a path is only used in a scheme URL. The editor's app preview and fallback default also come from the link's own app. |
-| **If the app isn't installed** | **App stores** (marked **Default**) or **Custom URL** (placeholder `https://promo.example.com/offer`). Sets `redirect_url`. |
+| **If the app isn't installed (iOS)**, **If the app isn't installed (Android)** | The same two sections as the create form, with the store choice marked **Default**; they set `ios_redirect_url` and `android_redirect_url`. They fill each other and warn about the other platform's store the same way, with one difference: on a link that already has a saved custom URL on either side, one side never changes the other. |
 | **Mobile landing pages** | **iOS tap-to-store page** and **Interstitial page**, each **App setting (on)** or **App setting (off)** (the default, following the link's app), **On for this link** or **Off for this link**. See [How a tap is routed](/links/how-a-tap-is-routed/#mobile-delivering-it). |
 | **If the app can't open the link (desktop)** | **Desktop visitors see**: **App setting (Fallback URL)** or **App setting (QR page)** (the default, following the link's app), **QR page for this link** or **Fallback URL for this link**; sets `desktop_qr`. Below it, **Fallback URL**: **None (QR page only)**, or **App fallback URL** when the link's app has one (marked **Default**), or **Custom URL** (placeholder `https://web.example.com/page`); sets `fallback_url`. A line under it says where a desktop click goes, for example "No fallback URL is set, so desktop clicks get the QR page, with a link on to shop.example." |
 
@@ -203,7 +209,7 @@ Permanent links only.
 
 The last row sets the same `fallback_url` field, with the same labels, as the create form. The field is the desktop and no-destination tail: with no custom URL, a desktop visitor gets the app's Fallback URL if there is one, otherwise the branded QR page.
 
-**Save** sends the preview choice and, for permanent links, every routing field at once; an emptied field clears the stored value. Before sending, the editor checks "Enter the custom redirect URL" and "Enter the custom fallback URL" when a Custom URL option is selected with an empty box. Success shows "Saved ✓"; failures show the server's message.
+**Save** sends the preview choice and, for permanent links, every routing field at once; an emptied field clears the stored value. Before sending, the editor checks "Enter the custom URL for iOS without the app", "Enter the custom URL for Android without the app" and "Enter the custom fallback URL" when a Custom URL option is selected with an empty box. Success shows "Saved ✓"; failures show the server's message.
 
 ## Pausing, archiving and deleting
 
