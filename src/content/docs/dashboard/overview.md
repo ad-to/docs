@@ -142,7 +142,7 @@ The numbers read the raw rows, so they reach back as far as the retention window
 
 Subtitle: "Clicks by the platform they came from."
 
-A donut of clicks in the window by device type, with a legend reading `{percent} · {count}`. The types are **iOS**, **Android**, **Desktop** and **Other** (a click whose device type is none of those). "Desktop" is any browser that does not identify as iPhone, iPad, iPod or Android. An iPad asking for desktop sites counts as iOS when the link's app is set up for iOS, and as Desktop otherwise.
+A donut of clicks in the window by device type, with a legend reading `{percent} · {count}`. The types are **iOS**, **Android**, **Desktop** and **Other** (a click whose device type is none of those). "Desktop" is any browser that does not identify as iPhone, iPad, iPod or Android. An iPad asking for desktop sites counts as iOS when the link's app is set up for iOS or the link has an iOS URL for phones without the app, and as Desktop otherwise.
 
 ### Top countries
 
