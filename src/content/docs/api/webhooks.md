@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-AdTo POSTs events to your own backend: every install verdict, your users signing in on an install, conversions and leads, app opens, referrals, link changes and, if you ask, every tap. Add webhooks in [Dashboard: Apps](/dashboard/apps/), under an app's **Webhooks**. A webhook receives either that app's events or every app's, and the events you tick. Deleting an app deletes the webhooks limited to it. Every delivery is logged for 30 days and retried for about a day when your endpoint does not answer 2xx.
+AdTo POSTs events to your own backend: every install verdict, your users signing in on an install, conversions and leads, app opens, referrals, link changes and, if you ask, every tap. Add webhooks in [Dashboard: Apps](/dashboard/apps/), under an app's **Webhooks**. A webhook receives either that app's events or every app's, and the events you tick. Deleting an app deletes the webhooks limited to it. Every delivery is logged for 30 days and retried for about 6 days when your endpoint does not answer 2xx (see [Delivery and retries](#delivery-and-retries)).
 
 ## Adding a webhook
 
@@ -202,7 +202,7 @@ The dashboard uses these session routes; see [Admin API](/api/admin-api/#webhook
 
 ## Verifying the signature
 
-All three snippets compute `sha256=` + HMAC-SHA256(secret, raw body) and compare it in constant time with the `x-adto-signature` header. They produce identical values for identical input.
+All three snippets compute `sha256=` + HMAC-SHA256(secret, raw body) and compare it in constant time with the `x-adto-signature` header. They produce identical values for identical input. Each answers 2xx only after the event is handled (or saved to your own queue): a delivery that got a 2xx is never sent again, so an error after an early 2xx loses the event. Answer within 10 seconds.
 
 ```js title="Node (Express)"
 import express from "express";
@@ -221,13 +221,17 @@ function verifyAdtoSignature(rawBody, signatureHeader) {
 const app = express();
 
 // Keep the raw bytes: express.json() would re-serialize and break the check.
-app.post("/adto/events", express.raw({ type: "application/json" }), (req, res) => {
+app.post("/adto/events", express.raw({ type: "application/json" }), async (req, res) => {
   if (!verifyAdtoSignature(req.body, req.get("x-adto-signature"))) {
     return res.status(401).end();
   }
-  const delivery = JSON.parse(req.body.toString("utf8"));
-  res.status(204).end(); // acknowledge first
-  // dedupe on delivery.event_id, then handle delivery.event and delivery.data
+  try {
+    const delivery = JSON.parse(req.body.toString("utf8"));
+    // dedupe on delivery.event_id, then handle delivery.event and delivery.data
+    res.status(204).end(); // acknowledge once it is handled
+  } catch (err) {
+    res.status(500).end(); // AdTo retries it
+  }
 });
 ```
 
@@ -271,8 +275,8 @@ if (!hash_equals($expected, $signature)) {
 }
 
 $delivery = json_decode($rawBody, true);
-http_response_code(204);
 // dedupe on $delivery['event_id'], then handle $delivery['event'] and $delivery['data']
+http_response_code(204);
 ```
 
 If a framework parses the body before you can read it, make sure it hands you the original bytes; a re-encoded body (different key order, whitespace or Unicode escaping) will not verify.
