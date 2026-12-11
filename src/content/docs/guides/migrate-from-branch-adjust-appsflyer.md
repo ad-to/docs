@@ -82,7 +82,7 @@ Adjust's tracker URL parameters keep their names in AdTo with a `adto_` prefix.
 | Unified Deep Linking (`subscribeForDeepLink`, `DeepLinkResult`) | `onLinkClick` for direct opens; `onAppInstalled.routing` and `deepLink` for deferred opens |
 | Conversion data (`onConversionDataSuccess`: `af_status`, `is_first_launch`, `media_source`, `campaign`) | `onAppInstalled`: `type`, `matched`, `matchSource`, `matchConfidence`, `clickParams`; `getAttributionData()` on later launches |
 | `setDeepLinkTimeout` | `installReferrerTimeout` (default 5 seconds) plus late claims |
-| `setCustomerUserId` | `identify(customerId: ...)` |
+| `setCustomerUserId` | `identify(customerId: ...)`, with `name`, `email` and `phone` when the app has them |
 | `logEvent` with `af_revenue` and `af_currency` | `trackConversion(revenue: ..., currency: ...)` |
 | `af_sig` | The request signature on every SDK call |
 | Push API | Webhooks: installs, conversions, leads, opens and referrals |

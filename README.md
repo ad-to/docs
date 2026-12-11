@@ -34,11 +34,12 @@ disagree, the docs follow the code and say so.
 
 ## Working on the docs
 
-Node 22.12 or newer (`.nvmrc` says 24).
+Node 22.18 or newer (`.nvmrc` says 24).
 
 ```bash
 npm ci
 npm run dev        # http://localhost:4321, live reload
+npm test           # the Ask AdTo chat's requests and answer rendering
 npm run build      # validates internal links, builds the search index, writes dist/
 npm run preview    # serves dist/ on http://localhost:4321 (production-like)
 ```
@@ -78,6 +79,10 @@ The site wears the adto.app identity on top of Starlight:
   menu footer and footer (registered under `components` in `astro.config.mjs`).
   `src/components/home/` holds the sections of the home page, used from
   `src/content/docs/index.mdx`.
+- `src/components/AskAdto.astro`, `src/ask-adto/` and `src/styles/ask-adto.css` are the "Ask AdTo"
+  chat. It calls `https://ai-search.adto.app`, which answers browsers on `docs.adto.app` and
+  `adto.app` only, so on `localhost` every question fails. The instructions the model gets are in
+  `src/ask-adto/chat.ts`.
 - Outfit, Inter and Fira Code are served with the site through the `@fontsource-variable` packages.
 
 ### Conventions
