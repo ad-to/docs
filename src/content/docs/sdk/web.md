@@ -63,12 +63,13 @@ All five are first-party, `SameSite=Lax`, and `Secure` on https pages. Web event
 
 ### Before the visitor has answered
 
-One thing works before consent, because it stores nothing: on the page the visitor landed on, [`adto.link()`](#carry-the-visits-source-into-the-link) and the app banner copy the `utm_*` values and the ad click id from that page's own URL onto your app link. The values are read from the address the visitor is on and go no further than the link they tap.
+One thing works before consent, because it stores nothing: on the page the visitor landed on, [`adto.link()`](#carry-the-visits-source-into-the-link) and the app banner copy the `utm_*` values and the ad click id from that page's own URL onto your app link. The values are read from the address the visitor is on, at the moment of the call, and go no further than the link they tap.
 
-- No cookie is written, so the next page has nothing to add: there the link comes back unchanged until the visitor agrees.
+- No cookie is written, so the next page has nothing to add: there the link gets no source until the visitor agrees. The same goes for a single-page site once it has changed the address to one without those values.
 - The page that sent the visitor is not part of the URL, so [`adto_web_referrer`](/links/url-parameters/#adto_web_referrer-the-page-that-sent-the-visitor) waits for consent with the cookies.
 - A cookie left from an earlier visit is not read into the link.
-- After `adto.consent(false)`, or in a browser that sends Global Privacy Control, the link comes back unchanged, on the landing page too.
+- After `adto.consent(false)`, or in a browser that sends Global Privacy Control, the link gets no source, on the landing page too. A no also forgets a source kept earlier, so a yes given later on the same page starts from none.
+- The in-app route of the [`deeplink` option](#open-the-app-on-the-page-being-read) is not part of the source. It is added whatever the visitor answered.
 
 Whether this needs consent where your visitors are is your call as the site's owner; AdTo has not taken legal advice on it. To switch it off, hold back your own calls to `adto.link()` and `adto.banner()` until your consent banner has an answer.
 
@@ -95,7 +96,7 @@ Create one link used only by the banner (a slug like `web-banner`) and use it no
 
 An install is credited to the tap it is matched to, so a visitor who taps the banner and installs counts for the banner's link. The visit's campaign values and ad click id still travel with the tap, as [below](#carry-the-visits-source-into-the-link).
 
-A visitor whom another AdTo link of yours brought to the website has tapped two links by then. When the install names its tap (the Play install referrer on Android, the copied link on iOS), the banner's link is credited, since that is the tap that went to the store. When it can only be matched by the device's fingerprint, the two taps tie and neither link is credited; see [Confidence levels](/start/how-attribution-works/#confidence-levels).
+A visitor whom another AdTo link of yours brought to the website has tapped two links by then. When the install names its tap (the Play install referrer on Android, the copied link on iOS), the banner's link is credited, since that is the tap that went to the store. When it can only be matched by the device's fingerprint, two taps that show the same phone (the same device model or screen profile) count as one, and the newer, the banner's, is credited. Two taps that carry neither, as a first tap inside some apps' browsers can, tie, and neither link is credited; see [Confidence levels](/start/how-attribution-works/#confidence-levels).
 
 ### Know when it is shown, tapped and closed
 
@@ -139,7 +140,7 @@ The source is what the visitor arrived with: the landing URL's `utm_source`, `ut
 - A visit with no UTM values, no ad click id and no outside referrer has no source: the link comes back unchanged and the tap is credited to your website.
 - The [app banner](#the-app-banner) does this for its button; you only call `adto.link()` for your own buttons.
 - With the default `data-consent="auto"`, the script first asks the server whether this visitor needs consent; until it has the answer the link has only what the page's URL says, without the page that sent the visitor, which is one more reason to read it on the tap.
-- A browser that sends Global Privacy Control (Brave does by default) counts as no, so there the link stays unchanged unless the page calls `adto.consent(true)`.
+- A browser that sends Global Privacy Control (Brave does by default) counts as no, so there the link gets no source unless the page calls `adto.consent(true)`.
 - When the tap opens the installed app directly (a Universal Link or App Link), the app reports the tap itself: its `utm_*` values are kept, the referring page and the ad click id are not.
 
 In the [Breakdown](/dashboard/overview/#breakdown), such a tap then shows the real referrer and UTM values.
@@ -151,7 +152,9 @@ An ad that lands on your website puts the network's own id on the landing URL: G
 - A landing with only a click id counts as a new source, like one with `utm_*` values.
 - A new campaign that arrives without a click id drops the kept one, so an old ad's id is never sent with a later campaign's tap.
 - An id that would take more than 512 bytes in the cookie is left out whole, never cut. The networks' ids are far shorter.
-- The ids do not change the tap's channel or any report. Meta also adds `fbclid` to ordinary shares, so an id alone does not prove an ad; tag ad URLs with `utm_medium=cpc` (or another paid medium) for the tap to read as paid.
+- The ids do not change the tap's channel or the Overview's reports. Meta also adds `fbclid` to ordinary shares, so an id alone does not prove an ad; tag ad URLs with `utm_medium=cpc` (or another paid medium) for the tap to read as paid.
+- One place in the dashboard does read them: a customer's [Attribution card](/dashboard/customers/#attribution) names **Google Ads** or **TikTok** as the ad network when the credited tap carries a Google or TikTok id. So an install that a Google ad sent through your website to the banner now shows Google Ads there.
+- A landing whose id is too long to keep still counts as a new source, and campaign values too long for a cookie (several thousand bytes) are not kept at all, so a later page never has an id without its campaign.
 - Other networks' ids (`msclkid`, `twclid` and so on) are not carried.
 
 ## Open the app on the page being read
@@ -178,12 +181,12 @@ With `deeplink: true`:
 - **The query string stays out.** A page's query often holds things that are not for the app: a session, a token, an email address. Name the fields the app needs and only those are added: `deeplinkQuery: ['color', 'size']` turns `/products/42?color=black&session=abc` into `products/42?color=black`.
 - **A tag on the page wins over the path.** When your app's routes differ from your website's paths, put `<meta name="adto:deeplink" content="products/42?color=black">` in the page's `<head>`. Its content is used as written.
 - **The page is read at the tap.** The banner works its link out again when its button is tapped, so on a single-page site the route is the page being shown then, not the one the visitor arrived on. Do the same for your own buttons: call `adto.link()` in the click handler.
-- **The home page has no route**, so the link opens where it always does.
-- The path is sent in the form the server accepts: a `:` or `;` in it is percent-encoded.
+- **The home page has no route**, so the link opens where it always does, whatever `deeplinkQuery` lists.
+- **The path arrives percent-encoded**, as the browser writes it: `/café menu/` is sent as `caf%C3%A9%20menu/`, and a `:` or `;` as `%3A` or `%3B`. Your app decodes each part of the path before using it, as it would for a web URL.
 
-A route is left off, and the script writes a warning to the browser console, when the server would drop it: longer than 512 characters, or with a `:`, `;`, `#`, space or control character in a string, a tag or a function's result. The link still works and opens its own default route. A route the link already carries (`?adto_deeplink=…`) stays as it is.
+A route is left off, and the script writes a warning to the browser console, when the server would drop it: longer than 512 characters, a web address (`https://…`), or with a `:`, `;`, `#`, space or control character in a string, a tag or a function's result. The link still works and opens its own default route. One case only the server can tell: a route behind a scheme that is not your app's own (`other://x`) is sent and dropped there without a warning. A route the link already carries (`?adto_deeplink=…`) stays as it is.
 
-Two taps by the same visitor from two different pages carry two different routes. If the install that follows can only be matched by the device's fingerprint, those taps tie, and the app gets no route and the link no credit ([Confidence levels](/start/how-attribution-works/#confidence-levels)). An install that names its tap is not affected.
+Two taps by the same visitor from two different pages carry two different routes. An install that names its tap opens that tap's route. One matched by the device's fingerprint opens the newer tap's route when both taps show the same phone; when neither tap carries a device model or screen profile they tie, and the app gets no route and the link no credit ([Confidence levels](/start/how-attribution-works/#confidence-levels)).
 
 The route is added whatever the visitor answered about consent: it names a page, not the visitor, and nothing is stored for it. Keep it off pages whose path itself holds something private, such as a password-reset token; give those pages no `deeplink`, or a function that returns nothing for them.
 
