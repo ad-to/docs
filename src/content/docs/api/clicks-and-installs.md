@@ -306,7 +306,7 @@ adto POST /api/v1/app-installs/3d2b6c1e-8f0a-4b7c-9d2e-5a6b7c8d9e0f/uninstall '{
 | `402 plan_limit` | The account's SDK traffic is paused; see [Errors](/api/overview/#errors). | No |
 | `429`, `5xx` | Over a rate limit, or a server fault. | Yes, after `Retry-After` on a 429 |
 
-The removal is stored once, on the install's own row. A user who installs again gets a new install with a new id, so an install is removed at most once. That holds when the store hands the app the same referrer again: an install that was reported removed is never handed back to its phone. A phone that installs again before the report arrives is the exception: see [what it does not do](/guides/uninstall-tracking/#what-it-does-not-do).
+The removal is stored once, on the install's own row. A user who installs again gets a new install with a new id, so an install is removed at most once. That holds when the store hands the app the same referrer again: a reinstall is never registered as an install that was reported removed. A phone that installs again before the report arrives is the exception: see [what it does not do](/guides/uninstall-tracking/#what-it-does-not-do).
 
 The removal and its `app.uninstalled` event are stored together. A report that fails has stored nothing, so repeating it is safe and loses nothing.
 
