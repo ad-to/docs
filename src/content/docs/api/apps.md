@@ -32,6 +32,8 @@ Deleting an app is not in the API: it unbinds the app's links and drops its webh
 | `ios_app_scheme`, `android_app_scheme` | A custom URL scheme without `://`. |
 | `og_title`, `og_description`, `og_image_url` | The default social preview of the app's links. |
 | `mobile_interstitial`, `ios_tap_to_store`, `fb_app_id`, OEM store links, attribution windows, `mmp_handoff`, `mmp_pid`, `fraud_block_rules` | As in the [Apps editor](/dashboard/apps/). |
+| `reinstall_new_after_days` | Days since a device's last counted install before a reinstall counts as a new install: 30 to 365, `0` turns the rule off, `null` the default (90). See [A reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install). |
+| `reinstall_new_inactive_days` | Days the device must have gone without opening the app before that reinstall: 1 to 30, `null` the default (14). |
 
 On `PUT`, a field you leave out keeps its value, and `null` or `""` clears it.
 
