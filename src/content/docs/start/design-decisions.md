@@ -175,6 +175,11 @@ kind (`adto_site_`), one per account. *Rejected:* `sessionStorage`, which loses
 the click when the visitor comes back in a new tab, and consent in the EU only.
 *Note (2026-10-15):* an account can hold up to 10 active site keys, each with
 its own list of origins.
+*Note (2026-12-05):* before a visitor has answered, `adto.link()` may copy the
+UTM values and the ad click id from the current page's own URL onto the link.
+It stores nothing, so the cookies, and with them later pages and visits, still
+wait for consent, and a no or Global Privacy Control switches it off. This was
+chosen without legal advice.
 
 **23. An in-app `handleUrl` open counts as an open, not a click.** The
 link was already tapped inside the app, so no click row is
