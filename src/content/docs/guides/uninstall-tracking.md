@@ -45,8 +45,13 @@ Future<void> tellFirebaseTheInstall(String? installId) async {
 
 // After adto.initialize(...):
 adto.onAppInstalled.listen((install) => tellFirebaseTheInstall(install.installId));
-final verdict = await adto.getAttributionData();
-await tellFirebaseTheInstall(verdict?.installId);
+try {
+  final verdict = await adto.getAttributionData();
+  await tellFirebaseTheInstall(verdict?.installId);
+} catch (_) {
+  // Offline or the server failed: the property keeps its last value, and
+  // the next launch sets it again.
+}
 ```
 
 React Native, with `@react-native-firebase/analytics`:
@@ -64,13 +69,18 @@ async function tellFirebaseTheInstall(installId?: string | null) {
 
 Adto.onAppInstalled((verdict) => void tellFirebaseTheInstall(verdict.installId));
 // After Adto.initialize(...):
-const verdict = await Adto.getAttributionData();
-await tellFirebaseTheInstall(verdict?.installId);
+try {
+  const verdict = await Adto.getAttributionData();
+  await tellFirebaseTheInstall(verdict?.installId);
+} catch {
+  // Offline or the server failed: the property keeps its last value, and
+  // the next launch sets it again.
+}
 ```
 
-`onAppInstalled` covers the first launch, where the verdict arrives after the install is registered. `getAttributionData()` covers every later launch.
+`onAppInstalled` covers the first launch, where the verdict arrives after the install is registered. `getAttributionData()` covers every later launch. It throws when the phone is offline or the server fails, so keep it in a `try`: an error there must not stop the app.
 
-On a phone that had your app before, the id from `getAttributionData()` can be that of an earlier install: the read goes by device, and answers the install a link has. You do not need to correct for it. The function below sends the time of the removal, and AdTo stores the removal on the install that was on the phone at that time.
+The id from `getAttributionData()` is not always that of this app's install on the phone. The read goes by device and answers the install a link has: on a phone that had your app before, that can be an earlier install, and on a phone with two of your apps (apps signed with the same key share the device id), it can be the other app's install. You do not need to correct for either. The function below sends the time of the removal and the package of the app that was removed, and AdTo stores the removal on that app's install that was on the phone at that time.
 
 - **Send the install id, never a device id.** Google Analytics does not accept a device identifier the user cannot reset, such as `ANDROID_ID`, in a user property. The install id is a random id AdTo gives each install.
 - **Keep the value as it is.** A user property's value holds at most 36 characters, and the install id is exactly 36. A prefix would be cut off.
@@ -111,10 +121,10 @@ const adtoApiKey = defineSecret("ADTO_API_KEY");
  * Returns AdTo's answer, or null when AdTo holds no such install.
  * Throws when AdTo refuses the report or cannot be reached.
  */
-async function reportUninstall(apiKey, installId, uninstalledAt) {
+async function reportUninstall(apiKey, installId, uninstalledAt, packageName) {
   const url = `${ADTO_API}/api/v1/app-installs/${encodeURIComponent(installId)}/uninstall`;
   // The signature covers the exact string that is sent.
-  const body = JSON.stringify({ uninstalled_at: uninstalledAt });
+  const body = JSON.stringify({ uninstalled_at: uninstalledAt, package_name: packageName });
   const bodyHash = createHash("sha256").update(body).digest("hex");
 
   for (let attempt = 1; ; attempt++) {
@@ -162,8 +172,9 @@ exports.reportUninstallToAdto = functions
     const installId = event.user?.userProperties?.adto_install_id?.value;
     // No id: the app was removed before it told Firebase its install.
     if (!installId) return;
-    // logTime is when the app was removed, by the phone's clock.
-    const result = await reportUninstall(adtoApiKey.value(), installId, event.logTime);
+    // logTime is when the app was removed, by the phone's clock, and
+    // appInfo.appId the package of the app that was removed.
+    const result = await reportUninstall(adtoApiKey.value(), installId, event.logTime, event.appInfo?.appId);
     functions.logger.info("AdTo uninstall report", { installId, result });
   });
 ```
@@ -182,7 +193,7 @@ The request is signed like every `/api/v1` call; see [Request signing](/api/over
 4. Watch the function's log in the Firebase console. It runs when Firebase delivers `app_remove`, which is not the moment the app is deleted.
 5. On the **Installs** screen, the install now carries an **uninstalled** chip, and its detail says when the app was removed. The function's log names the install in `result.install_id`.
 
-If the log shows no run, check that `app_remove` is a key event. If it shows a run with `result: null`, AdTo does not hold that install: the id came from another AdTo account or a test database, or the install is older than your [retention window](/dashboard/settings/).
+If the log shows no run, check that `app_remove` is a key event. If it shows a run with `result: null`, AdTo does not hold that install: the id came from another AdTo account or a test database, the install is older than your [retention window](/dashboard/settings/), or the phone has no install of the removed app.
 
 A run that ends with the error `AdTo did not take the report` says why:
 
@@ -217,4 +228,6 @@ A webhook that already exists does not start receiving `app.uninstalled` by itse
 - **Catch every removal.** A removal reaches AdTo only when the user property reached Firebase first. An app removed minutes after its first launch can be reported without an id, and an app whose Analytics collection is turned off is not reported at all, or arrives without an id. Neither can be counted.
 - **Reach past retention.** AdTo deletes an install at the end of your retention window (400 days unless you set less). A removal reported after that answers 404 and is not counted, and a removal already counted leaves the count when its install is deleted. With a short window, the uninstalls of a past day shrink as its installs age out.
 - **Give an uninstall rate.** AdTo gives the count. Divide it by installs yourself with care: the installs of a period and the uninstalls of the same period are mostly different users.
-- **Change the install.** The verdict, the credited link and what a later reinstall counts as stay as they were. A user who reinstalls gets a new install row; the old one stays uninstalled.
+- **Change the install.** The verdict and the credited link of the removed install stay as they were. A user who reinstalls gets a new install row; the old one stays uninstalled. One thing does change: a removed install is never handed back to its phone, so a reinstall that brings the same store referrer is a new install, where without the report it would have been answered with the old install again.
+- **Know a reinstall that came first.** When the phone installs the app again before Firebase delivers `app_remove`, and the store hands the new install the referrer of the old one, AdTo answers the new launch with the old install, which is not marked removed yet. The report that follows then marks that install, which is on the phone again, and its next removal answers `recorded: false`: two removals count as one. It needs a reinstall in the hours before Firebase delivers the event, with the old referrer.
+- **Correct the phone's clock.** The removal time is the phone's. A phone whose clock is a few minutes off, removing or installing the app minutes apart, can have the removal stored on the install before or after the one it removed.

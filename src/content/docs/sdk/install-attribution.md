@@ -54,7 +54,7 @@ adto.onAppInstalled.listen((install) {
 ### Other fields
 
 - `installId`: the server's id for this install. Later claims, event batches and app-open reports reference it.
-- `replayed`: `true` when the server already knew this `install_attempt_id` (or a click already credited to this same device) and returned the stored verdict instead of creating a second install.
+- `replayed`: `true` when the server already knew this `install_attempt_id` (or a click already credited to this same device, on an install not reported removed) and returned the stored verdict instead of creating a second install.
 - `isReinstall`, `installState`: see below.
 - `appleSearchAds`: see [Deterministic attribution](/sdk/deterministic-attribution/).
 - `claim`, `claimReason`: only on verdicts that came from a late claim.
