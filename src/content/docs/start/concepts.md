@@ -65,7 +65,7 @@ A click is one recorded tap on a link. Two sources exist:
 | `web` | The redirect engine | A browser tap that reached the server and was not a bot. Carries device type, OS, browser, client hints, geo and ASN from Cloudflare, the salted IP hash, the referring origin, `utm_*`, the `adto_*` tracking values and the URL's own parameters. |
 | `mobile_app` | The SDK, through `POST /api/v1/clicks` | A link opened the app directly (a verified Universal Link or App Link never touches the server), or an `intent://` bounce delivered the web click id to the app, in which case the existing web row is converted instead of inserting a second one. |
 
-Bots and link unfurlers get a preview page and no click. Each click has a 16-character id; it rides to the app as `adto_click=<id>`, on the Google Play or OEM store URL on Android and in a copied link on iOS, and is what makes an install deterministic. A click can be credited to at most one install.
+Bots and link unfurlers get a preview page and no click. Meta's ad review, which fetches each new ad's link from Meta's own network with ordinary browser user agents, is routed like a person and gets no click either (see [When the click is recorded](/links/how-a-tap-is-routed/#when-the-click-is-recorded)). Each click has a 16-character id; it rides to the app as `adto_click=<id>`, on the Google Play or OEM store URL on Android and in a copied link on iOS, and is what makes an install deterministic. A click can be credited to at most one install.
 
 ## Installs, verdicts and claims
 
