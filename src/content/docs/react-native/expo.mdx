@@ -1,0 +1,338 @@
+---
+title: Expo setup guide
+description: Add deep links, deferred deep links and install attribution to an Expo app with the react-native-adto config plugin, from install to the first attributed install, with the common errors.
+sidebar:
+  order: 2
+---
+
+import { Steps, Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+
+This guide takes an Expo app from nothing to an AdTo link that opens it, and to a first install that says which link it came from. The examples use the AdTo username `acme`, the URL scheme `acme`, the bundle ID and package `com.acme.app` and a link with the slug `summer`.
+
+You need:
+
+- Expo SDK 57 or 58.
+- iOS 16.4 or newer, Android 7 (API 24) or newer.
+- An AdTo account, and its **SDK key** (`adto_pub_…`) from the dashboard's Settings, SDK keys. Never put the account key in an app: it can delete links.
+- A [development build](https://docs.expo.dev/develop/development-builds/introduction/). The SDK has native code, so Expo Go cannot load it.
+- For Universal Links on an iPhone, a paid Apple Developer account. A free personal team cannot sign the Associated Domains capability.
+
+<Steps>
+
+1. ## Register the app in the dashboard
+
+   The link host serves the two files iOS and Android check before they let a link open your app. It builds them from your record in **Dashboard → [Apps](/dashboard/apps/)**:
+
+   | Platform | Save |
+   |---|---|
+   | iOS | The bundle ID (your `ios.bundleIdentifier`), the Apple Team ID, the App Store URL and the scheme. |
+   | Android | The package (your `android.package`), the SHA-256 fingerprints, the Play Store URL and the scheme. |
+
+   The fingerprint must be the one that signed the build on the phone, and each way of building signs with its own key:
+
+   | Build | Where the SHA-256 fingerprint is |
+   |---|---|
+   | `npx expo run:android` | `keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -storepass android`, after the first prebuild. |
+   | EAS Build | `eas credentials -p android`, then pick the build profile. |
+   | Installed from Google Play | Play Console, App signing: the **app signing** key. |
+
+   Add one line per key.
+
+2. ## Install the package
+
+   ```sh
+   npx expo install react-native-adto
+   ```
+
+   With an `app.json`, this also adds `"react-native-adto"` to `plugins`, without options. The plugin needs your username, so until you finish the next step `npx expo config` and `npx expo prebuild` fail with `react-native-adto: the plugin needs options`.
+
+3. ## Configure the plugin
+
+   Replace the bare entry with one that has options:
+
+   <Tabs>
+     <TabItem label="app.json">
+       ```json title="app.json"
+       {
+         "expo": {
+           "scheme": "acme",
+           "ios": { "bundleIdentifier": "com.acme.app" },
+           "android": { "package": "com.acme.app" },
+           "plugins": [["react-native-adto", { "username": "acme", "scheme": "acme" }]]
+         }
+       }
+       ```
+     </TabItem>
+     <TabItem label="app.config.js">
+       ```js title="app.config.js"
+       module.exports = {
+         expo: {
+           name: 'Acme',
+           slug: 'acme',
+           scheme: 'acme',
+           ios: { bundleIdentifier: 'com.acme.app' },
+           android: { package: 'com.acme.app' },
+           plugins: [
+             [
+               'react-native-adto',
+               {
+                 username: 'acme',
+                 scheme: 'acme',
+                 // Development builds also open links of the test environment, t-acme.adto.app.
+                 testEnvironment: process.env.APP_VARIANT === 'development',
+               },
+             ],
+           ],
+         },
+       };
+       ```
+
+       `APP_VARIANT` is a variable you set yourself, for example in the `env` of an EAS build profile.
+     </TabItem>
+   </Tabs>
+
+   | Option | Required | Meaning |
+   |---|---|---|
+   | `username` | Yes | Your AdTo username: 3 to 32 lowercase letters, digits and hyphens. Links are `https://<username>.<rootDomain>/<slug>`. |
+   | `scheme` | No | Your app's URL scheme, as saved on the dashboard's Apps page. `MyApp://` is read as `myapp`; `http` and `https` are refused. |
+   | `linkDomains` | No | Your [custom link domains](/links/custom-domains/), as a list: `["go.acme.com"]`. |
+   | `testEnvironment` | No | `true` also adds `t-<username>.<rootDomain>`, the host of your [test environment](/dashboard/settings/#test-environment). Default `false`. |
+   | `rootDomain` | No | The link root. Default `adto.app`; leave it unset for the hosted service. |
+
+   Any other option stops the build. The SDK key is not an option: it goes to `Adto.initialize` in JavaScript.
+
+   The Apps page shows this entry filled in for your app, ready to copy.
+
+4. ## Start the SDK
+
+   With Expo Router, start it in the root layout. Subscribe before `initialize`, so the link that opened the app is not missed.
+
+   ```tsx title="app/_layout.tsx"
+   import { router, Stack } from 'expo-router';
+   import { useEffect } from 'react';
+   import { Platform } from 'react-native';
+   import Adto from 'react-native-adto';
+
+   export default function RootLayout() {
+     useEffect(() => {
+       const links = Adto.onLinkClick((click) => {
+         const link = click.linkResolution;
+         const path =
+           Platform.OS === 'ios'
+             ? (link?.iosDeepLinkPath ?? link?.androidDeepLinkPath)
+             : (link?.androidDeepLinkPath ?? link?.iosDeepLinkPath);
+         const route = click.clickParams?.deepLink ?? path;
+         console.log('AdTo link', click.originalUrl, route);
+         if (route) router.push(`/${route}`);
+       });
+
+       const installs = Adto.onAppInstalled((install) => {
+         const route = install.routing?.deepLink ?? install.deepLink;
+         console.log('AdTo install', install.matched, install.matchConfidence, route);
+         if (route) router.push(`/${route}`);
+       });
+
+       Adto.initialize({
+         apiKey: process.env.EXPO_PUBLIC_ADTO_SDK_KEY!,
+         enableDebugLogging: __DEV__,
+       }).catch(console.warn);
+
+       return () => {
+         links.remove();
+         installs.remove();
+       };
+     }, []);
+
+     return <Stack />;
+   }
+   ```
+
+   Put the key in `.env` as `EXPO_PUBLIC_ADTO_SDK_KEY=adto_pub_…`. For development builds use the key of your test environment, so test installs stay out of your numbers.
+
+   Without Expo Router, run the same code once where your app starts and navigate with your own navigator.
+
+5. ## Tell Expo Router to leave link URLs to AdTo
+
+   Skip this step if you do not use Expo Router.
+
+   Expo Router also receives the link that opens the app, and reads its path as a route: `https://acme.adto.app/summer` becomes `/summer`. Your app has no such screen, so it shows the unmatched route screen. Send those URLs to the start screen and let `onLinkClick` navigate:
+
+   ```ts title="app/+native-intent.ts"
+   // Every host in your plugin options: the AdTo host, the test host, custom domains.
+   const LINK_HOSTS = ['acme.adto.app', 't-acme.adto.app'];
+
+   export function redirectSystemPath({ path }: { path: string; initial: boolean }) {
+     try {
+       const url = new URL(path);
+       // A scheme link with no deep-link path: acme://acme/summer?adto_l=acme/summer
+       const bareSchemeLink = url.searchParams.get('adto_l') === `${url.host}${url.pathname}`;
+       if (LINK_HOSTS.includes(url.hostname) || bareSchemeLink) return '/';
+     } catch {
+       // Not a full URL: leave it to Expo Router.
+     }
+     return path;
+   }
+   ```
+
+   This changes only where Expo Router goes. The SDK still receives the original URL. See Expo's [Customizing links](https://docs.expo.dev/router/advanced/native-intent/).
+
+6. ## Make a development build
+
+   <Tabs>
+     <TabItem label="On your machine">
+       ```sh
+       npx expo run:ios --device
+       npx expo run:android --device
+       ```
+
+       Needs Xcode for iOS and Android Studio for Android. The first run generates the `ios/` and `android/` folders (prebuild), then builds and installs the app.
+     </TabItem>
+     <TabItem label="EAS Build">
+       With the [EAS CLI](https://docs.expo.dev/develop/development-builds/create-a-build/) installed and signed in:
+
+       ```sh
+       npx expo install expo-dev-client
+       eas build --profile development --platform ios
+       eas build --profile development --platform android
+       npx expo start
+       ```
+
+       EAS runs prebuild on its servers and registers the Associated Domains capability with Apple.
+     </TabItem>
+   </Tabs>
+
+   The plugin writes native files, so a change to its options needs a new native build. If you already have `ios/` and `android/` folders, regenerate them first:
+
+   ```sh
+   npx expo prebuild --clean
+   ```
+
+   `--clean` deletes both folders and creates them again, so any edit made by hand in them is lost.
+
+</Steps>
+
+## What the plugin writes
+
+For `{ "username": "acme", "scheme": "acme", "linkDomains": ["go.acme.com"] }`:
+
+<Tabs syncKey="platform">
+<TabItem label="iOS">
+
+One `applinks:` entry per link host in the Associated Domains entitlement:
+
+```xml title="ios/<app>/<app>.entitlements"
+<key>com.apple.developer.associated-domains</key>
+<array>
+  <string>applinks:acme.adto.app</string>
+  <string>applinks:go.acme.com</string>
+</array>
+```
+
+And the scheme in `Info.plist`, under `CFBundleURLTypes`, unless it is already there. With `"scheme": "acme"` in your Expo config, Expo adds it and the plugin leaves it alone.
+
+</TabItem>
+<TabItem label="Android">
+
+On the main activity, one verified App Links filter with every link host:
+
+```xml title="android/app/src/main/AndroidManifest.xml"
+<intent-filter android:autoVerify="true">
+  <action android:name="android.intent.action.VIEW"/>
+  <category android:name="android.intent.category.DEFAULT"/>
+  <category android:name="android.intent.category.BROWSABLE"/>
+  <data android:scheme="https"/>
+  <data android:host="acme.adto.app"/>
+  <data android:host="go.acme.com"/>
+</intent-filter>
+```
+
+And a filter for the scheme, unless the activity already has one.
+
+</TabItem>
+</Tabs>
+
+The plugin keeps the entries that are already there, and running it again adds nothing.
+
+It writes nothing else. What the SDK's Android code needs, such as package visibility for the store install referrers and the `ACCESS_NETWORK_STATE` permission, comes from the library's own manifest, and the iOS privacy manifest is part of the pod.
+
+## Check that links open the app
+
+First check the two sides agree. On the dashboard's Apps page, both **Verify** buttons should list your app. In the app, ask the SDK:
+
+```ts
+const report = await Adto.diagnostics();
+console.log(report.warnings); // [] when the build matches the dashboard
+```
+
+Then create a link with the slug `summer` in **Dashboard → Links** and open it.
+
+<Tabs syncKey="platform">
+<TabItem label="iOS">
+
+Use a real iPhone. Send `https://acme.adto.app/summer` to yourself in Notes or Messages and tap it. Typing it into Safari's address bar does not open the app.
+
+iOS reads the association file when the app is installed, so after changing the dashboard record, delete the app and install it again.
+
+</TabItem>
+<TabItem label="Android">
+
+```sh
+adb shell pm get-app-links com.acme.app
+adb shell am start -a android.intent.action.VIEW -d "https://acme.adto.app/summer"
+```
+
+The first command should show `verified` next to `acme.adto.app` (Android 12 and newer). The second should open your app, not the browser.
+
+</TabItem>
+</Tabs>
+
+To check the scheme alone, which also works on a simulator:
+
+```sh
+npx uri-scheme open "acme://acme/summer?adto_l=acme/summer" --ios
+npx uri-scheme open "acme://acme/summer?adto_l=acme/summer" --android
+```
+
+In each case `onLinkClick` fires, and the Metro log shows `[Adto] Processing AdTo link: username=acme, slug=summer`.
+
+## Check the first install
+
+An install is reported once, on the first launch, so start without the app on the phone.
+
+1. Delete the app from a real device.
+2. Tap your link on that device. On an iPhone, turn on **iOS tap-to-store** for the app (Apps, Advanced) and press **Get the app**, which copies the link.
+3. Install the development build again and open it. On an iPhone, allow the paste when asked.
+4. `onAppInstalled` fires, and the install appears on the dashboard.
+
+What to expect from a development build:
+
+- **iOS:** with the paste allowed, `matched: true` with confidence `guaranteed`.
+- **Android:** a build you installed yourself did not come from Google Play, so there is no install referrer. The server compares the tap with the install instead: `matched: true` with `high` confidence, or only a route with `medium`, or nothing. To see the referrer match, install from Google Play through the link.
+- An emulator, or a signing key that is not in your fingerprints, can trip a [fraud rule](/start/fraud-rules/). If the app is set to withhold credit for it, the install counts as organic.
+
+Each tap can be credited to one install only, so tap again before each retry. The store-installed test, step by step, is in [Testing](/sdk/testing/#end-to-end-install-attribution).
+
+## Common errors
+
+| What you see | Cause | Fix |
+|---|---|---|
+| `react-native-adto: the plugin needs options` | The plugin entry is the bare string `npx expo install` added. | Give it options, as in step 3. |
+| `react-native-adto: "username" must be your AdTo username` | No username, or one with capitals or spaces. | Use the username in your link host, `<username>.adto.app`. |
+| `react-native-adto: unknown option "apiKey"` | A misspelt option, or the SDK key in the plugin. | Remove it. The key goes to `Adto.initialize`. |
+| `react-native-adto: "scheme" must be a URL scheme` | The value is a web URL, or starts with a digit. | Use the bare scheme, such as `acme`. |
+| `react-native-adto: "linkDomains" must be a list of hosts` | A single string. | `["go.acme.com"]`. |
+| `[Adto] The native module is missing` (with debug logging on), and no install | The app runs in Expo Go, on the web, or in a build made before the package was installed. | Make a new development build. |
+| `Adto is not initialized. Call Adto.initialize() first.` | A method ran before `initialize`. | Call `initialize` first. |
+| The iOS build fails to sign, naming Associated Domains | The Apple team is a free personal team, or the App ID lacks the capability. | Use a paid team, and enable Associated Domains on the App ID (EAS does it for you). |
+| The link opens the browser or the store | The domain is not verified for this build, or the native folders are older than your plugin options. | Run `Adto.diagnostics()`, check the dashboard record and fingerprint, then rebuild and reinstall. |
+| The app opens on an unmatched route screen | Expo Router read the link's path as a route. | Add [`+native-intent.ts`](#tell-expo-router-to-leave-link-urls-to-adto). |
+| `matched: false` with `installState: 'update'` | The device already had the app. | Delete the app first. |
+
+<Aside>
+More causes of unverified links and unattributed installs are on [Troubleshooting](/guides/troubleshooting/).
+</Aside>
+
+## Next
+
+- [React Native and Expo](/react-native/): events, screen views, consent and the iOS paste alert.
+- [API reference](/react-native/api-reference/): every method and option.
