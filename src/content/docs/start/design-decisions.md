@@ -177,6 +177,8 @@ the click when the visitor comes back in a new tab, and consent in the EU only.
 its own list of origins.
 *Note (2026-12-05):* before a visitor has answered, `adto.link()` may copy the
 UTM values and the ad click id from the current page's own URL onto the link.
+*Note (2026-12-11):* the same holds for the AdTo click id on that URL, which
+it adds as `adto_via` (decision 35).
 It stores nothing, so the cookies, and with them later pages and visits, still
 wait for consent, and a no or Global Privacy Control switches it off. This was
 chosen without legal advice.
@@ -330,6 +332,21 @@ key may work, and an erasure may go unseen, for up to a minute. The daily
 job deletes the events that slipped past an erasure in that minute.
 *Rejected:* a shared cache (KV, a Durable Object), a round trip of its own;
 no cache, which held the measured D1 ceiling at about 130 pings a second.
+
+**35. The link that brought a visitor to the website keeps the install.** A
+visitor an AdTo link sent to the customer's website who then taps its banner
+or a button built with `adto.link()` has made two taps; `adto.js` puts the
+first one's click id on the second as `adto_via`. An install matched to the
+second tap is credited to the first: its link, tags and time. The app still
+opens on the second tap's route, the webhooks send the second tap's ad click
+ids, and the second tap is kept on the install as its assist. The first tap
+must be the same account's, on a link of the same app, inside the app's
+deterministic window, and not already another install's credit or assist;
+otherwise the second tap is credited as before. Branch keeps the original
+link by default; Adjust and AppsFlyer offer it as a setting and advise it.
+*Rejected:* crediting the banner and copying the first link's tags onto it
+(the link that was paid for or shared loses its count), and a setting per
+banner, which waits for a banner editor in the dashboard.
 
 ## Rejected designs
 

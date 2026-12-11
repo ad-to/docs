@@ -70,6 +70,7 @@ Subtitle: "The link click or the ad network that led to this customer's install.
 | Field | Value |
 |---|---|
 | **Attributed link** | `/{slug}` as a link to the live URL for a permanent link; the slug in plain monospace when the link was temporary; the slug with a **credit withheld** chip when a blocked [fraud rule](/start/fraud-rules/) withheld the credit; hidden when no link is credited and an ad network has the install; **Organic** otherwise. |
+| **Assisted by** | When a visitor another AdTo link brought to your website then installed through its banner or a button that uses `adto.link()`: the banner's link, `/{slug}`, and when it was tapped. The **Attributed link** above, the one that brought them, has the install; this is the tap that took them to the store. See [The link that brought the visitor keeps the install](/sdk/web/#the-link-that-brought-the-visitor-keeps-the-install). Hidden otherwise. |
 | **Ad network** | The [ad network](/api/clicks-and-installs/#ad-networks) that has the install when no link is credited, and the app its ad ran in when it says, such as **Meta · Instagram** or **Apple Ads**. When a link is credited and its click came from an ad, the network that ad ran on, read from the click's tags: **Google Ads** for a `gclid`, `gbraid` or `wbraid`; **TikTok** for a `ttclid`; **Meta**, with the app, when `utm_source` is one Meta's URL parameters write (`fb`, `ig`, `an`, `msg`) and `utm_medium` is one the [`paid` channel](/api/admin-api/#the-analytics-query) counts as bought (`paid`, `cpc`, `paid_social`…). A Meta source or an `fbclid` alone is not enough: Facebook adds the `fbclid` to shared posts too. `utm_id` is not read, because a click keeps no `utm_id`. |
 | **Ad campaign** | That network's campaign: its name, else its id (Apple Ads sends ids only). For a link's click from an ad, its `utm_campaign`, unless the ad left the macro unfilled (`{{campaign.name}}`). |
 | **Match** | **Install referrer (deterministic)**, **Copied link (deterministic)**, **Device fingerprint (probabilistic)**, **Ad network** or **Organic**; `· credit withheld` follows the match when a blocked fraud rule withheld the credit. |
@@ -80,7 +81,7 @@ Subtitle: "The link click or the ad network that led to this customer's install.
 | **Referrer** | The origin of the page that sent the click. |
 | **UTM** | The click's `utm_*` parameters, as `source=… · medium=… · campaign=…`. |
 | **Link params** | The tracking values stored on the click, as `label=… · campaign=… · adgroup=… · creative=… · tracker=…`, from the link's Tracking fields or `adto_*` overrides. |
-| **Deep link** | The `adto_deeplink` route the click carried. |
+| **Deep link** | The `adto_deeplink` route the click carried; with an assist, the route the app opened on: the assisting tap's, else the credited one's. |
 | **Click IP** | The raw IP address of the click; `—` when the deployment sets `STORE_RAW_IP=0`. |
 | **Fraud flags** | A chip per [fraud rule](/start/fraud-rules/) the install tripped, such as **Emulator** or **Reused tap**: amber when the rule only flags, red when a rule the app blocks acted on it. Hovering a chip explains the rule. |
 
