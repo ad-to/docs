@@ -344,9 +344,15 @@ must be the same account's, on a link of the same app, inside the app's
 deterministic window, and not already another install's credit or assist;
 otherwise the second tap is credited as before. Branch keeps the original
 link by default; Adjust and AppsFlyer offer it as a setting and advise it.
+The first tap lends only the credit (link, time, campaign and UTM values,
+referrer, tags, ad click ids): a landing URL shared with its click id makes
+it another person's, so the device, browser, IP address and place shown and
+exported for the install are the second tap's, the installer's own.
 *Rejected:* crediting the banner and copying the first link's tags onto it
-(the link that was paid for or shared loses its count), and a setting per
-banner, which waits for a banner editor in the dashboard.
+(the link that was paid for or shared loses its count); a setting per
+banner, which waits for a banner editor in the dashboard; and showing the
+first tap's own device and place only when they match the install's, a
+guess where the rule needs none.
 
 ## Rejected designs
 
