@@ -37,10 +37,10 @@ FDL encoded routing in the URL. AdTo stores routing on the link and on the app a
 | `ibi` | `ios_bundle_id` and `ios_team_id` (both are needed for Universal Links) | App |
 | `ifl` (iOS fallback) | `adto_redirect_ios` on the shared URL, or the link's `ios_redirect_url` | URL, link |
 | `ius` (iOS custom scheme) | `ios_app_scheme` | App |
-| `ipfl`, `ipbi` (iPad fallback and bundle) | No equivalent. An iPad with a mobile user agent is routed as iOS. iPadOS Safari in desktop mode is routed as iOS when the link's app is set up for iOS or the link has an iOS URL for phones without the app, and as desktop otherwise. | |
+| `ipfl`, `ipbi` (iPad fallback and bundle) | No equivalent. An iPad with a mobile user agent is routed as iOS. iPadOS Safari in desktop mode uses a touch check when the app is set up for iOS or an iOS URL is set on the link, on any rule, or via `adto_redirect_ios` on the tapped URL. After the check identifies an iPad, normal iOS routing and rule matching apply. | |
 | `isi` (App Store ID) | `ios_store_url`, for example `https://apps.apple.com/app/id<isi>` | App |
 | `imv` (minimum iOS version) | No equivalent | |
-| `efr` (skip the app preview page) | Nothing to skip. Mobile taps get a plain 302 unless you turn on the mobile interstitial or the iOS tap-to-store page (iPhone taps inside in-app browsers get the tap-to-store page either way, once the app's iOS SDK has reported an install). | App, Advanced |
+| `efr` (skip the app preview page) | AdTo has no URL parameter for skipping the preview page. Its [mobile delivery rules](/links/how-a-tap-is-routed/#mobile-delivering-it) determine when a tap gets a redirect, the interstitial or the iOS tap-to-store page. | App, Advanced |
 | `ofl` (other platforms fallback) | The link's `fallback_url`, or `adto_fallback` on the shared URL. Without either, desktop visitors get the branded QR page. | Link, URL |
 | `st`, `sd`, `si` (social meta tags) | `og_title`, `og_description`, `og_image_url` on the link; the app's values are the defaults. Titles and descriptions are limited to 150 characters. | Link, app |
 | `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` | Same names. Stored on every click as given. `utm_campaign` and `utm_source` feed the Overview campaign and source charts. | URL |
@@ -159,7 +159,7 @@ Per-link numbers on the Links page are lifetime totals. See [Links](/dashboard/l
 | `short link` (also `shortlink`, `short dynamic link`) | the slug: the URL's last path segment, `abc` for `https://acme.page.link/abc` |
 | `link` (also `deep link`) | `target`, and its path and query (without the leading `/`) as the iOS and Android deep-link path |
 | `ofl` | `fallback_url`, the desktop destination |
-| `ifl` | `ios_redirect_url`, where an iPhone or iPad without the app goes |
+| `ifl` | `ios_redirect_url`, the link's custom URL for iOS visitors without the app. A saved iOS URL on the link or a rule, or `adto_redirect_ios` on the tapped URL, also triggers the Safari touch check for iPads in desktop mode. |
 | `afl` | `android_redirect_url`, where an Android phone without the app goes |
 | `st`, `sd`, `si` | `og_title`, `og_description` (150 characters each), `og_image_url` |
 | `name` (also `link name`) | `label` |

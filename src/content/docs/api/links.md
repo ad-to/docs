@@ -75,11 +75,11 @@ Every permanent-link route returns the full object, including fields you never s
 | `metadata` | JSON or null | Your own data. Delivered to the app on attributed installs as `custom_params` and inside `link.metadata`. |
 | `og_title`, `og_description`, `og_image_url` | string or null | Social preview overrides for bots and unfurlers. Fall back to the app's values. See [Social previews and QR](/links/social-previews-and-qr/). |
 | `ios_deep_link_path`, `android_deep_link_path` | string or null | The app route a custom-scheme open uses on that platform: `scheme://<path>?adto_l=<username>/<slug>` instead of `scheme://<username>/<slug>?adto_l=…`. Stored without a leading slash. |
-| `ios_redirect_url`, `android_redirect_url` | string or null | Where an iPhone or iPad, and an Android phone, without the app go instead of the store. Each platform has its own: set one and the other platform keeps its store. An App Store URL in the iOS field, or a Google Play, Huawei, Samsung or Xiaomi store URL in the Android field, is still tagged with the click id. See [Without the app](#without-the-app). |
+| `ios_redirect_url`, `android_redirect_url` | string or null | The link's custom destination for iOS or Android visitors without the app. `null` leaves that platform's link-level override unset. An App Store URL in the iOS field, or a Google Play, Huawei, Samsung or Xiaomi store URL in the Android field, is still tagged with the click id. See [Without the app](#without-the-app). |
 | `redirect_url` | null | Deprecated, always `null`. See [Without the app](#without-the-app). |
 | `fallback_url` | string or null | Where desktop visitors go instead of the QR page, and the last mobile fallback. |
 | `label`, `campaign`, `adgroup`, `creative` | string or null | Tracking defaults copied onto every click of this link. A `adto_<field>` query parameter on the tapped URL wins for that tap. See [URL parameters](/links/url-parameters/). |
-| `ios_tap_to_store`, `mobile_interstitial` | boolean or null | This link's iOS tap-to-store page and mobile interstitial. `null` follows the app's setting, and still shows the tap-to-store page to taps inside in-app browsers (Instagram, Facebook, TikTok and the like) and, on the hosted service, to iCloud Private Relay taps when the app's switch is off, once an iOS build of the app with the SDK has reported an install; `ios_tap_to_store: false` keeps it from those taps too. See [How a tap is routed](/links/how-a-tap-is-routed/#mobile-delivering-it). |
+| `ios_tap_to_store`, `mobile_interstitial` | boolean or null | This link's iOS tap-to-store page and mobile interstitial. `null` follows the app's setting. When the app's tap-to-store switch is off, eligible in-app browser and iCloud Private Relay taps to the app's own App Store URL can still get the page. See [How a tap is routed](/links/how-a-tap-is-routed/#mobile-delivering-it). |
 | `desktop_qr` | boolean or null | What desktop visitors get: `true` the QR page (even with a fallback URL, which becomes the page's link on to the website), `false` the fallback URL first. `null` follows the app's setting. See [How a tap is routed](/links/how-a-tap-is-routed/#desktop-and-the-shared-tail). |
 | `append_click_id` | boolean or null | Whether the link adds `adto_click` to its web destinations, for [`adto.js`](/sdk/web/). `null` is off. |
 | `forward_query` | boolean or null | Whether the link copies the tapped URL's own query parameters onto its web destinations. See [Your own parameters](/links/url-parameters/#your-own-parameters). `null` is off. |
@@ -101,11 +101,16 @@ Every permanent-link route returns the full object, including fields you never s
 2. `adto_redirect` on the tapped URL
 3. The matching [rule](#geo-and-language-rules)'s `ios_redirect_url` or `android_redirect_url`
 4. The link's `ios_redirect_url` or `android_redirect_url`
-5. The store, then the app's fallback URL, then the link's `target`
+5. The platform's configured store URL
+6. The app's fallback URL
+7. The matching rule's `target`, otherwise the link's `target`
+8. `adto_fallback` on the tapped URL
+9. The matching rule's `fallback_url`, otherwise the link's `fallback_url`
+10. The branded QR page
 
-One platform's URL never changes the other's route. A link with only an `android_redirect_url` still sends iPhones to the App Store, through the [tap-to-store page](/links/how-a-tap-is-routed/#the-ios-tap-to-store-page) when it is on; only an iOS URL turns that page off. An iPad that asks for desktop sites reaches the iOS URL too. See [How a tap is routed](/links/how-a-tap-is-routed/#mobile-choosing-the-destination).
+With **iOS tap-to-store** on, the [tap-to-store page](/links/how-a-tap-is-routed/#the-ios-tap-to-store-page) applies when the destination is the app's App Store URL or a custom iOS URL on `apple.com` or a subdomain such as `apps.apple.com` or `testflight.apple.com`. An Android URL leaves iOS routing and tap-to-store eligibility unchanged. With the app's switch off and the link following it, eligible in-app browser and iCloud Private Relay taps get the page only when they use the app's own App Store URL without an iOS override. Safari on an iPad requesting desktop sites also uses iOS routing when the [touch check](/links/how-a-tap-is-routed/#decision-order) identifies it.
 
-`redirect_url` is deprecated. It was the one URL both platforms shared. A create, update, bulk or upsert body, and a routing rule, still accept it as shorthand: it sets each platform's URL the same body does not set itself, so `{"redirect_url": X}` sets both, `{"redirect_url": X, "ios_redirect_url": Y}` gives iOS `Y` and Android `X`, and `{"redirect_url": null}` clears both. A platform's own field wins, its `null` included. It is checked like the other two and never stored, and every Link response carries it as `null`. A rule saved with it earlier is read as both platforms' URL.
+`redirect_url` is deprecated. Create, update, bulk and upsert requests still accept it as shorthand, as do routing rules. `{"redirect_url": "https://example.com/mobile"}` sets both platforms. `{"redirect_url": "https://example.com/mobile", "ios_redirect_url": "https://example.com/ios"}` sends iOS to `/ios` and Android to `/mobile` on `example.com`. A platform's own field takes precedence, including an explicit `null` or blank string. On a link update, `{"redirect_url": null}` clears both if neither platform has its own field in the request. An invalid top-level shorthand returns `400` with `Invalid redirect_url: must be a valid http(s) URL`, including for published SDKs that still send it. The shorthand is expanded on write. The top-level `redirect_url` in each Link response is `null`. Rules saved with the shorthand are read as per-platform URLs, and the rule objects in responses omit `redirect_url`.
 
 ## Slug rules
 
@@ -131,7 +136,7 @@ One platform's URL never changes the other's route. A link with only an `android
 | `og_title`, `og_description` | string | no | Trimmed; at most 150 characters each. `""` stores `null`. |
 | `og_image_url` | string | no | An http(s) URL. `""` stores `null`. |
 | `ios_deep_link_path`, `android_deep_link_path` | string | no | A relative route such as `products/42?color=black`. At most 512 characters; no `:`, whitespace, `#`, `;` or control characters. A leading `/` is stripped. `""` stores `null`. |
-| `ios_redirect_url`, `android_redirect_url` | string or null | no | http(s) URLs. `null` or `""` stores `null` (the platform's store). Anything other than a string or `null` answers `400 Invalid ios_redirect_url: must be a valid http(s) URL`. The other platform's store is accepted like any other web page. |
+| `ios_redirect_url`, `android_redirect_url` | string or null | no | http(s) URLs. `null` or a blank string leaves the link-level override unset. An invalid URL or a value other than a string or `null` returns `400` with the corresponding field's message below. The other platform's store is accepted like any other web page. |
 | `fallback_url` | string | no | An http(s) URL. `""` stores `null`. |
 | `label`, `campaign`, `adgroup`, `creative` | string | no | Trimmed; at most 255 characters; no control characters. `""` stores `null`. |
 | `ios_tap_to_store`, `mobile_interstitial` | boolean or null | no | `true` or `false` overrides the app's setting for this link; `null` or absent follows it. Anything else answers `400 Invalid ios_tap_to_store: must be true, false or null (follow the app)`. |
@@ -160,7 +165,7 @@ Checks run in this order and stop at the first failure:
 | 400 | `{"error": {"code": "invalid_request", "message": "Unknown app_id"}}` (the id is not one of your apps) |
 | 400 | `{"error": {"code": "invalid_request", "message": "Invalid label: max 255 characters"}}`, `{"error": {"code": "invalid_request", "message": "Invalid campaign: control characters are not allowed"}}`, `{"error": {"code": "invalid_request", "message": "Invalid adgroup: must be a string"}}` (checked in the order `label`, `campaign`, `adgroup`, `creative`) |
 | 400 | `{"error": {"code": "invalid_request", "message": "Invalid ios_deep_link_path: must be a relative path, not a full URL (no \":\": no scheme, no spaces, no \"#\"/\";\")"}}`, `{"error": {"code": "invalid_request", "message": "Invalid android_deep_link_path: deep link path is too long (max 512 chars)"}}` |
-| 400 | `{"error": {"code": "invalid_request", "message": "Invalid ios_redirect_url: must be a valid http(s) URL"}}`, same for `android_redirect_url` and `fallback_url` |
+| 400 | `{"error": {"code": "invalid_request", "message": "Invalid ios_redirect_url: must be a valid http(s) URL"}}`, `Invalid android_redirect_url: must be a valid http(s) URL`, or `Invalid fallback_url: must be a valid http(s) URL` |
 
 The server also rejects `og_title` or `og_description` longer than 150 characters and an `og_image_url` that is not an http(s) URL, with the `400` strings listed under [Update a link](#update-a-link).
 
@@ -245,7 +250,7 @@ A group is a named set of your permanent links: a campaign, a partner, a channel
 
 | In the body | Effect |
 |---|---|
-| Key absent | The stored value is kept. This includes the `og_*` fields. |
+| Key absent | The stored value is kept, including for `og_*` fields. If the body includes `redirect_url`, its value applies to each omitted platform field. |
 | `null` | Clears the field: `target`, `metadata`, `og_*`, the deep-link paths, `ios_redirect_url`, `android_redirect_url`, `fallback_url` and the four tracking fields all become `null`. |
 | `""` | Clears the field, `metadata` included. |
 | `slug`, `app_id` | Ignored. Neither can be changed after creation. |
@@ -267,10 +272,10 @@ A rule replaces some of the link's fields for taps from given countries or brows
 | `languages` | array of strings | Language tags; only the primary tag is kept, lower case (`de-AT` becomes `de`) |
 | `percent` | integer | An A/B share of visitors, 1 to 100. Shares stack in rule order; together at most 100. A visitor's share follows their hashed IP. |
 | `starts_at`, `ends_at` | string | ISO 8601 times bounding the rule (scheduled routing); `ends_at` after `starts_at` |
-| `target`, `ios_redirect_url`, `android_redirect_url`, `fallback_url` | string | http(s) URLs that replace the link's own for a matching tap. A rule replaces field by field: one that sets only `ios_redirect_url` leaves Android taps on the link's own `android_redirect_url`. |
+| `target`, `ios_redirect_url`, `android_redirect_url`, `fallback_url` | string or null | http(s) URLs that replace the link's fields for a matching tap. A `null`, blank or omitted platform URL uses the link's own when the rule has another destination and the shorthand supplies no URL for that platform. |
 | `ios_deep_link_path`, `android_deep_link_path` | string | In-app routes, with the same rules as the link's |
 
-A rule needs a condition (`countries`, `languages`, `percent`, `starts_at` or `ends_at`; a tap must meet every one a rule has) and at least one of the destination fields. Unknown fields, more than 20 rules, shares over 100, or a bad value answer `400`, for example `{"error": {"code": "invalid_request", "message": "routing_rules[0] needs a condition: countries, languages, percent, starts_at or ends_at"}}`.
+A tap must meet every condition a rule has (`countries`, `languages`, `percent`, `starts_at` or `ends_at`). A rule with no condition or no destination returns `400`, as do unknown fields, more than 20 rules, shares over 100, and invalid values. For example, a rule with only `countries` and `redirect_url: null` returns `routing_rules[0] must set at least one of target, ios_redirect_url, android_redirect_url, fallback_url, ios_deep_link_path, android_deep_link_path`. An invalid Android URL in the first rule returns `routing_rules[0].android_redirect_url must be a valid http(s) URL`.
 
 ```bash title="German-speaking visitors get the German sale page and in-app route"
 adto PUT /api/v1/links/spring-sale '{"routing_rules": [
