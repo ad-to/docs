@@ -31,6 +31,8 @@ Where the route is used:
 - the interstitial's **Open app** button and the tap-to-store page's **Open in app** button (`myapp://products/42?color=black&adto_click=<id>`);
 - the QR page's "Open in app" buttons (without `adto_click`).
 
+On your own website, [`adto.js`](/sdk/web/#open-the-app-on-the-page-being-read) can fill it in from the page being read (`adto.link(url, { deeplink: true })` and the app banner).
+
 The value is stored on the click as `link_params.deep_link` and returned to the app after an attributed install as `deep_link` (`AdtoAppInstallResponse.deepLink`, also on `routing.deepLink` for medium-confidence routing). On a warm open the SDK exposes it as `AdtoLinkClick.clickParams.deepLink`. Without a path, scheme links take the form `myapp://acme/welcome`.
 
 ## Redirect and fallback parameters
@@ -142,6 +144,8 @@ A route meant for the app belongs in `adto_deeplink` (`?adto_deeplink=products/4
 ### Ad click ids
 
 An ad network adds its own id to the URL an ad opens: Google Ads `gclid` (or `gbraid` and `wbraid` on iOS), Meta `fbclid`, TikTok `ttclid`. A tap keeps these five in fields of their own as well, whatever the 20-key and 256-character limits above leave out: the first value of each, as the network wrote it, up to 1,024 characters. A longer one, an empty one or one with a control character is dropped, not cut, so a cut id never reaches a network.
+
+When the ad lands on your website and not on the link, [`adto.js`](/sdk/web/#ad-click-ids) carries the id from the landing page onto the link the visitor taps there.
 
 They come back where your server needs them to report a conversion to the network: the [`click.recorded` webhook](/api/webhooks/#events), the [raw clicks](/api/export/), and the install webhooks as `ad_click_ids` of the [credited tap](/api/webhooks/#the-install-events). The verdict has no field for them: the app sees them only in `click_params.query`, within its limits. A tap the SDK reports from the installed app has none, since the SDK sends only the opened URL's `adto_*` and `utm_*` values. An install from a Google ad that no tap led to brings Google's click ids in its Play install referrer, and the install webhooks carry those as `install_referrer_ad_click_ids`; an app update brings the referrer of the install it updates, so it gets none.
 
