@@ -175,12 +175,12 @@ Shown for a saved app, under **Integrations**. Meta sees the tap on your ad and 
 | **Dataset ID** | The dataset (pixel) ID from Meta Events Manager → your dataset → Settings. Digits only. |
 | **Access token** | The Conversions API token from Events Manager → your dataset → Settings → Conversions API → Generate access token. Stored encrypted and never shown again; once saved the field reads "Saved, ending in …abcd". Leave it empty to keep the saved token, or paste a new one to replace it. |
 | **Send each install as** | The Meta event name, `Lead` by default. Pick one your app or site does not already send to this dataset. |
-| **Test event code (optional)** | The code from Events Manager → Test events. While one is saved, every install is sent as a test event and is not counted; an amber **Test mode** note says so. |
+| **Test event code (optional)** | The code from Events Manager → Test events. While one is saved, every install is sent with it and also shows under Test events. Meta still counts those events as real ones, so an amber **Test event code set** note asks you to remove the code after checking. |
 | **Send installs to Meta** | Off keeps the connection and sends nothing. |
-| **Also send iPhone installs whose user did not allow tracking** | Off by default: an iPhone install is sent only when it reported an advertising ID, which exists only after the user allowed tracking. |
+| **Also send iPhone installs whose user did not allow tracking** | Off by default: an iPhone or iPad install is sent only when it reported an advertising ID, which exists only after the user allowed tracking and needs the `flutter_adto_adid` package. |
 | **Also send installs from the EEA, the UK and Switzerland** | Off by default: installs from those places, and installs whose country is unknown, are held back. Turn it on only if your app collects the consent Meta's terms ask for. |
 | **Connect** / **Save** | Saves the connection. **Save and resume** when it is paused. |
-| **Send test event** | Sends one event now with the saved test event code and shows Meta's answer. Disabled until a code is saved, and while there are unsaved changes. |
+| **Send test event** | Sends one event now with the saved test event code and shows Meta's answer. Meta counts it as one real event, credited to no ad. Disabled until a code is saved, and while there are unsaved changes. |
 | **Remove** | Deletes the connection, its token and its log after a confirmation. |
 
 An amber note "Sending is paused" appears when Meta refused the token or the dataset. Nothing is sent while it shows; installs wait for up to 7 days and go out when you save a working token or dataset ID.
