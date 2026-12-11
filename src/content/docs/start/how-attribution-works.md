@@ -112,6 +112,7 @@ Each app sets the two periods (Apps, Advanced: 30 to 365 days and 1 to 30 days),
 | Its date | The device's own install time when it is earlier than the day the server first heard of the install. An existing user's install is reported with your first build with AdTo, long after it happened, and still counts from its real date. |
 | Days without opening the app | Whole UTC days since the device's last app start or earlier install, up to the day of this launch. The launch's own app start is not counted, and an install that reaches the server days late is judged at its launch. |
 | A device the server has no install of | When the SDK reports a reinstall the server never saw (the first-install date in the iOS Keychain), that date is used, and no record of the device counts as no use. |
+| Short data retention | An account that keeps its installs for less time than the days since the last install, or its app starts for less than the days without opening the app, cannot tell an absence from rows it deleted. Its reinstalls stay reinstalls. |
 | Never counted as new | A launch the SDK reports as an update (the app was not deleted), a registration that replaces a lost install id, and an install without a device id. |
 
 What changes for an install that counts as new:
