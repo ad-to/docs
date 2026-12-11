@@ -76,6 +76,6 @@ Only Google Play documents its `referrer` parameter. The OEM stores are tagged t
 
 ## What is not tagged
 
-- The store buttons on the desktop QR page link to the plain App Store and Play Store URLs. A scan of the QR code is a new tap on the link and gets its own tag; a click on those buttons does not.
+- The store buttons on the desktop QR page link to the plain App Store and Play Store URLs. A scan of the QR code is a new tap on the link, so an Android scan gets its own tag; a click on those buttons does not.
 - The "Open in app" buttons on the QR page carry no `adto_click`; the interstitial, tap-to-store and intent-bounce URLs do.
 - A verified Universal Link or App Link never reaches the server, so nothing is tagged; the SDK reports the open directly.

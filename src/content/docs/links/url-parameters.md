@@ -39,7 +39,7 @@ These override the destination for one tap. Each value must be an http(s) URL of
 
 | Parameter | Applies to | Effect |
 |---|---|---|
-| `adto_redirect_ios`, `adto_redirect_android` | That mobile platform | Replaces the store as the destination for a visitor without the app. If the URL's host is a store (`apple.com` and subdomains on iOS; `play.google.com` or a Huawei, Samsung or Xiaomi store host on Android), the attribution tag is added; otherwise the URL is used verbatim. |
+| `adto_redirect_ios`, `adto_redirect_android` | That mobile platform | Replaces the store as the destination for a visitor without the app. On Android, a `play.google.com` URL or one on a Huawei, Samsung or Xiaomi store host gets the attribution tag. On iOS, a URL on `apple.com` or a subdomain counts as the App Store and is used as given. Any other URL is used verbatim. |
 | `adto_redirect_macos`, `adto_redirect_windows`, `adto_redirect_linux` | That desktop OS | The destination, ahead of `adto_fallback`, the link's desktop fallback, the app fallback and the QR page. |
 | `adto_redirect` | Every platform without its own `adto_redirect_<platform>` | Same as above for the platform it lands on. |
 | `adto_fallback` | Desktop, and mobile visitors with no destination at all | Used after the platform redirects and before the link's desktop fallback. Ignored on a mobile tap that has a store, custom redirect, app fallback or target. |
