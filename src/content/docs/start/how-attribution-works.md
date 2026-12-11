@@ -124,6 +124,10 @@ What changes for an install that counts as new:
 
 The decision is made once, when the install arrives, and is kept with it. Changing an app's periods changes the installs that arrive afterwards, never the ones already counted. The install's page in the dashboard says which case applied and the days it found.
 
+### Uninstalls
+
+AdTo does not see an app leave a phone: nothing runs in a removed app. On Android your own server can report it, from Firebase's `app_remove` event; see [Uninstall tracking](/guides/uninstall-tracking/). The removal is stored on the install and counted as an uninstall on the day it happened. The reinstall rules above read install and app-start times only, not removals. One thing does change: a reinstall is never registered as the removed install again, so when the store hands a reinstall the referrer of the removed install, the reinstall is a new install row, judged by the rules above, where without the report it would have been answered with the old install.
+
 ## Late claims
 
 The verdict can change once, from organic or fingerprint to deterministic:
