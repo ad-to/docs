@@ -63,7 +63,7 @@ All five are first-party, `SameSite=Lax`, and `Secure` on https pages. Web event
 
 ### Before the visitor has answered
 
-One thing works before consent, because it stores nothing: on the page the visitor landed on, [`adto.link()`](#carry-the-visits-source-into-the-link) and the app banner copy the `utm_*` values and the ad click id from that page's own URL onto your app link. The values are read from the address the visitor is on, at the moment of the call, and go no further than the link they tap.
+One thing works before consent, because it stores nothing: on the page the visitor landed on, [`adto.link()`](#carry-the-visits-source-into-the-link) and the app banner copy the `utm_*` values, the ad click id and the AdTo click id ([`adto_via`](#the-link-that-brought-the-visitor-keeps-the-install)) from that page's own URL onto your app link. The values are read from the address the visitor is on, at the moment of the call, and go no further than the link they tap.
 
 - No cookie is written, so the next page has nothing to add: there the link gets no source until the visitor agrees. The same goes for a single-page site once it has changed the address to one without those values.
 - The page that sent the visitor is not part of the URL, so [`adto_web_referrer`](/links/url-parameters/#adto_web_referrer-the-page-that-sent-the-visitor) waits for consent with the cookies.
@@ -94,9 +94,23 @@ A bar at the bottom of the page (`position: 'top'` moves it) that opens an AdTo 
 
 Create one link used only by the banner (a slug like `web-banner`) and use it nowhere else. A link's numbers are then the banner's numbers: its clicks in the [Links table](/dashboard/links/) are the banner's taps, and its installs, events and revenue are what those taps brought. A banner that shares a link with a button, an email or a QR code cannot be told apart from them.
 
-An install is credited to the tap it is matched to, so a visitor who taps the banner and installs counts for the banner's link. The visit's campaign values and ad click id still travel with the tap, as [below](#carry-the-visits-source-into-the-link).
+A visitor who found your website some other way (a search, an assistant, an ad that lands on the website) and installs through the banner counts for the banner's link. The visit's campaign values and ad click id still travel with the tap, as [below](#carry-the-visits-source-into-the-link).
 
-A visitor whom another AdTo link of yours brought to the website has tapped two links by then. When the install names its tap (the Play install referrer on Android, the copied link on iOS), the banner's link is credited, since that is the tap that went to the store. When it can only be matched by the device's fingerprint, two taps that show the same phone (the same device model or screen profile) count as one, and the newer, the banner's, is credited. Two taps that carry neither, as a first tap inside some apps' browsers can, tie, and neither link is credited; see [Confidence levels](/start/how-attribution-works/#confidence-levels).
+### The link that brought the visitor keeps the install
+
+A visitor whom another AdTo link of yours brought to the website (an Instagram bio link, an email, a QR code) has tapped two links by the time they tap the banner. The install goes to the link that brought them:
+
+- **The credit:** that first link gets the install, with its own tags (`adto_label`, `adto_referrer`…) and its tap's time. The [install webhooks](/api/webhooks/#the-install-events) name it in `slug` and `link`, and the [Customers page](/dashboard/customers/#attribution) shows it as the **Attributed link**.
+- **The app** still opens where the banner was tapped: the banner tap's route (from the [`deeplink` option](#open-the-app-on-the-page-being-read)), else the first link's.
+- **The banner** is kept as the assist: `assist` in the install webhooks, **Assisted by** on the Customers page and in the install detail.
+- **The visitor's own details** come from the banner tap. The first tap lends only the credit (its link, time, campaign and UTM values, referrer, tags and ad click ids); the device, browser, IP address and place shown for the install, counted in the reports' region, city and browser, and in the device's data export, are the banner tap's (none at all once the banner tap is gone, its link deleted for good). Someone may have shared the landing URL, click id included, so the first tap can be another person's.
+- **Ad click ids** in the webhooks' `ad_click_ids` are the banner tap's (the ones `adto.js` carried from the landing), else the first tap's.
+
+This works when the first link adds the click id to its website destination (**Add the click id to website destinations**, step 1 of [Set it up](#set-it-up)): `adto.js` then puts that tap's id on the banner's link as [`adto_via`](/links/url-parameters/#adto_via-the-tap-the-visitor-came-through), and `adto.link()` does the same for your own buttons. It follows the same consent rule as the visit's source: [before the visitor has answered](#before-the-visitor-has-answered) only from the landing page's own address, and not at all after a no or under Global Privacy Control. A later visit from an ad or a campaign (`utm_*` values or an ad click id, and no AdTo click id) stops it: that visit did not come through the earlier link, so its source is carried alone. Coming back from a search result or another site does not.
+
+The first tap must be your account's, on a link of the same app, and no older than the app's deterministic window (7 days by default; Safari keeps `adto.js`'s cookie 7 days at most, so that is also the most it can carry there). A visitor who taps the banner twice, coming back to the website from the first tap's page in between, still credits the link they came in by. It also counts only once: if another install already has that first tap (the landing URL, with its click id, was shared, and someone else installed first), the banner keeps this install. Otherwise the banner's tap is credited, as before. Branch keeps the original link the same way; Adjust and AppsFlyer offer it as a setting.
+
+The banner's own link therefore counts the installs of visitors no other AdTo link brought. The installs it assisted are in each install's detail and the webhooks, not yet in the Links table or the Overview's reports.
 
 ### Know when it is shown, tapped and closed
 
@@ -186,7 +200,7 @@ With `deeplink: true`:
 
 A route is left off, and the script writes a warning to the browser console, when the server would drop it: longer than 512 characters, a web address (`https://…`), or with a `:`, `;`, `#`, space or control character in a string, a tag or a function's result. The link still works and opens its own default route. One case only the server can tell: a route behind a scheme that is not your app's own (`other://x`) is sent and dropped there without a warning. A route the link already carries (`?adto_deeplink=…`) stays as it is.
 
-Two taps by the same visitor from two different pages carry two different routes. An install that names its tap opens that tap's route. One matched by the device's fingerprint opens the newer tap's route when both taps show the same phone; when neither tap carries a device model or screen profile they tie, and the app gets no route and the link no credit ([Confidence levels](/start/how-attribution-works/#confidence-levels)).
+Two taps by the same visitor from two different pages carry two different routes. An install that names its tap opens that tap's route. One matched by the device's fingerprint opens the newer tap's route when both taps show the same phone; when neither tap carries a device model or screen profile they tie, and the app gets no route and the link no credit ([Confidence levels](/start/how-attribution-works/#confidence-levels)). A banner tap that carries the tap the visitor arrived through does not tie with it: the two are one visit, the first link gets the install and the app opens on the banner tap's route ([above](#the-link-that-brought-the-visitor-keeps-the-install)).
 
 The route is added whatever the visitor answered about consent: it names a page, not the visitor, and nothing is stored for it. Keep it off pages whose path itself holds something private, such as a password-reset token; give those pages no `deeplink`, or a function that returns nothing for them.
 

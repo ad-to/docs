@@ -93,6 +93,16 @@ https://acme.adto.app/app?adto_web_referrer=https%3A%2F%2Fwww.google.com&utm_sou
 
 [`adto.js`](/sdk/web/#carry-the-visits-source-into-the-link) adds it for you (`adto.link()` and the app banner). The tap stores its origin as the click's `referrer`, in place of the `Referer` header. Only an `http` or `https` URL is accepted; anything else is ignored and the header is used. It is never passed on to a destination.
 
+## `adto_via`: the tap the visitor came through
+
+A tap on a link on your own website, by a visitor another AdTo link of yours brought there, names that earlier tap's click id:
+
+```
+https://acme.adto.app/web-banner?adto_via=3f9c2a71b0d84e65&adto_deeplink=products%2F42
+```
+
+[`adto.js`](/sdk/web/#the-link-that-brought-the-visitor-keeps-the-install) adds it for you, from the `adto_click` the visitor landed with. The tap keeps it when the named click is your account's, on a link of the same app, and no older than the app's deterministic window (7 days by default); anything else is ignored and the tap is an ordinary one. When the named tap itself came through an earlier one that is still that recent, the earlier one is kept. An install matched to the tap is then credited to the earlier tap, opens on this tap's route, and keeps this tap as its assist. It is never passed on to a destination, and it is not one of the tap's own parameters (`click_params.query`).
+
 :::caution[Tracking values do not feed the Overview charts]
 The Overview's **Installs by campaign** and **Installs by source** charts group installs by the `utm_campaign` and `utm_source` of the matched click, not by `adto_campaign` or the link's Tracking fields. Use `utm_*` for dashboard charts and `adto_*` for values your app needs at runtime.
 :::
