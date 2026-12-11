@@ -136,7 +136,7 @@ The link's `metadata` comes back as `customParameters`, the `adto_deeplink` of t
 | `CLICK` | Clicks on the Overview and per link. Bots and link unfurlers never count. A desktop visitor who lands on the QR page counts. |
 | `REDIRECT` | Not counted separately |
 | `APP_INSTALL` | Not observable; AdTo counts the SDK's first launch as the install |
-| `APP_FIRST_OPEN` | Installs, split into attributed and organic. Reinstalls are excluded from the KPI. |
+| `APP_FIRST_OPEN` | Installs, split into attributed and organic. Reinstalls are counted apart, except a [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install), which counts as a new install. |
 | `APP_RE_OPEN` | Opens: an AdTo link opened the installed app |
 
 Per-link numbers on the Links page are lifetime totals. See [Links](/dashboard/links/).
