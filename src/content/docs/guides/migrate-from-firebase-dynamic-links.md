@@ -32,15 +32,15 @@ FDL encoded routing in the URL. AdTo stores routing on the link and on the app a
 |---|---|---|
 | `link` (the deep link and the web fallback) | Two things. In the app the SDK hands you the `slug`, the link's `metadata` and the `deep_link` route, not a URL. On the web the link's `target` is the last mobile fallback and the "Continue to" destination on the desktop QR page. | Link `target`, `metadata`, `ios_deep_link_path`, `android_deep_link_path` |
 | `apn` | `android_package`, plus the SHA-256 fingerprints for App Links | App |
-| `afl` (Android fallback) | `adto_redirect_android` on the shared URL, or the link's `redirect_url` for both platforms | URL, link |
+| `afl` (Android fallback) | `adto_redirect_android` on the shared URL, or the link's `android_redirect_url` | URL, link |
 | `amv` (minimum Android version) | No equivalent | |
 | `ibi` | `ios_bundle_id` and `ios_team_id` (both are needed for Universal Links) | App |
-| `ifl` (iOS fallback) | `adto_redirect_ios` on the shared URL, or the link's `redirect_url` | URL, link |
+| `ifl` (iOS fallback) | `adto_redirect_ios` on the shared URL, or the link's `ios_redirect_url` | URL, link |
 | `ius` (iOS custom scheme) | `ios_app_scheme` | App |
-| `ipfl`, `ipbi` (iPad fallback and bundle) | No equivalent. An iPad with a mobile user agent is routed as iOS. iPadOS Safari in desktop mode is routed as desktop. | |
+| `ipfl`, `ipbi` (iPad fallback and bundle) | No equivalent. An iPad with a mobile user agent is routed as iOS. iPadOS Safari in desktop mode uses a touch check when the app is set up for iOS or an iOS URL is set on the link, on any rule, or via `adto_redirect_ios` on the tapped URL. After the check identifies an iPad, normal iOS routing and rule matching apply. | |
 | `isi` (App Store ID) | `ios_store_url`, for example `https://apps.apple.com/app/id<isi>` | App |
 | `imv` (minimum iOS version) | No equivalent | |
-| `efr` (skip the app preview page) | Nothing to skip. Mobile taps get a plain 302 unless you turn on the mobile interstitial or the iOS tap-to-store page (iPhone taps inside in-app browsers get the tap-to-store page either way, once the app's iOS SDK has reported an install). | App, Advanced |
+| `efr` (skip the app preview page) | AdTo has no URL parameter for skipping the preview page. Its [mobile delivery rules](/links/how-a-tap-is-routed/#mobile-delivering-it) determine when a tap gets a redirect, the interstitial or the iOS tap-to-store page. | App, Advanced |
 | `ofl` (other platforms fallback) | The link's `fallback_url`, or `adto_fallback` on the shared URL. Without either, desktop visitors get the branded QR page. | Link, URL |
 | `st`, `sd`, `si` (social meta tags) | `og_title`, `og_description`, `og_image_url` on the link; the app's values are the defaults. Titles and descriptions are limited to 150 characters. | Link, app |
 | `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` | Same names. Stored on every click as given. `utm_campaign` and `utm_source` feed the Overview campaign and source charts. | URL |
@@ -60,7 +60,7 @@ Two routing differences to plan for:
 | `dynamicLinkInfo.domainUriPrefix` | Implicit: `https://{username}.adto.app` |
 | `dynamicLinkInfo.link` | `target` (web fallback) plus `ios_deep_link_path` and `android_deep_link_path` (in-app route) |
 | `androidInfo.androidPackageName`, `iosInfo.iosBundleId`, `iosInfo.iosAppStoreId` | Set once on the app, not per link |
-| `androidInfo.androidFallbackLink`, `iosInfo.iosFallbackLink` | `redirect_url` on the link, or `adto_redirect_android` and `adto_redirect_ios` per tap |
+| `androidInfo.androidFallbackLink`, `iosInfo.iosFallbackLink` | `android_redirect_url` and `ios_redirect_url` on the link, or `adto_redirect_android` and `adto_redirect_ios` per tap |
 | `socialMetaTagInfo` | `og_title`, `og_description`, `og_image_url` |
 | `analyticsInfo.googlePlayAnalytics` | The link's own `utm_*` fields (added to its web destinations), or `utm_*` on the URL you share |
 | `suffix.option` | Your own `slug`, or none for a generated one of 5 random letters and digits (`SHORT`); a long random slug of your own for `UNGUESSABLE` |
@@ -159,7 +159,8 @@ Per-link numbers on the Links page are lifetime totals. See [Links](/dashboard/l
 | `short link` (also `shortlink`, `short dynamic link`) | the slug: the URL's last path segment, `abc` for `https://acme.page.link/abc` |
 | `link` (also `deep link`) | `target`, and its path and query (without the leading `/`) as the iOS and Android deep-link path |
 | `ofl` | `fallback_url`, the desktop destination |
-| `afl`, `ifl` | `redirect_url`, where mobile visitors without the app go. When both are set and differ, `afl` is kept and the row says so; give iOS its own with a [geo or language rule](/links/how-a-tap-is-routed/#geo-and-language-routing) or a second link. |
+| `ifl` | `ios_redirect_url`, the link's custom URL for iOS visitors without the app. A saved iOS URL on the link or a rule, or `adto_redirect_ios` on the tapped URL, also triggers the Safari touch check for iPads in desktop mode. |
+| `afl` | `android_redirect_url`, where an Android phone without the app goes |
 | `st`, `sd`, `si` | `og_title`, `og_description` (150 characters each), `og_image_url` |
 | `name` (also `link name`) | `label` |
 | `utm_source` … `utm_content` | the link's UTM values |
