@@ -41,7 +41,7 @@ Temporary links are listed too. **Show deleted links** adds deleted ones, which 
 
 A preset is counted from the day the report runs, so a saved **Last 30 days** always shows the latest 30 days. The days follow the report's time zone, which is the zone of the person who made it (shown under its name), so everyone on the team sees the same numbers.
 
-**Metrics:** **Clicks**, **Installs** (first installs), **Reinstalls**, **App opens**, **Leads**, **Purchases** (a refund comes off the revenue, not the count), **Revenue** and **LTV** (net revenue to date per first install of the period). Click one to show or hide it; at least one stays on.
+**Metrics:** **Clicks**, **Installs** (new installs: first installs and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install)), **Reinstalls**, **App opens**, **Leads**, **Purchases** (a refund comes off the revenue, not the count), **Revenue** and **LTV** (net revenue to date per new install of the period). Click one to show or hide it; at least one stays on.
 
 **Filters:** **Add filter** opens two pickers.
 - **The first picks what to filter:** platform, country, campaign, a UTM, city, OS version, channel, install store, or any other of [the analytics dimensions](/api/admin-api/#the-analytics-query). Type to search.
@@ -58,7 +58,7 @@ A filter keeps only the values chosen. Click its chip to change it; × removes i
 
 ### What it shows
 
-- **Totals:** each metric over all the report's links, and **Conversion** (first installs ÷ clicks) when both are shown.
+- **Totals:** each metric over all the report's links, and **Conversion** (new installs ÷ clicks) when both are shown.
 - **The chart:** one line per link for one metric; the tabs above it switch the metric. It draws the 10 links with the most of that metric; the others are grey on the chips and the table, and a note gives their sum.
 - **The table:** one row per link with each metric, **Conv.** and **Share** (the link's part of the first metric that adds up across links; LTV, an average per install, has none, so a report of LTV alone has no Share).
   - A column header sorts by it.
