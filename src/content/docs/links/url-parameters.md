@@ -149,7 +149,7 @@ They come back where your server needs them to report a conversion to the networ
 
 | Parameter | Set by | Meaning |
 |---|---|---|
-| `adto_click` | AdTo | The click id, added to store URLs (inside `referrer` or `ct`), to scheme and `intent://` URLs and to the copied link. Do not add it to links you share; a reported click with an unknown id gets a fresh id. |
+| `adto_click` | AdTo | The click id, added to Google Play and OEM store URLs (inside `referrer`), to scheme and `intent://` URLs and to the copied link. Do not add it to links you share; a reported click with an unknown id gets a fresh id. |
 | `_ch` | AdTo | The marker of the one-shot client-hints redirect in front of the interstitial. |
 | `_ipad` | AdTo | The answer of the touch check in front of a Mac Safari tap: `1` for an iPad asking for desktop sites, `0` for a Mac. |
 | `_ref` | AdTo | The origin of the page that linked to a Mac Safari tap, carried past the touch check (whose own page would otherwise be the referrer). |
@@ -157,7 +157,7 @@ They come back where your server needs them to report a conversion to the networ
 ## Validation and what reaches the destination
 
 Each invalid parameter is dropped on its own; the rest still apply, and routing continues as if the dropped one were absent. The visitor is sent to the destination URL as configured. AdTo adds only these:
-- **Store tags:** `ct` on the App Store, `referrer` on Google Play and the OEM stores.
+- **Store tags:** `referrer` on Google Play and the OEM stores. App Store URLs get none.
 - **The click id:** `adto_click` on scheme and intent URLs. Web destinations get it too on a link with **Add the click id to website destinations** on (see [Web pixel](/sdk/web/)).
 - **The link's own UTM values,** on web destinations.
 - **The tap's own parameters,** on web destinations, for a link with **Pass the link's query parameters to website destinations** on (see [Your own parameters](#your-own-parameters)). Social-preview bots and the QR code ignore parameters entirely; see [Social previews and the QR page](/links/social-previews-and-qr/).

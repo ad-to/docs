@@ -56,7 +56,7 @@ These values are stored on every click of the link, can be overridden per tap wi
 
 #### If the app isn't installed (mobile)
 
-**App Store / Play Store (default)** sends a phone without the app to the store configured on the app: the App Store, Google Play, or the OEM store that matches the phone's brand. **Custom URL** (placeholder `https://promo.example.com/offer`) sends it to that address instead. When the custom address is itself a store page on an Apple, Google Play, Huawei, Samsung or Xiaomi host, AdTo adds its attribution tag to it; vivo store addresses are not tagged. Stored as `redirect_url`; must be http(s).
+**App Store / Play Store (default)** sends a phone without the app to the store configured on the app: the App Store, Google Play, or the OEM store that matches the phone's brand. **Custom URL** (placeholder `https://promo.example.com/offer`) sends it to that address instead. When the custom address is itself a store page on a Google Play, Huawei, Samsung or Xiaomi host, AdTo adds its attribution tag to it; vivo store addresses are not tagged, and an Apple address is used as you typed it. Stored as `redirect_url`; must be http(s).
 
 #### If the app can't open the link (desktop)
 
