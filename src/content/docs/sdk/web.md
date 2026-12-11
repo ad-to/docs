@@ -1,6 +1,6 @@
 ---
 title: Web pixel (adto.js)
-description: Credit sign-ups and purchases on your website to the link that brought the visitor, with a public site key, consent where the law asks for it, and no IP stored.
+description: Credit sign-ups and purchases on your website to the link that brought the visitor, carry a visit's source and ad click id into your app links, and open the app on the page being read, with a public site key, consent where the law asks for it, and no IP stored.
 sidebar:
   order: 9
 ---
@@ -18,7 +18,7 @@ Your links also send people to your website: the desktop QR page's website link,
 <script src="https://api.adto.app/adto.js" data-site-key="adto_site_0123456789abcdef0123456789abcdef" async></script>
 ```
 
-The snippet in Settings has the right host. The script is about 2 KB gzipped and has no dependencies. A site with a Content-Security-Policy needs that host in `script-src` and `connect-src`.
+The snippet in Settings has the right host. The script is about 3 KB gzipped and has no dependencies. A site with a Content-Security-Policy needs that host in `script-src` and `connect-src`.
 
 ## Track what happens
 
@@ -41,15 +41,15 @@ The event counts for the link of the click in `adto_click` when the visitor land
 
 ## Consent
 
-`adto.js` stores a first-party cookie, so where the law asks for consent first, it waits for it.
+`adto.js` stores first-party cookies, so where the law asks for consent first, it waits for it.
 
 | `data-consent` on the script | Behaviour |
 |---|---|
-| `auto` (default) | The script asks the server where the visitor is. In the EU and EEA, the UK and Switzerland, and wherever the server cannot tell the visitor's country, it stores nothing and sends nothing until `adto.consent(true)`; elsewhere it starts at once. |
+| `auto` (default) | The script asks the server where the visitor is. In the EU and EEA, the UK and Switzerland, and wherever the server cannot tell the visitor's country, it stores nothing and sends no event until `adto.consent(true)`; elsewhere it starts at once. |
 | `required` | Always waits for `adto.consent(true)`. |
 | `granted` | Your page already has consent; it starts at once. |
 
-Call `adto.consent(true)` or `adto.consent(false)` from your consent banner. The answer is remembered in `adto_consent` for a year; `false` also deletes the click cookie and drops anything queued. A browser that sends Global Privacy Control (Brave does by default) counts as no until the page calls `adto.consent(true)`. The server enforces the same rule: from a consent country or an unknown one, or with a `Sec-GPC: 1` header, an event without `consent: true` is answered `202` and not stored.
+Call `adto.consent(true)` or `adto.consent(false)` from your consent banner. The answer is remembered in `adto_consent` for a year; `false` also deletes the click and source cookies and drops anything queued. A browser that sends Global Privacy Control (Brave does by default) counts as no until the page calls `adto.consent(true)`. The server enforces the same rule: from a consent country or an unknown one, or with a `Sec-GPC: 1` header, an event without `consent: true` is answered `202` and not stored.
 
 | Cookie | Holds | Lifetime |
 |---|---|---|
@@ -57,8 +57,20 @@ Call `adto.consent(true)` or `adto.consent(false)` from your consent banner. The
 | `adto_consent` | `1` or `0` | 365 days |
 | `adto_banner` | `closed`, when the visitor closed the app banner | 30 days |
 | `adto_src` | The visit's source: the landing URL's `utm_*` values and the origin of the page that sent the visitor | 30 days |
+| `adto_ids` | The ad click ids the visitor landed with (`gclid`, `gbraid`, `wbraid`, `fbclid`, `ttclid`), when there were any | 30 days |
 
-All four are first-party, `SameSite=Lax`, and `Secure` on https pages. Web events never store an IP address; the server only hashes it for the rate limit.
+All five are first-party, `SameSite=Lax`, and `Secure` on https pages. Web events never store an IP address; the server only hashes it for the rate limit. Safari shortens the lifetimes. By [WebKit's tracking-prevention rules](https://webkit.org/tracking-prevention/), it keeps a cookie written by a script for 7 days at most, and for one day when the visitor arrived from a site it classes as a tracker on a URL with a query string.
+
+### Before the visitor has answered
+
+One thing works before consent, because it stores nothing: on the page the visitor landed on, [`adto.link()`](#carry-the-visits-source-into-the-link) and the app banner copy the `utm_*` values and the ad click id from that page's own URL onto your app link. The values are read from the address the visitor is on and go no further than the link they tap.
+
+- No cookie is written, so the next page has nothing to add: there the link comes back unchanged until the visitor agrees.
+- The page that sent the visitor is not part of the URL, so [`adto_web_referrer`](/links/url-parameters/#adto_web_referrer-the-page-that-sent-the-visitor) waits for consent with the cookies.
+- A cookie left from an earlier visit is not read into the link.
+- After `adto.consent(false)`, or in a browser that sends Global Privacy Control, the link comes back unchanged, on the landing page too.
+
+Whether this needs consent where your visitors are is your call as the site's owner; AdTo has not taken legal advice on it. To switch it off, hold back your own calls to `adto.link()` and `adto.banner()` until your consent banner has an answer.
 
 ## The app banner
 
@@ -67,6 +79,40 @@ adto.banner({ link: 'https://acme.adto.app/app', text: 'Get the Acme app', butto
 ```
 
 A bar at the bottom of the page (`position: 'top'` moves it) that opens an AdTo link, on iPhones, iPads and Android only unless `mobileOnly: false`. Point it at a link of yours, so the tap is a click like any other and the install that follows is attributed to it. Closing it hides it for 30 days when storing is allowed.
+
+| Option | What it does |
+|---|---|
+| `link` | The AdTo link the button opens. Required. |
+| `text`, `button` | The bar's text (`Get the app`) and the button's label (`Open`). |
+| `position` | `'top'`, or the bottom by default. |
+| `mobileOnly` | `false` shows it on desktop too. |
+| `deeplink`, `deeplinkQuery` | Opens the app on the page being read; see [Open the app on the page being read](#open-the-app-on-the-page-being-read). |
+| `onShow`, `onClick`, `onClose` | Your functions, called when the bar appears, when its button is tapped and when the visitor closes it. |
+
+### Give the banner a link of its own
+
+Create one link used only by the banner (a slug like `web-banner`) and use it nowhere else. A link's numbers are then the banner's numbers: its clicks in the [Links table](/dashboard/links/) are the banner's taps, and its installs, events and revenue are what those taps brought. A banner that shares a link with a button, an email or a QR code cannot be told apart from them.
+
+An install is credited to the tap it is matched to, so a visitor who taps the banner and installs counts for the banner's link. The visit's campaign values and ad click id still travel with the tap, as [below](#carry-the-visits-source-into-the-link).
+
+A visitor whom another AdTo link of yours brought to the website has tapped two links by then. When the install names its tap (the Play install referrer on Android, the copied link on iOS), the banner's link is credited, since that is the tap that went to the store. When it can only be matched by the device's fingerprint, the two taps tie and neither link is credited; see [Confidence levels](/start/how-attribution-works/#confidence-levels).
+
+### Know when it is shown, tapped and closed
+
+```js
+adto.banner({
+  link: 'https://acme.adto.app/web-banner',
+  onShow:  function (e) { analytics.track('app_banner_shown'); },
+  onClick: function (e) { analytics.track('app_banner_tapped', { link: e.link }); },
+  onClose: function (e) { analytics.track('app_banner_closed'); },
+});
+```
+
+Each function gets one object, `{ link }`: the URL the button opens, with the visit's source and route on it. They are for your own analytics; AdTo records the tap as a click on the link and nothing for a view or a close. `onShow` runs once, when the bar is added to the page, so it does not run on desktop, or for a visitor who closed the banner before. `onClick` runs just before the browser follows the link. An error thrown by one of your functions is written to the console and the banner carries on.
+
+### Beside Apple's Smart App Banner
+
+`adto.banner()` shows whether or not the page has Apple's `<meta name="apple-itunes-app">` tag, so Safari on an iPhone would show both. Take Apple's tag off the pages that run `adto.banner()`. A tap on Apple's banner goes straight to the App Store without passing through a link: the install gets no link credit, no campaign values and no in-app route.
 
 `adto.clickId()` returns the click id the visitor came with, or `null`.
 
@@ -85,18 +131,61 @@ A visitor finds your website through a search engine, an AI assistant or a campa
 
 Read the link when the button is tapped, as above, not when the page loads: by then the script has loaded and knows whether it may use the source. A button whose link was set at page load would usually get the plain link.
 
-The source is what the visitor arrived with: the landing URL's `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content`, and the origin of the page that linked to your site (never one of your own pages). `adto.link()` adds them to the link as `utm_*` and [`adto_web_referrer`](/links/url-parameters/#adto_web_referrer-the-page-that-sent-the-visitor); a value the link already carries stays as it is.
+The source is what the visitor arrived with: the landing URL's `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content`, the [ad click id](#ad-click-ids) on it, and the origin of the page that linked to your site (never one of your own pages). `adto.link()` adds them to the link as `utm_*`, the click id under its own name and [`adto_web_referrer`](/links/url-parameters/#adto_web_referrer-the-page-that-sent-the-visitor); a value the link already carries stays as it is.
 
-- The source is kept in the `adto_src` cookie for 30 days, so a button on a later page, or on a later visit, still has it.
-- A later visit that arrives with `utm_*` values replaces the kept source. A referring page alone does not: coming back from a payment page, or over from your blog on another subdomain, keeps the source the visitor first arrived with.
-- Until storing is allowed (see [Consent](#consent)), nothing is kept and `adto.link()` returns the link unchanged. `adto.consent(false)` deletes the cookie.
-- A visit with no UTM values and no outside referrer has no source: the link comes back unchanged and the tap is credited to your website.
+- The source is kept in the `adto_src` and `adto_ids` cookies for 30 days (less in Safari, see [Consent](#consent)), so a button on a later page, or on a later visit, still has it.
+- A later visit that arrives with `utm_*` values or an ad click id replaces the kept source whole. A referring page alone does not: coming back from a payment page, or over from your blog on another subdomain, keeps the source the visitor first arrived with.
+- Until storing is allowed (see [Consent](#consent)), nothing is kept. On the landing page the link still gets the `utm_*` values and the ad click id of that page's URL ([Before the visitor has answered](#before-the-visitor-has-answered)); on later pages it comes back unchanged. `adto.consent(false)` deletes the cookies.
+- A visit with no UTM values, no ad click id and no outside referrer has no source: the link comes back unchanged and the tap is credited to your website.
 - The [app banner](#the-app-banner) does this for its button; you only call `adto.link()` for your own buttons.
-- With the default `data-consent="auto"`, the script first asks the server whether this visitor needs consent; until it has the answer the link comes back unchanged, which is one more reason to read it on the tap.
+- With the default `data-consent="auto"`, the script first asks the server whether this visitor needs consent; until it has the answer the link has only what the page's URL says, without the page that sent the visitor, which is one more reason to read it on the tap.
 - A browser that sends Global Privacy Control (Brave does by default) counts as no, so there the link stays unchanged unless the page calls `adto.consent(true)`.
-- When the tap opens the installed app directly (a Universal Link or App Link), the app reports the tap itself: its `utm_*` values are kept, the referring page is not.
+- When the tap opens the installed app directly (a Universal Link or App Link), the app reports the tap itself: its `utm_*` values are kept, the referring page and the ad click id are not.
 
 In the [Breakdown](/dashboard/overview/#breakdown), such a tap then shows the real referrer and UTM values.
+
+### Ad click ids
+
+An ad that lands on your website puts the network's own id on the landing URL: Google Ads `gclid` (or `gbraid` and `wbraid` on iOS), Meta `fbclid`, TikTok `ttclid`. `adto.link()` and the banner carry these five onto your app link, so the tap keeps the id of the ad that brought the visitor. Your server gets it back in the [`click.recorded` webhook](/api/webhooks/#events), the [raw clicks](/api/export/) and, when that tap is credited with an install, the install webhooks' `ad_click_ids`; see [Ad click ids](/links/url-parameters/#ad-click-ids). That is what you need to report the install to the network as a conversion.
+
+- A landing with only a click id counts as a new source, like one with `utm_*` values.
+- A new campaign that arrives without a click id drops the kept one, so an old ad's id is never sent with a later campaign's tap.
+- An id that would take more than 512 bytes in the cookie is left out whole, never cut. The networks' ids are far shorter.
+- The ids do not change the tap's channel or any report. Meta also adds `fbclid` to ordinary shares, so an id alone does not prove an ad; tag ad URLs with `utm_medium=cpc` (or another paid medium) for the tap to read as paid.
+- Other networks' ids (`msclkid`, `twclid` and so on) are not carried.
+
+## Open the app on the page being read
+
+A visitor reading a product page taps **Open in the app** and should land on that product, not on the app's home screen. The `deeplink` option sets the tap's in-app route, [`adto_deeplink`](/links/url-parameters/#adto_deeplink-the-in-app-route), from the page:
+
+```js
+adto.banner({ link: 'https://acme.adto.app/web-banner', deeplink: true });
+
+// or on your own button
+e.currentTarget.href = adto.link('https://acme.adto.app/app', { deeplink: true });
+```
+
+| `deeplink` | The route |
+|---|---|
+| `true` | The page's path: on `https://shop.example.com/products/42` the route is `products/42`. |
+| A string | A fixed route: `deeplink: 'offers/today'`. It may start with your app's own scheme (`acme://offers/today`). |
+| A function | Called with `location`; returns the route, or nothing for a page that has none: `deeplink: function (loc) { return 'item/' + loc.pathname.split('/').pop(); }` |
+
+The app receives the route the same way as any `adto_deeplink`: in the URL that opens the installed app, and after an install as `deep_link`. Your app decides what to show for it, so its routes must understand the paths you send.
+
+With `deeplink: true`:
+
+- **The query string stays out.** A page's query often holds things that are not for the app: a session, a token, an email address. Name the fields the app needs and only those are added: `deeplinkQuery: ['color', 'size']` turns `/products/42?color=black&session=abc` into `products/42?color=black`.
+- **A tag on the page wins over the path.** When your app's routes differ from your website's paths, put `<meta name="adto:deeplink" content="products/42?color=black">` in the page's `<head>`. Its content is used as written.
+- **The page is read at the tap.** The banner works its link out again when its button is tapped, so on a single-page site the route is the page being shown then, not the one the visitor arrived on. Do the same for your own buttons: call `adto.link()` in the click handler.
+- **The home page has no route**, so the link opens where it always does.
+- The path is sent in the form the server accepts: a `:` or `;` in it is percent-encoded.
+
+A route is left off, and the script writes a warning to the browser console, when the server would drop it: longer than 512 characters, or with a `:`, `;`, `#`, space or control character in a string, a tag or a function's result. The link still works and opens its own default route. A route the link already carries (`?adto_deeplink=…`) stays as it is.
+
+Two taps by the same visitor from two different pages carry two different routes. If the install that follows can only be matched by the device's fingerprint, those taps tie, and the app gets no route and the link no credit ([Confidence levels](/start/how-attribution-works/#confidence-levels)). An install that names its tap is not affected.
+
+The route is added whatever the visitor answered about consent: it names a page, not the visitor, and nothing is stored for it. Keep it off pages whose path itself holds something private, such as a password-reset token; give those pages no `deeplink`, or a function that returns nothing for them.
 
 ## The endpoints
 
