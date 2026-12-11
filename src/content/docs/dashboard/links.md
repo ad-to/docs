@@ -56,7 +56,7 @@ These values are stored on every click of the link, can be overridden per tap wi
 
 #### If the app isn't installed (mobile)
 
-**App Store / Play Store (default)** sends a phone without the app to the store configured on the app: the App Store, Google Play, or the OEM store that matches the phone's brand. **Custom URL** (placeholder `https://promo.example.com/offer`) sends it to that address instead. When the custom address is itself a store page on an Apple, Google Play, Huawei, Samsung or Xiaomi host, AdTo adds its attribution tag to it; vivo store addresses are not tagged. Stored as `redirect_url`; must be http(s).
+**App Store / Play Store (default)** sends a phone without the app to the store configured on the app: the App Store, Google Play, or the OEM store that matches the phone's brand. **Custom URL** (placeholder `https://promo.example.com/offer`) sends it to that address instead. When the custom address is itself a store page on a Google Play, Huawei, Samsung or Xiaomi host, AdTo adds its attribution tag to it; vivo store addresses are not tagged, and an Apple address is used as you typed it. Stored as `redirect_url`; must be http(s).
 
 #### If the app can't open the link (desktop)
 
@@ -64,7 +64,7 @@ First, what a desktop visitor gets: **App setting (Fallback URL)** or **App sett
 
 Then **Fallback URL:** **No website: QR page (default)**, or **App fallback URL (default)** when the selected app has one, or **Custom URL** (placeholder `https://web.example.com/page`). Stored as `fallback_url`; must be http(s). This is where desktop visitors go (or, with the QR page, the page's link on to the website), and the last stop for phones that have no destination at all. With no custom URL, the tap falls through to the app's Fallback URL and, if there is none, to the QR page. The header chips are `desktop fallback` for a custom URL and `desktop QR page` or `desktop fallback URL` for a choice other than the app's.
 
-The complete decision order for a tap is in [How a tap is routed](/links/how-a-tap-is-routed/). In short, on a phone the chain is: custom redirect, then the tagged store, then the app's Fallback URL (which outranks this link's own Fallback URL), then the link's Fallback URL. Desktop visitors are never redirected to the link's Fallback URL automatically; they get a "Continue to {host} on desktop" button on the QR page.
+The complete decision order for a tap is in [How a tap is routed](/links/how-a-tap-is-routed/). In short, on a phone the chain is: custom redirect, then the store, then the app's Fallback URL (which outranks this link's own Fallback URL), then the link's Fallback URL. Desktop visitors are never redirected to the link's Fallback URL automatically; they get a "Continue to {host} on desktop" button on the QR page.
 
 ## The list
 
