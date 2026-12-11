@@ -7,7 +7,7 @@ sidebar:
 
 When an ad on Facebook or Instagram opens an AdTo link, Meta sees the tap and nothing after it: not the store, not the install. A campaign then can only optimise for link clicks. With this connection, AdTo reports each new install that came from such a tap to your own Meta dataset through the [Conversions API](https://developers.facebook.com/documentation/ads-commerce/conversions-api), so Ads Manager can count installs per ad and optimise for them.
 
-It needs no SDK change and no app release. It is off until you connect an app.
+It works with the SDK your app already has, and it is off until you connect an app. One exception: with the default settings an iPhone install is sent only when the app reports an advertising ID, which needs the [`flutter_adto_adid`](/sdk/device-data-and-privacy/) package and the App Tracking Transparency prompt ([below](#iphone-and-app-tracking-transparency)).
 
 ## How it works
 
@@ -82,13 +82,14 @@ Each install that came from a Meta ad tap and was **not** sent is listed on the 
 | Reason | Meaning | Can you change it? |
 |---|---|---|
 | The tap came from Meta's own network | Meta's reviewers load a new ad's link from Meta's own servers. Those are not people. | No |
+| Meta's own install referrer reported it | The install arrived with Meta's install referrer, which Meta's SDK already reports. Sending it again would count it twice. | No |
 | A reinstall or an app update | Only new installs are sent. | No |
 | A test device | A device on your [test devices](/start/fraud-rules/#test-devices) list. | Remove it from the list |
-| iPhone: the user did not allow tracking | See below. | The first switch |
+| iPhone or iPad: the user did not allow tracking | See below. An install whose operating system AdTo does not recognise is treated the same way. | The first switch |
 | From the EEA, the UK or Switzerland | See below. | The second switch |
 | The country is unknown | Consent cannot be ruled out. | The second switch |
 
-An install held back stays held back; a switch you turn on applies to the installs that arrive after it.
+An install held back stays held back; a switch you turn on applies to the installs that arrive after it. The other way round is immediate: an install that is still waiting to be sent (Meta was unreachable, or the connection was paused) is checked again before every attempt, so a switch you turn off, or a device you add to the test list, holds it back.
 
 ### iPhone and App Tracking Transparency
 
@@ -96,7 +97,7 @@ Apple's rules call it tracking when data about a user from your app is linked wi
 
 AdTo cannot see the prompt's answer directly. It knows the user allowed tracking when the install reported an advertising ID (IDFA), which the SDK can only read after the user tapped **Allow** (it needs the [`flutter_adto_adid`](/sdk/device-data-and-privacy/) package). So by default an iPhone install is sent only when it carries a real advertising ID. The ID is used for this decision only; it is not sent to Meta.
 
-**Also send iPhone installs whose user did not allow tracking** removes that check. Turn it on only if your app's App Store privacy answers and your own legal advice cover it. Android installs are not affected by either setting.
+**Also send iPhone installs whose user did not allow tracking** removes that check. Turn it on only if your app's App Store privacy answers and your own legal advice cover it. This setting does not affect Android installs; the consent setting below does.
 
 ### Consent in Europe
 
@@ -109,9 +110,12 @@ Meta's Business Tools Terms make you responsible for having a lawful basis, whic
 1. In Events Manager open the dataset's **Test events** tab and copy the code shown there (for example `TEST12345`).
 2. Paste it into **Test event code** on the card and save.
 3. Press **Send test event**. The card shows Meta's answer, and the event appears under **Test events** within a minute.
-4. Remove the code and save to go live.
+4. Remove the code and save.
 
-While a test event code is saved, **every** install is sent with it: Meta shows those events under Test events and does not count them. The card says so in an amber note.
+A test event code does not turn counting off. Meta's documentation says events sent with a code "are not dropped": they show under Test events **and** are processed like any other event. So:
+
+- While a code is saved, **every** real install is sent with it and still counts. The card says so in an amber note. Remove the code once the connection is checked.
+- The test event itself is one real event of the name you chose, in your dataset. It carries no click id, so it is credited to no ad.
 
 The test event names no install and no tap. The only user agent in it is the browser you pressed the button in.
 
@@ -119,7 +123,7 @@ The test event names no install and no tap. The only user agent in it is the bro
 
 | What happened | What AdTo does |
 |---|---|
-| Meta is unreachable, answers with a server error, or asks to slow down | Tries again after 1, 5, 30 and 120 minutes, then 12 and 24 hours, then daily. |
+| Meta is unreachable, answers with a server error, or reports a rate limit | Tries again after 1, 5, 30 and 120 minutes, then 12 and 24 hours, then daily. |
 | The token is expired, revoked or wrong | Pauses the connection and says so on the card and in the [audit log](/dashboard/settings/#audit-log). Nothing is sent while paused. Save a new token and everything that waited goes out. |
 | Meta does not know the dataset ID, or the token may not send to it | The same pause. Check both and save again. |
 | Meta rejects the event itself | The event is marked failed with Meta's message, and is not retried. |
@@ -130,7 +134,7 @@ Meta accepts no event older than 7 days, so an install that waited that long is 
 
 The card shows the counts for the last 24 hours and 7 days (sent, waiting, failed, held back by reason) and the latest 20 rows. `GET /api/admin/apps/:id/meta-conversions/deliveries` returns up to 200; see the [Admin API](/api/admin-api/).
 
-A row holds the install id, the event name and time, the result and Meta's trace id. It holds no click id and no user agent: the request is built from the install and its tap each time it is sent. Rows are deleted after 30 days, or at your account's retention window when that is shorter. Erasing a device deletes the rows of its installs, and an install that was still waiting is then never sent. A device's [data export](/guides/privacy-and-data/) lists them under `sent_to_meta`.
+A row holds the install id, the event name and time, the result and Meta's trace id. It holds no click id and no user agent: the request is built from the install and its tap each time it is sent. Rows are deleted after 30 days, or at your retention window when that is shorter. Deleting a link together with its data deletes the rows of its installs. Erasing a device deletes the rows of its installs, and an install that was still waiting is then never sent. A device's [data export](/guides/privacy-and-data/) lists them under `sent_to_meta`.
 
 Removing the connection deletes the token and the log. What Meta already received stays with Meta; manage it in Events Manager.
 

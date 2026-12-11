@@ -67,12 +67,12 @@ DELETE FROM webhook_deliveries WHERE created_at < <now minus 30 days>
 
 ## Installs sent to Meta (every trigger, and a daily purge)
 
-`retryDueMetaDeliveries` (`apps/worker/src/metacapi.ts`) takes up to 100 rows of `meta_capi_deliveries` that are `pending` and due, for connections that are on and not paused, and sends each to Meta once. A failure Meta may recover from is tried again 1, 5, 30 and 120 minutes, then 12 and 24 hours later, then daily, until the event is 7 days old. A refused token or dataset pauses the app's connection. See [Send installs to Meta](/guides/send-installs-to-meta/).
+`retryDueMetaDeliveries` (`apps/worker/src/metacapi.ts`) takes up to 100 rows of `meta_capi_deliveries` that are `pending`, due and not held by another sender, for connections that are on and not paused, checks each against the hold-back rules again, and sends it to Meta once. A failure Meta may recover from is tried again 1, 5, 30 and 120 minutes, then 12 and 24 hours later, then daily, until the event is 7 days old. A refused token or dataset pauses the app's connection. See [Send installs to Meta](/guides/send-installs-to-meta/).
 
 Daily:
 
 ```sql
-DELETE FROM meta_capi_deliveries WHERE created_at < <now minus 30 days>
+DELETE FROM meta_capi_deliveries WHERE created_at < <now minus 30 days, or RETENTION_DAYS when shorter>
 UPDATE meta_capi_deliveries SET status = 'failed' WHERE status = 'pending' AND event_time < <now minus 7 days>
 ```
 
