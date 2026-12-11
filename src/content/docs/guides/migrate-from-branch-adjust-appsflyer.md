@@ -95,7 +95,7 @@ AppsFlyer separates routing (UDL) from attribution data (GCD). AdTo separates th
 
 ## Running both for a while
 
-A migration is safer when both tools see the same traffic for a few weeks. Keep the MMP's SDK in the app next to flutter_adto, point an AdTo link's **If the app isn't installed (iOS)** and **(Android)** at the MMP's tracking link (choose **Custom URL** and type it in one section; the other fills in with the same address; `ios_redirect_url` and `android_redirect_url`), and turn on **MMP click handoff** for the app on the Apps page. A tap then goes through AdTo, which records the click, and on to the MMP's link with AdTo's click id added:
+A migration is safer when both tools see the same traffic for a few weeks. Keep the MMP's SDK in the app next to flutter_adto, point an AdTo link's **If the app isn't installed (iOS)** and **(Android)** at the MMP's tracking link, and turn on **MMP click handoff** on the Apps page. Choose **Custom URL** (`ios_redirect_url` and `android_redirect_url`). When editing a link with either custom URL already saved, enter the tracking link in both fields yourself. On a link with neither URL saved, entering it once can fill the untouched field. A tap then goes through AdTo, which records the click, and on to the MMP's link with AdTo's click id added:
 
 | Destination host | Added |
 |---|---|
