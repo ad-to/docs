@@ -9,11 +9,11 @@ AdTo runs three scheduled jobs, on UTC time:
 
 | Expression | Fires | Runs |
 |---|---|---|
-| `* * * * *` | Every minute | Webhook retries only |
-| `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups and webhook retries |
-| `17 3 * * *` | Daily at 03:17 UTC | The same, then the expired temporary links' delete, the deleted-link anonymization, the webhook delivery-log purge, the exchange rates and, once the rollups are done, the retention sweep |
+| `* * * * *` | Every minute | Webhook retries and the installs waiting to go to Meta, nothing else |
+| `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups, webhook retries and the installs waiting to go to Meta |
+| `17 3 * * *` | Daily at 03:17 UTC | The same, then the expired temporary links' delete, the deleted-link anonymization, the webhook and Meta delivery-log purges, the exchange rates and, once the rollups are done, the retention sweep |
 
-The code branches on the expression: `* * * * *` runs the webhook retries and returns; `7 * * * *` returns after the Apple Search Ads pass and the rollups; any other expression runs everything. The jobs run inside `waitUntil`, so a failure in one does not stop the others, except that the retention sweep waits for the rollup build. There is no job-level logging beyond console warnings.
+The code branches on the expression: `* * * * *` runs the webhook retries and the Meta retries and returns; `7 * * * *` returns after the Apple Search Ads pass and the rollups; any other expression runs everything. The jobs run inside `waitUntil`, so a failure in one does not stop the others, except that the retention sweep waits for the rollup build. There is no job-level logging beyond console warnings.
 
 ## Apple Search Ads retry (both triggers)
 
@@ -65,6 +65,17 @@ The Node server logs a run of the minute trigger only when it fails. See [Webhoo
 DELETE FROM webhook_deliveries WHERE created_at < <now minus 30 days>
 ```
 
+## Installs sent to Meta (every trigger, and a daily purge)
+
+`retryDueMetaDeliveries` (`apps/worker/src/metacapi.ts`) takes up to 100 rows of `meta_capi_deliveries` that are `pending`, due and not held by another sender, for connections that are on and not paused, checks each against the hold-back rules again, and sends it to Meta once. A failure Meta may recover from is tried again 1, 5, 30 and 120 minutes, then 12 and 24 hours later, then daily, until the event is 7 days old. A refused token or dataset pauses the app's connection. See [Send installs to Meta](/guides/send-installs-to-meta/).
+
+Daily:
+
+```sql
+DELETE FROM meta_capi_deliveries WHERE created_at < <now minus 30 days, or RETENTION_DAYS when shorter>
+UPDATE meta_capi_deliveries SET status = 'failed' WHERE status = 'pending' AND event_time < <now minus 7 days>
+```
+
 ## Expired temporary links (daily)
 
 ```sql
@@ -107,6 +118,7 @@ Then `anonymiseExpiredDeviceData` runs one `db.batch`, so every statement commit
 | `rate_limits` | DELETE rows | `window_start` older than the current 60 s window minus 2 | whole row |
 | `erasures` | DELETE rows | `expires_at` passed: 8 days after a device or customer was erased | whole row |
 | `webhook_deliveries` | DELETE rows | an account whose own window is under 30 days: older than its cutoff (otherwise the 30-day job below) | whole row |
+| `meta_capi_deliveries` | DELETE rows | an account whose own window is under 30 days: older than its cutoff (otherwise the 30-day job above) | whole row |
 
 The sweep also deletes what an erasure missed: for every tombstone still standing, an event of the erased device or customer stored in the minute after the erasure (the life of an edge location's copy of the account, `SDK_AUTH_CACHE_SECONDS`) with a client time from before it; see [Privacy and data](/guides/privacy-and-data/#a-request-from-one-person).
 
