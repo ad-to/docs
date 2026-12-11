@@ -137,7 +137,7 @@ Epoch values must fall between 1970 and 2100, otherwise they become `null`.
 2. **Reinstall flag.** `is_reinstall` is `true` when `install_state` is `reinstall`, or when the same `device_id` already has a non-reinstall install in your account. The flag does not stop matching; the dashboard counts reinstalls apart from new installs. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) keeps the flag and counts as a new install: `counted_as` says which.
 3. **Deterministic ladder.** Signals are tried in order: store referrer, clipboard URL, Meta referrer. Each signal that carries `adto_click=<id>` is resolved:
    - The click exists and no install holds it: match. `match_source` is `referrer` (store or Meta) or `clipboard`, `referrer_source` is the store name, `meta`, or `null` for clipboard, and `match_confidence` is `guaranteed`.
-   - The click is held by an install with the same `device_id`: that install's verdict is replayed (`"replayed": true`), nothing is written.
+   - The click is held by an install with the same `device_id`: that install's verdict is replayed (`"replayed": true`), nothing is written. An install [reported removed](#post-apiv1app-installsiduninstall) is not replayed: the click is passed over, and the registration is a new install.
    - The click is held by another device's install: the ladder **moves on to the next signal** and remembers the reuse.
    - The click id is unknown: when the signal also carries `adto_l=<your username>/<slug>` for an existing link (a clipboard URL names its slug by construction), a web click with that id is synthesized (`origin: "synthesized_referrer"`, `clicked_at` from the server-side referrer time, else now) and the install matches it. Otherwise the ladder moves on.
    - When no signal matched and at least one was a reuse, the install gets the `click_reuse` flag and the fingerprint does not run. `click_reuse` is therefore only ever the final outcome, never a reason to skip a later signal.
@@ -251,7 +251,7 @@ Every call refreshes telemetry first: non-null signal fields overwrite the store
 | `claim` | `claim_reason` | When | What you get back |
 |---|---|---|---|
 | `unchanged` | `already_deterministic` | A store referrer or pasted link already decided the install (`match_source` `referrer` or `clipboard`), including one whose credit a blocked rule withheld. | The stored verdict. |
-| `unchanged` plus `"replayed": true` | `already_deterministic` | The named click is held by another install of the same `device_id`. | That install's verdict; the SDK adopts its `install_id`. |
+| `unchanged` plus `"replayed": true` | `already_deterministic` | The named click is held by another install of the same `device_id` that was not reported removed. | That install's verdict; the SDK adopts its `install_id`. |
 | `upgraded` | none | The signal names a usable click. The deterministic click replaces a fingerprint guess, credited or withheld (the guessed click is released), or organic. `claimed_at` is set, the install is judged again against the new tap (flags about the released tap go; `stale_*` and `click_reuse` stay), a blocked rule that hits again withholds the credit (`matched: false`), and the webhook fires `app.install_updated`. | The new verdict with `"match_confidence": "guaranteed"`. |
 | `rejected` | `click_reuse` | The click is held by another device's install. `click_reuse` is added to `fraud_flags`. | The stored verdict. |
 | `rejected` | `click_not_found` | The click id is unknown and no `adto_l` of yours could synthesize it. | The stored verdict. |
@@ -283,10 +283,13 @@ Reports that the app of an install was removed from its device. No SDK calls thi
 | Field | Type | Meaning |
 |---|---|---|
 | `uninstalled_at` | string, optional | When the app was removed: a full ISO 8601 time with its zone (`Z` or an offset), on the phone's own clock. The Firebase event's `logTime` is one. |
+| `package_name` | string, optional | The package of the app that was removed, at most 255 characters. The Firebase event's `appInfo.appId` is one. |
 
 The body may be empty. AdTo keeps the reported time when it can be true: not before the install was recorded, and not ahead of the server's clock (a time up to 5 minutes ahead is cut to now). A time that is left out or cannot be true is replaced by the moment the report arrived. Anything else answers `400 {"error": {"code": "invalid_request", "message": "uninstalled_at must be an ISO 8601 time with its zone, like 2026-03-02T09:14:07Z"}}`: a bare date, a number, or a time without a zone is not read as a guess.
 
 **Send the time.** It also tells AdTo which install was removed. The id an app reads is not always that of the install on the phone: a phone that installs the app again keeps its device id, and `getAttributionData()` reads by device and answers the install a link has, which can be an earlier one. So AdTo stores the removal on the phone's latest install of the same app recorded by the reported time, and names it in the answer's `install_id`. Without a time it can keep, AdTo takes the install you named: that one is gone for certain, while a later install may have come after the removal.
+
+**Send the package.** The read by device does not look at the app either: on a phone with two of your apps (apps signed with the same key share the device id), an app can read the other app's install. When `package_name` names another app than the install you named, AdTo takes that app's installs on the same phone instead, picks among them by the time as above (the latest one when there is no time it can keep), and answers `404` when the phone has none.
 
 ```bash title="A removal Firebase logged at 09:14 UTC"
 adto POST /api/v1/app-installs/3d2b6c1e-8f0a-4b7c-9d2e-5a6b7c8d9e0f/uninstall '{
@@ -299,11 +302,11 @@ adto POST /api/v1/app-installs/3d2b6c1e-8f0a-4b7c-9d2e-5a6b7c8d9e0f/uninstall '{
 |---|---|---|
 | `200`, `"recorded": true` | The removal was stored on the install that `install_id` names, and the `app.uninstalled` [webhook](/api/webhooks/) fires. | |
 | `200`, `"recorded": false` | That install was already reported removed. Nothing changes, no webhook fires, and `uninstalled_at` is the time stored the first time. | No |
-| `404 not_found` | The account holds no such install: the id is not yours, the device was erased, or the install is older than the [retention window](/dashboard/settings/). | No |
+| `404 not_found` | The account holds no such install: the id is not yours, the device was erased, or the install is older than the [retention window](/dashboard/settings/). Or `package_name` names another app, with no install on that phone. | No |
 | `402 plan_limit` | The account's SDK traffic is paused; see [Errors](/api/overview/#errors). | No |
 | `429`, `5xx` | Over a rate limit, or a server fault. | Yes, after `Retry-After` on a 429 |
 
-The removal is stored once, on the install's own row. A user who installs again gets a new install with a new id, so an install is removed at most once. That holds when the store hands the app the same referrer again: an install that was reported removed is never handed back to its phone.
+The removal is stored once, on the install's own row. A user who installs again gets a new install with a new id, so an install is removed at most once. That holds when the store hands the app the same referrer again: an install that was reported removed is never handed back to its phone. A phone that installs again before the report arrives is the exception: see [what it does not do](/guides/uninstall-tracking/#what-it-does-not-do).
 
 The removal and its `app.uninstalled` event are stored together. A report that fails has stored nothing, so repeating it is safe and loses nothing.
 
