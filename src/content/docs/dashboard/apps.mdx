@@ -200,6 +200,41 @@ An amber note "Sending is paused" appears when Meta refuses the login or the dat
 
 Below the form: installs sent in the last 24 hours and 7 days, how many are waiting, how many failed, how many were held back and why, and the latest 20 rows with Meta's answer. The card is unavailable in support mode.
 
+### TikTok Events API
+
+Shown for a saved app, under **Integrations**, in an account that **Connect with TikTok** is offered to. TikTok sees the tap on your ad and nothing after it. With a connection, AdTo sends each download button press or form on your website that followed a tap from a TikTok ad to your own TikTok pixel, so the campaign can optimise for it. App installs are not sent. The whole setup, what is sent and why some actions are held back are in [Send website actions to TikTok](/guides/send-website-actions-to-tiktok/).
+
+Connect with TikTok is the only way to connect, and the card is there only where it is offered: hosted AdTo is opening it account by account, and a self-hosted server needs its own TikTok for Business developer app. In any other account, and in a test environment, the app page has no TikTok Events API card. An app connected earlier keeps its card, without **Connect again**.
+
+Before the app is connected the card holds one button:
+
+| Item | Meaning |
+|---|---|
+| **Connect with TikTok** | Opens TikTok's authorization page. You tick the ad accounts AdTo may use. AdTo asks to read the ad account and its pixels and to report events; it cannot create or change ads. |
+| **Pick the ad account and the pixel** | After the login: the ad accounts by name and ID, and the pixels of the one you pick. Press **Connect**; AdTo asks TikTok about both again at that moment, and connects nothing when TikTok gives no answer. When TikTok gives no answer for the pixels, or stops part way, the card says so and offers **Try again**; the pixels it listed before stay on show. The list waits 15 minutes, then AdTo asks TikTok to end the login's token and deletes the login. An ad account without a pixel offers **Connect without a pixel**: nothing is sent until one is picked. **Cancel** ends the login at TikTok and deletes it. |
+
+Once connected:
+
+| Item | Meaning |
+|---|---|
+| **Connected to TikTok** | The ad account and the pixel by name and ID, and the member who connected, with the date. No token is shown, in whole or in part. The title also says whether sending is on. |
+| **Change ad account or pixel** | Lists the login's ad accounts and pixels again and saves another one. Sending switches off until the new pixel has taken a test event. |
+| **Connect again** | The login once more: after a pause, or to authorise another ad account. Your settings stay, and AdTo asks TikTok to end the earlier login's token. |
+| **Disconnect** | After a confirmation, deletes the token, the ad account and pixel details and the log, and asks TikTok to end the token. The card says whether TikTok confirmed; when TikTok gave no answer, AdTo keeps asking for up to 24 hours. It then links to the page at TikTok where you see what you have authorised. |
+| **Send each action as** | The TikTok event: `Download`, or `Lead` for a form the visitor sent. |
+| **The action's name on your page** | The name your page gives the action in `adto.track()`, `download` by default. |
+| **The page with the button or the form** | The https address of that page, on a site of one of your site keys. Only actions reported from it are sent. |
+| **Send actions to TikTok** | Off keeps the connection and sends nothing. It can be turned on once a pixel is picked, the page is saved and TikTok has accepted a test event for the pixel. |
+| **Also send actions of visitors in the EEA, the UK, the Crown Dependencies and Switzerland who agreed** | Off by default: actions from those places, and actions whose country is unknown, are held back. On, such an action is sent only when your page reported the visitor's consent: it called `adto.consent(true)` for that visitor, or its script tag says `data-consent="granted"`, which reports consent for every visitor and makes your site the one that collected it and answers for it. |
+| **Save** | Saves the settings. |
+| **Test event code** and **Send test event** | The code from TikTok Events Manager → your pixel → Test Events. AdTo sends one event with it now and shows TikTok's answer. The code is used for that one event and not stored. If TikTok answers by refusing the login itself, the connection pauses and the card shows it. |
+
+While sending is off, a short list above the form says what is still missing: a pixel, the page, a test event, the switch.
+
+An amber note "Sending is paused" appears when TikTok refuses the login, the ad account or the pixel. Nothing is sent while it shows; actions wait for up to 48 hours. When TikTok no longer accepts AdTo's access, AdTo has deleted that login's token and kept the settings and the log: press **Connect again**. Saving a setting does not resume it. When TikTok refuses the ad account or the pixel, change it or save again.
+
+Below the form: actions sent in the last 24 hours and 7 days, how many are waiting, how many failed, how many were held back and why, the latest rows with TikTok's answer, and a count of the installs AdTo credited to taps from TikTok ads in the last 7 days (counted here, sent nowhere). The card is unavailable in support mode.
+
 ### Fraud rules
 
 Section text: "Every install is checked against these rules, and a hit is always flagged on the install, its webhook and the Installs page. Tick a rule to make it act as well: withhold the install's credit (the tap stays used, as evidence), stop routing a stale link, or reject a referral."

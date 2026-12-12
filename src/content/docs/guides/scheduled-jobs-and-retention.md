@@ -9,11 +9,11 @@ AdTo runs three scheduled jobs, on UTC time:
 
 | Expression | Fires | Runs |
 |---|---|---|
-| `* * * * *` | Every minute | Webhook retries, the installs waiting to go to Meta, the check of Facebook logins that are due, the delete of unfinished ones and the tokens still to end at Meta, nothing else |
-| `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups, webhook retries, the installs waiting to go to Meta, the check of Facebook logins and the tokens still to end at Meta |
-| `17 3 * * *` | Daily at 03:17 UTC | The same, then the expired temporary links' delete, the deleted-link anonymization, the webhook and Meta delivery-log purges, the renewal of Meta tokens that expire, the exchange rates and, once the rollups are done, the retention sweep |
+| `* * * * *` | Every minute | Webhook retries, the installs waiting to go to Meta, the website actions waiting to go to TikTok, the check of Facebook and TikTok logins that are due, the delete of unfinished ones and the tokens still to end at Meta and TikTok, nothing else |
+| `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups, webhook retries, the installs waiting to go to Meta, the actions waiting to go to TikTok, the check of Facebook and TikTok logins and the tokens still to end at Meta and TikTok |
+| `17 3 * * *` | Daily at 03:17 UTC | The same, then the expired temporary links' delete, the deleted-link anonymization, the webhook, Meta and TikTok delivery-log purges, the renewal of Meta tokens that expire, the exchange rates and, once the rollups are done, the retention sweep |
 
-The code branches on the expression: `* * * * *` runs the webhook retries, the Meta retries, the check of Facebook logins and the delete of unfinished ones, and returns; `7 * * * *` returns after the Apple Search Ads pass and the rollups; any other expression runs everything. The jobs run inside `waitUntil`, so a failure in one does not stop the others, except that the retention sweep waits for the rollup build. There is no job-level logging beyond console warnings.
+The code branches on the expression: `* * * * *` runs the webhook retries, the Meta and TikTok retries, the check of Facebook and TikTok logins and the delete of unfinished ones, and returns; `7 * * * *` returns after the Apple Search Ads pass and the rollups; any other expression runs everything. The jobs run inside `waitUntil`, so a failure in one does not stop the others, except that the retention sweep waits for the rollup build. There is no job-level logging beyond console warnings.
 
 ## Apple Search Ads retry (both triggers)
 
@@ -119,6 +119,50 @@ UPDATE token_revoke_queue SET attempts = attempts + 1, next_at = <later> …    
 
 Daily, `renewExpiringMetaTokens` exchanges a token that expires within 30 days for a new 60-day one, and records `app.meta_conversions_token_renewed` in the audit log. A paused connection's token is renewed too while the row still holds one, so a long pause for the dataset does not let it run out. A token that never expires, Meta's default, is never touched. If the connection was paused, disconnected or logged in again while Meta was renewing, the new token is kept in no connection and AdTo asks Meta to end it, through the same queue.
 
+## Website actions sent to TikTok (every trigger, and a daily purge)
+
+`retryDueTikTokDeliveries` (`apps/worker/src/tiktokevents.ts`) takes up to 100 rows of `tiktok_deliveries` that are `pending`, due and not held by another sender, for connections that are on and not paused, checks each against the hold-back rules again, and sends it to TikTok once. A failure TikTok may recover from is tried again 5, 30 and 120 minutes, then 12 hours later, then daily, while the action is under 47 hours old. A refused token, ad account or pixel pauses the app's connection. See [Send website actions to TikTok](/guides/send-website-actions-to-tiktok/).
+
+Daily:
+
+```sql
+DELETE FROM tiktok_deliveries WHERE created_at < <now minus 30 days, or RETENTION_DAYS when shorter>
+UPDATE tiktok_deliveries SET status = 'failed' WHERE status = 'pending' AND event_time < <now minus 47 hours>
+```
+
+## TikTok logins (every trigger)
+
+Only on a server with a TikTok developer app (`TIKTOK_APP_ID` and `TIKTOK_APP_SECRET`; `TIKTOK_AUTH_URL` is for new logins only).
+
+TikTok's token does not expire, so nothing is renewed, and TikTok has no callback that tells AdTo an advertiser removed the app. Instead `checkDueTikTokConnections` (`apps/worker/src/tiktokconnect.ts`) takes up to 20 connections that still hold a token and were last checked 30 minutes ago or never, switched on or off. For each it makes up to two calls to TikTok: the ad accounts the token acts for, and the connection's pixel by its code. A token TikTok no longer accepts pauses the connection and is taken from the row; an ad account that is no longer listed, or a pixel that is gone, pauses it with the token kept. So a customer who removes AdTo at TikTok is noticed within about half an hour without an action having to fail.
+
+When TikTok cannot be reached, limits the rate, refuses the server's own developer app or refuses the server's own settings (a wrong `TIKTOK_APP_SECRET`), nothing is paused: that says nothing about the customer's login. A TikTok that gave no answer leaves the connection its turn at the next run.
+
+Also on every trigger, `purgeTikTokPending` takes the logins nobody picked an ad account for once their 15 minutes are over (within a minute where the minute trigger runs, within the hour otherwise), 20 a run. The rows are deleted first, and in that same step their tokens go to the queue of tokens to end; then TikTok is asked to end each, unless a connection or another waiting login holds the same token:
+
+```sql
+SELECT * FROM tiktok_oauth_pending WHERE expires_at < <now> ORDER BY expires_at LIMIT 20
+-- per app, in one step (on Postgres it starts with that app's lock, see below):
+INSERT INTO token_revoke_queue (network, token_hash, token_enc, …) SELECT 'tiktok', token_hash, token_enc, … FROM tiktok_oauth_pending WHERE app_id = ? AND id IN (<that app's rows>)
+DELETE FROM tiktok_oauth_pending WHERE app_id = ? AND id IN (<that app's rows>) RETURNING token_hash
+-- then POST /oauth2/revoke_token/ for each token deleted that nobody else holds; an answer deletes its queue row
+```
+
+The check and the ending of tokens need only `TIKTOK_APP_ID` and `TIKTOK_APP_SECRET`: a server that unset `TIKTOK_AUTH_URL` or `TIKTOK_LOGIN_ACCOUNTS` to stop offering the login still looks after the apps that are connected, and logs nothing about it. On a server where apps are connected and `TIKTOK_APP_ID` or `TIKTOK_APP_SECRET` is no longer set, the check does nothing and logs an error that names the missing setting and what has stopped, once an hour (each running server keeps its own time): logins are not checked, and a token AdTo lets go of waits in the queue below. Website actions are not held up by it: sending needs only the token stored with the connection.
+
+### Tokens still to end at TikTok (every trigger)
+
+TikTok's tokens use the queue Meta's do ([Tokens still to end at Meta](#tokens-still-to-end-at-meta-every-trigger)), with `tiktok` as the network. Whenever AdTo lets go of a token (Disconnect, a deleted app, a login given up, replaced or left unfinished, a new login on a connected app, a token TikTok refused), the row that held it is deleted or emptied first, and in that same database step the token is put in `token_revoke_queue`. TikTok is asked straight after. Its answer, that it ended the token or that it will not (the token is dead already), deletes the row, so nothing waits unless a question went unanswered: TikTok was not reached, timed out, answered with a server error or a rate limit, refused the server's own app ID or secret, sent back something that is not its own answer (an error without a TikTok code, such as an error page or a redirect, or a 200 with no return code; the server logs each with its HTTP status), or the server has lost `TIKTOK_APP_ID` or `TIKTOK_APP_SECRET` and cannot ask. `retryQueuedRevokes` asks again on the same schedule, checks before each try whether a connection or a waiting login holds the token again, and after 24 hours deletes the row and logs `TOKEN NOT ENDED`: the token may then still work at TikTok until AdTo is removed on TikTok's authorizations page.
+
+Every step that changes which rows hold an app's TikTok tokens (the pick, a settings save, Disconnect, deleting the app, Cancel, the purge above, a new login, a pause that takes a refused token out of its connection) takes that app's turn first, as Meta's do, so two of them never cross. On Postgres its first statement is:
+
+```sql
+SELECT pg_advisory_xact_lock(hashtextextended('token-holders:tiktok:<app id>', 0))
+```
+
+Deleting an app is one step for both networks: it takes the Meta turn first and the TikTok turn before its first TikTok statement. A step Postgres stops for a deadlock or a serialization failure runs once more; if that fails too, the request answers `409 connection_busy` with nothing changed, and a job leaves the rows for its next run.
+
+
 ## Expired temporary links (daily)
 
 ```sql
@@ -162,6 +206,7 @@ Then `anonymiseExpiredDeviceData` runs one `db.batch`, so every statement commit
 | `erasures` | DELETE rows | `expires_at` passed: 8 days after a device or customer was erased | whole row |
 | `webhook_deliveries` | DELETE rows | an account whose own window is under 30 days: older than its cutoff (otherwise the 30-day job below) | whole row |
 | `meta_capi_deliveries` | DELETE rows | an account whose own window is under 30 days: older than its cutoff (otherwise the 30-day job above) | whole row |
+| `tiktok_deliveries` | DELETE rows | an account whose own window is under 30 days: older than its cutoff (otherwise the 30-day job above) | whole row |
 
 The sweep also deletes what an erasure missed: for every tombstone still standing, an event of the erased device or customer stored in the minute after the erasure (the life of an edge location's copy of the account, `SDK_AUTH_CACHE_SECONDS`) with a client time from before it; see [Privacy and data](/guides/privacy-and-data/#a-request-from-one-person).
 
