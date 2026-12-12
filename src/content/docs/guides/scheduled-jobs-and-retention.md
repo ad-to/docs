@@ -78,7 +78,7 @@ UPDATE meta_capi_deliveries SET status = 'failed' WHERE status = 'pending' AND e
 
 ## Facebook logins (every trigger, and a daily renewal)
 
-Only on a server with a Meta app (`META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID`), and only for connections made with [Connect with Facebook](/guides/send-installs-to-meta/#connect-with-facebook).
+Only on a server with a Meta app (`META_APP_ID` and `META_APP_SECRET`; `META_LOGIN_CONFIG_ID` is needed for new logins only), and only for connections made with [Connect with Facebook](/guides/send-installs-to-meta/#connect-with-facebook).
 
 `checkDueMetaConnections` (`apps/worker/src/metaconnect.ts`) takes up to 20 such connections that still hold a token and were last checked 30 minutes ago or never: switched on or off, running or paused for their dataset. For each it makes up to two calls to Meta: `debug_token`, with the server's own app token, asks whether Meta still accepts the connection's token, and, for a connection that is not paused, the Dataset Quality API gives the ad sets that use the event, stored on the row for the card's **In Meta** panel. An answer of "not valid" pauses the connection, as a refused send does, and deletes the token from the row: it is dead, and only a new login resumes. The same happens when the Dataset Quality read itself is refused for the token (Meta's error 190). So a customer who removes AdTo in Meta Business Settings is noticed within about half an hour without an install having to fail. The 30 minutes are chosen with Meta's rule for Marketing API access in mind, which counts an app's calls.
 
@@ -94,7 +94,7 @@ DELETE FROM meta_oauth_pending WHERE id IN (<those rows>)
 -- then GET /oauth/revoke for each token nobody else holds; an answer deletes its queue row
 ```
 
-On a server where apps are connected and one of `META_APP_ID`, `META_APP_SECRET` or `META_LOGIN_CONFIG_ID` is no longer set, the check does nothing and logs an error that names the missing setting, once an hour (each running server keeps its own time). Without `META_APP_SECRET` installs are not lost: each attempt Meta refuses is retried on the usual schedule until the secret is back. Ending a token needs only `META_APP_ID` and `META_APP_SECRET`: a server that unset `META_LOGIN_CONFIG_ID` to stop offering the login still ends the tokens it lets go of.
+The check, the daily renewal below and the ending of tokens need only `META_APP_ID` and `META_APP_SECRET`: a server that unset `META_LOGIN_CONFIG_ID` to stop offering the login still looks after the apps that are connected, and logs nothing about it. On a server where apps are connected and `META_APP_ID` or `META_APP_SECRET` is no longer set, the check does nothing and logs an error that names the missing setting and what has stopped, once an hour (each running server keeps its own time): logins are not checked or renewed, and a token AdTo lets go of waits in the queue below. Without `META_APP_ID` alone installs are still sent. Without `META_APP_SECRET` they wait and are not lost: each attempt Meta refuses is retried on the usual schedule until the secret is back.
 
 ### Tokens still to end at Meta (every trigger)
 
