@@ -146,7 +146,7 @@ SELECT * FROM tiktok_oauth_pending WHERE expires_at < <now> ORDER BY expires_at 
 DELETE FROM tiktok_oauth_pending WHERE id IN (<those rows>)
 ```
 
-On a server where apps are connected and one of `TIKTOK_APP_ID`, `TIKTOK_APP_SECRET` or `TIKTOK_AUTH_URL` is no longer set, the check does nothing and logs an error on every run that names the missing setting. Website actions are not held up by it: sending needs only the token stored with the connection.
+On a server where apps are connected and one of `TIKTOK_APP_ID`, `TIKTOK_APP_SECRET` or `TIKTOK_AUTH_URL` is no longer set, the check does nothing and logs an error that names the missing setting, once an hour (each running server keeps its own time). Website actions are not held up by it: sending needs only the token stored with the connection.
 
 
 ## Expired temporary links (daily)

@@ -48,6 +48,7 @@ Things that can happen on the way:
 
 - **The ad account has no pixel.** The card says so and links to TikTok Events Manager. You can press **Connect without a pixel** and pick one later; nothing is sent until you do.
 - **TikTok will not list the pixels.** The card shows TikTok's message. It usually means a permission was unticked on TikTok's page: connect again and leave all three ticked.
+- **TikTok gives no answer for the pixels, or stops part way.** The card says so and offers **Try again**. The pixels TikTok listed before stay on show, and one of them is picked for you; whether a pixel may be used is decided by TikTok's answer when you press **Connect**.
 - **You leave TikTok's page, or it takes more than 10 minutes.** Nothing is connected. Press the button again.
 - **TikTok gives no answer when you press Connect.** Nothing is connected, and the card says so. The login keeps waiting for its 15 minutes: press **Connect** again.
 - **TikTok no longer accepts the login** (someone removed AdTo at TikTok in the meantime). The login is deleted. Press **Connect with TikTok** again.
@@ -160,6 +161,8 @@ AdTo uses the code for that one request and stores it nowhere, so a real action 
 
 A test event TikTok accepted marks the pixel as tested, which **Send actions to TikTok** needs. Changing the ad account or the pixel switches sending off until the new pixel is tested.
 
+A test event TikTok refuses for the pixel or the event pauses nothing: the card shows TikTok's message. If TikTok answers it by refusing the login itself, the connection pauses as it does after any send (see below), and the card shows it.
+
 ## When TikTok refuses
 
 | What happened | What AdTo does |
@@ -173,7 +176,7 @@ An action that waited more than 48 hours is marked failed instead of sent.
 
 ## Disconnect
 
-Press **Disconnect**. AdTo asks TikTok to end the token, then deletes the token, the ad account and pixel details and the delivery log. A login that still waited for its pick is ended and deleted with it. The [audit log](/dashboard/settings/#audit-log), which stays, says that an ad account and a pixel were set or changed and by whom, never which ones. The card then links to the page at TikTok where you see the apps you have authorised, and can remove AdTo yourself. If another of your apps is connected with the same TikTok login, its access is left in place.
+Press **Disconnect**. AdTo asks TikTok to end the token, then deletes the token, the ad account and pixel details and the delivery log. A login of the app that still waited for its pick is ended at TikTok and deleted with it. The [audit log](/dashboard/settings/#audit-log), which stays, says that an ad account and a pixel were set or changed and by whom, never which ones. The card then links to the page at TikTok where you see the apps you have authorised, and can remove AdTo yourself. If another of your apps holds the same TikTok login, connected or with a login still waiting for its pick, that access is left in place: the last one to let go ends it.
 
 Connecting an app again with a new login ends the earlier login's token at TikTok in the same way.
 
