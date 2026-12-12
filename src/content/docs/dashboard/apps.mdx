@@ -211,7 +211,7 @@ Before the app is connected the card holds one button:
 | Item | Meaning |
 |---|---|
 | **Connect with TikTok** | Opens TikTok's authorization page. You tick the ad accounts AdTo may use. AdTo asks to read the ad account and its pixels and to report events; it cannot create or change ads. |
-| **Pick the ad account and the pixel** | After the login: the ad accounts by name and ID, and the pixels of the one you pick. Press **Connect**; AdTo asks TikTok about both again at that moment, and connects nothing when TikTok gives no answer. The list waits 15 minutes, then AdTo asks TikTok to end the login's token and deletes the login. An ad account without a pixel offers **Connect without a pixel**: nothing is sent until one is picked. **Cancel** ends the login at TikTok and deletes it. |
+| **Pick the ad account and the pixel** | After the login: the ad accounts by name and ID, and the pixels of the one you pick. Press **Connect**; AdTo asks TikTok about both again at that moment, and connects nothing when TikTok gives no answer. When TikTok gives no answer for the pixels, or stops part way, the card says so and offers **Try again**; the pixels it listed before stay on show. The list waits 15 minutes, then AdTo asks TikTok to end the login's token and deletes the login. An ad account without a pixel offers **Connect without a pixel**: nothing is sent until one is picked. **Cancel** ends the login at TikTok and deletes it. |
 
 Once connected:
 
@@ -227,7 +227,7 @@ Once connected:
 | **Send actions to TikTok** | Off keeps the connection and sends nothing. It can be turned on once a pixel is picked, the page is saved and TikTok has accepted a test event for the pixel. |
 | **Also send actions of visitors in the EEA, the UK, the Crown Dependencies and Switzerland who agreed** | Off by default: actions from those places, and actions whose country is unknown, are held back. On, such an action is sent only when your page called `adto.consent(true)` for that visitor. |
 | **Save** | Saves the settings. |
-| **Test event code** and **Send test event** | The code from TikTok Events Manager → your pixel → Test Events. AdTo sends one event with it now and shows TikTok's answer. The code is used for that one event and not stored. |
+| **Test event code** and **Send test event** | The code from TikTok Events Manager → your pixel → Test Events. AdTo sends one event with it now and shows TikTok's answer. The code is used for that one event and not stored. If TikTok answers by refusing the login itself, the connection pauses and the card shows it. |
 
 While sending is off, a short list above the form says what is still missing: a pixel, the page, a test event, the switch.
 
