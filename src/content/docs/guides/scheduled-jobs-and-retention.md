@@ -136,13 +136,17 @@ Only on a server with a TikTok developer app (`TIKTOK_APP_ID`, `TIKTOK_APP_SECRE
 
 TikTok's token does not expire, so nothing is renewed, and TikTok has no callback that tells AdTo an advertiser removed the app. Instead `checkDueTikTokConnections` (`apps/worker/src/tiktokconnect.ts`) takes up to 20 connections that still hold a token and were last checked 30 minutes ago or never, switched on or off. For each it makes up to two calls to TikTok: the ad accounts the token acts for, and the connection's pixel by its code. A token TikTok no longer accepts pauses the connection and is deleted from the row; an ad account that is no longer listed, or a pixel that is gone, pauses it with the token kept. So a customer who removes AdTo at TikTok is noticed within about half an hour without an action having to fail.
 
-When TikTok cannot be reached, limits the rate or refuses the server's own developer app, nothing is paused, and an unreachable TikTok leaves the connection its turn at the next run.
+When TikTok cannot be reached, limits the rate, refuses the server's own developer app or refuses the server's own settings (a wrong `TIKTOK_APP_SECRET`), nothing is paused: that says nothing about the customer's login. A TikTok that gave no answer leaves the connection its turn at the next run.
 
-Also on every trigger, `purgeTikTokPending` deletes the logins nobody picked an ad account for, with their tokens, once their 15 minutes are over:
+Also on every trigger, `purgeTikTokPending` takes the logins nobody picked an ad account for once their 15 minutes are over (within a minute where the minute trigger runs, within the hour otherwise), 20 a run. Each one's token is revoked at TikTok first, unless a connection or another waiting login holds the same token, so no working token is left behind; then the rows are deleted, whether or not TikTok answered:
 
 ```sql
-DELETE FROM tiktok_oauth_pending WHERE expires_at < <now>
+SELECT * FROM tiktok_oauth_pending WHERE expires_at < <now> ORDER BY expires_at LIMIT 20
+-- POST /oauth2/revoke_token/ for each token nobody else holds, then:
+DELETE FROM tiktok_oauth_pending WHERE id IN (<those rows>)
 ```
+
+On a server where apps are connected and one of `TIKTOK_APP_ID`, `TIKTOK_APP_SECRET` or `TIKTOK_AUTH_URL` is no longer set, the check does nothing and logs an error on every run that names the missing setting. Website actions are not held up by it: sending needs only the token stored with the connection.
 
 
 ## Expired temporary links (daily)

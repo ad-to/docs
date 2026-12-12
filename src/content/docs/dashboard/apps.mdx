@@ -211,7 +211,7 @@ Before the app is connected the card holds one button:
 | Item | Meaning |
 |---|---|
 | **Connect with TikTok** | Opens TikTok's authorization page. You tick the ad accounts AdTo may use. AdTo asks to read the ad account and its pixels and to report events; it cannot create or change ads. |
-| **Pick the ad account and the pixel** | After the login: the ad accounts by name and ID, and the pixels of the one you pick. Press **Connect**. The list waits 15 minutes, then the login is deleted. An ad account without a pixel offers **Connect without a pixel**: nothing is sent until one is picked. **Cancel** deletes the login. |
+| **Pick the ad account and the pixel** | After the login: the ad accounts by name and ID, and the pixels of the one you pick. Press **Connect**; AdTo asks TikTok about both again at that moment, and connects nothing when TikTok gives no answer. The list waits 15 minutes, then AdTo asks TikTok to end the login's token and deletes the login. An ad account without a pixel offers **Connect without a pixel**: nothing is sent until one is picked. **Cancel** ends the login at TikTok and deletes it. |
 
 Once connected:
 
@@ -219,13 +219,13 @@ Once connected:
 |---|---|
 | **Connected to TikTok** | The ad account and the pixel by name and ID, and the member who connected, with the date. No token is shown, in whole or in part. The title also says whether sending is on. |
 | **Change ad account or pixel** | Lists the login's ad accounts and pixels again and saves another one. Sending switches off until the new pixel has taken a test event. |
-| **Connect again** | The login once more: after a pause, or to authorise another ad account. Your settings stay. |
+| **Connect again** | The login once more: after a pause, or to authorise another ad account. Your settings stay, and AdTo asks TikTok to end the earlier login's token. |
 | **Disconnect** | After a confirmation, asks TikTok to end the token and deletes the token, the ad account and pixel details and the log. The card then links to the page at TikTok where you see what you have authorised. |
 | **Send each action as** | The TikTok event: `Download`, or `Lead` for a form the visitor sent. |
 | **The action's name on your page** | The name your page gives the action in `adto.track()`, `download` by default. |
 | **The page with the button or the form** | The https address of that page, on a site of one of your site keys. Only actions reported from it are sent. |
 | **Send actions to TikTok** | Off keeps the connection and sends nothing. It can be turned on once a pixel is picked, the page is saved and TikTok has accepted a test event for the pixel. |
-| **Also send actions of visitors in the EEA, the UK and Switzerland who agreed** | Off by default: actions from those places, and actions whose country is unknown, are held back. On, such an action is sent only when your page called `adto.consent(true)` for that visitor. |
+| **Also send actions of visitors in the EEA, the UK, the Crown Dependencies and Switzerland who agreed** | Off by default: actions from those places, and actions whose country is unknown, are held back. On, such an action is sent only when your page called `adto.consent(true)` for that visitor. |
 | **Save** | Saves the settings. |
 | **Test event code** and **Send test event** | The code from TikTok Events Manager → your pixel → Test Events. AdTo sends one event with it now and shows TikTok's answer. The code is used for that one event and not stored. |
 
