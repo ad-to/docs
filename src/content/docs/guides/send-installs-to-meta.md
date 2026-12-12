@@ -147,7 +147,7 @@ A test event code does not turn counting off. Meta's documentation says events s
 - While a code is saved, **every** real install is sent with it and still counts. The card says so in an amber note. Remove the code once the connection is checked.
 - The test event itself is one real event of the name you chose, in your dataset. It carries no click id, so it is credited to no ad.
 
-The test event names no install and no tap. The only user agent in it is the browser you pressed the button in.
+The test event names no install and no tap. The only user agent in it is the browser you pressed the button in. It is never sent a second time. If Meta answers it by refusing the login itself, the connection pauses as it does after any send (see below), and the card shows it.
 
 ## When Meta refuses
 
@@ -158,7 +158,7 @@ The test event names no install and no tap. The only user agent in it is the bro
 | Meta asks AdTo to delete the data of the Facebook login that connected the app | The connection pauses and the card says so. AdTo deletes that login's token and the ID Meta gave it; the dataset, your settings and the log stay. Press **Connect again**. |
 | Meta does not know the dataset any more, or the login may not send to it | The same pause. Press **Change dataset** and pick another, or press **Connect again** and include the dataset in Meta's dialog. |
 | Meta rejects the event itself | The event is marked failed with Meta's message, and is not retried. |
-| Self-hosted: `META_APP_SECRET` is wrong or no longer set | Meta refuses the proof AdTo signs each request with. That is the server's fault, not the install's: the install waits and is tried again on the schedule above, nothing is paused and no token is deleted. While a `META_*` setting is missing the server logs an error on every scheduled run. Fix the setting and what waited goes out. |
+| Self-hosted: `META_APP_SECRET` is wrong or no longer set | Meta refuses the proof AdTo signs each request with. That is the server's fault, not the install's: the install waits and is tried again on the schedule above, nothing is paused and no token is deleted. While a `META_*` setting is missing the server logs an error once an hour. Fix the setting and what waited goes out. |
 
 Meta accepts no event older than 7 days, so an install that waited that long is marked failed instead of sent.
 

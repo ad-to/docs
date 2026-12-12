@@ -92,9 +92,9 @@ SELECT * FROM meta_oauth_pending WHERE expires_at < <now> ORDER BY expires_at LI
 DELETE FROM meta_oauth_pending WHERE id IN (<those rows>)
 ```
 
-On a server where apps are connected and one of `META_APP_ID`, `META_APP_SECRET` or `META_LOGIN_CONFIG_ID` is no longer set, the check does nothing and logs an error on every run that names the missing setting. Without `META_APP_SECRET` installs are not lost: each attempt Meta refuses is retried on the usual schedule until the secret is back.
+On a server where apps are connected and one of `META_APP_ID`, `META_APP_SECRET` or `META_LOGIN_CONFIG_ID` is no longer set, the check does nothing and logs an error that names the missing setting, once an hour (each running server keeps its own time). Without `META_APP_SECRET` installs are not lost: each attempt Meta refuses is retried on the usual schedule until the secret is back.
 
-Daily, `renewExpiringMetaTokens` exchanges a token that expires within 30 days for a new 60-day one, and records `app.meta_conversions_token_renewed` in the audit log. A paused connection's token is renewed too while the row still holds one, so a long pause for the dataset does not let it run out. A token that never expires, Meta's default, is never touched.
+Daily, `renewExpiringMetaTokens` exchanges a token that expires within 30 days for a new 60-day one, and records `app.meta_conversions_token_renewed` in the audit log. A paused connection's token is renewed too while the row still holds one, so a long pause for the dataset does not let it run out. A token that never expires, Meta's default, is never touched. If the connection was paused, disconnected or logged in again while Meta was renewing, the new token is stored nowhere and AdTo asks Meta to end it.
 
 ## Expired temporary links (daily)
 
