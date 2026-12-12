@@ -38,7 +38,7 @@ In the AdTo dashboard open **Apps**, the app, **Integrations → TikTok Events A
 
 1. Press **Connect with TikTok**. TikTok's authorization page opens.
 2. On TikTok's page tick the ad accounts AdTo may use and confirm. AdTo asks for three permissions: reading the ad account's information, reading its pixels, and reporting conversion events. It cannot create or change ads, and it reads no spend, audiences or reports.
-3. Back on the card, AdTo lists those ad accounts by name. Pick one, then pick one of its pixels, and press **Connect**. You have 15 minutes; after that the login is deleted, and you press **Connect with TikTok** again.
+3. Back on the card, AdTo lists those ad accounts by name. Pick one, then pick one of its pixels, and press **Connect**. AdTo asks TikTok about both again at that moment, so the pick stands on what TikTok says then. You have 15 minutes; after that AdTo asks TikTok to end the login's token and deletes it, and you press **Connect with TikTok** again. The same happens when you press **Cancel**, or log in again before picking.
 
 The card then reads **Connected to TikTok · sending is off**, with the ad account, the pixel and who connected it.
 
@@ -49,6 +49,8 @@ Things that can happen on the way:
 - **The ad account has no pixel.** The card says so and links to TikTok Events Manager. You can press **Connect without a pixel** and pick one later; nothing is sent until you do.
 - **TikTok will not list the pixels.** The card shows TikTok's message. It usually means a permission was unticked on TikTok's page: connect again and leave all three ticked.
 - **You leave TikTok's page, or it takes more than 10 minutes.** Nothing is connected. Press the button again.
+- **TikTok gives no answer when you press Connect.** Nothing is connected, and the card says so. The login keeps waiting for its 15 minutes: press **Connect** again.
+- **TikTok no longer accepts the login** (someone removed AdTo at TikTok in the meantime). The login is deleted. Press **Connect with TikTok** again.
 
 ### When there is no card
 
@@ -134,7 +136,7 @@ Each action that followed a TikTok ad tap and was **not** sent is listed on the 
 | The action came from another page | Not the page saved on the card. | Save that page instead |
 | The time is in the future or too old | The visitor's clock is wrong, or the action is more than 47 hours old. | No |
 | A test device | The tap's device is on your [test devices](/start/fraud-rules/#test-devices) list. | Remove it from the list |
-| From the EEA, the UK or Switzerland | See [below](#consent-in-europe). | The consent switch |
+| From the EEA, the UK, the Crown Dependencies or Switzerland | See [below](#consent-in-europe). | The consent switch |
 | The country is unknown | Consent cannot be ruled out. | The consent switch |
 | The page did not say the visitor agreed | The switch is on, and the page did not call `adto.consent(true)` for this visitor. | Call it when the visitor agrees |
 
@@ -144,9 +146,9 @@ A test environment's actions are never looked at.
 
 ### Consent in Europe
 
-TikTok's terms make you responsible for having a lawful basis, which in the EEA, the UK and Switzerland means the person's consent, before data about them is shared with TikTok. By default an action is held back when the visitor's country or the tap's country is in one of those places, or when neither is known.
+TikTok's terms make you responsible for having a lawful basis, which in the EEA, the UK, the Crown Dependencies (Jersey, Guernsey and the Isle of Man) and Switzerland means the person's consent, before data about them is shared with TikTok. By default an action is held back when the visitor's country or the tap's country is in one of those places, or when neither is known.
 
-**Also send actions of visitors in the EEA, the UK and Switzerland who agreed** changes that: such an action is then sent when your page called [`adto.consent(true)`](/sdk/web/#consent) for that visitor, and held back otherwise. Turn it on only if your page asks for that consent.
+**Also send actions of visitors in the EEA, the UK, the Crown Dependencies and Switzerland who agreed** changes that: such an action is then sent when your page called [`adto.consent(true)`](/sdk/web/#consent) for that visitor, and held back otherwise. Turn it on only if your page asks for that consent.
 
 ## Test the connection
 
@@ -163,7 +165,7 @@ A test event TikTok accepted marks the pixel as tested, which **Send actions to 
 | What happened | What AdTo does |
 |---|---|
 | TikTok is unreachable, answers with a server error, or reports a rate limit | Tries again after 5, 30 and 120 minutes, then 12 hours, then daily, while the action is under 48 hours old. |
-| TikTok no longer accepts AdTo's access | Pauses the connection and says so on the card and in the [audit log](/dashboard/settings/#audit-log). Nothing is sent while paused. It happens when someone removes AdTo from the ad account's authorised apps at TikTok. AdTo notices within about half an hour even when no action arrives, because it asks TikTok about each connection every 30 minutes. The token is dead, so AdTo deletes it; your settings and the log stay. Press **Connect again**. Saving a setting does not resume it. |
+| TikTok no longer accepts AdTo's access | Pauses the connection and says so on the card and in the [audit log](/dashboard/settings/#audit-log). Nothing is sent while paused. It happens when someone removes AdTo from the ad account's authorised apps at TikTok. AdTo notices within about half an hour even when no action arrives, because it asks TikTok about each connection every 30 minutes; a test event, or the card reading the ad accounts or the pixels, finds it out at once. The token is dead, so AdTo deletes it; your settings and the log stay. Press **Connect again**. Saving a setting does not resume it. |
 | TikTok no longer lists the ad account for this login, or the pixel is gone | The same pause, the token kept. Press **Change ad account or pixel** and pick another, or press **Connect again**. Saving resumes. |
 | TikTok rejects the event itself | The event is marked failed with TikTok's message, and is not retried. |
 
@@ -171,7 +173,9 @@ An action that waited more than 48 hours is marked failed instead of sent.
 
 ## Disconnect
 
-Press **Disconnect**. AdTo asks TikTok to end the token, then deletes the token, the ad account and pixel details and the delivery log. The card then links to the page at TikTok where you see the apps you have authorised, and can remove AdTo yourself. If another of your apps is connected with the same TikTok login, its access is left in place.
+Press **Disconnect**. AdTo asks TikTok to end the token, then deletes the token, the ad account and pixel details and the delivery log. A login that still waited for its pick is ended and deleted with it. The [audit log](/dashboard/settings/#audit-log), which stays, says that an ad account and a pixel were set or changed and by whom, never which ones. The card then links to the page at TikTok where you see the apps you have authorised, and can remove AdTo yourself. If another of your apps is connected with the same TikTok login, its access is left in place.
+
+Connecting an app again with a new login ends the earlier login's token at TikTok in the same way.
 
 Deleting the app does the same as disconnecting it.
 
