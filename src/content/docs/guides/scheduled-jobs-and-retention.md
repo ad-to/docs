@@ -110,11 +110,13 @@ The lock writes no row and is released by the commit. A second step for the same
 
 `retryQueuedRevokes` (`apps/worker/src/tokenrevoke.ts`) asks again about up to 10 such rows a run: 1, 2, 4, 8, 16 and 32 minutes after the try before, then every hour. Before each try it checks whether a connection, or a login still inside its 15 minutes, holds a token of the same hash; then the token is in use again, the row is deleted and Meta is not asked. After 24 hours without an answer the row is deleted and the server logs `TOKEN NOT ENDED`, without the token: it may still work at Meta until AdTo is removed under Connected apps in Meta Business Settings. With no rows the job is one empty read.
 
+A token can be let go of again while its row still waits: Meta gave the same token to a later login, or two apps held one token. The row then stays one row and keeps `created_at`, so its 24 hours do not start over; `attempts` goes back to 0 and `next_at` is set anew, always to a time the row did not have. Each try deletes or updates the row only as it read it (`AND next_at = <as read>`). So a try that found the token still held, a moment before its holder let go, does not delete the row that holder has just queued again: the request that let go asks Meta at once.
+
 ```sql
 SELECT * FROM token_revoke_queue WHERE next_at <= <now> ORDER BY next_at LIMIT 10
 -- for each: GET /oauth/revoke unless the token is held again; then
-DELETE FROM token_revoke_queue WHERE network = ? AND token_hash = ?            -- answered, held again, or 24 hours old
-UPDATE token_revoke_queue SET attempts = attempts + 1, next_at = <later> …     -- still no answer
+DELETE FROM token_revoke_queue WHERE network = ? AND token_hash = ? AND next_at = <as read>            -- answered, held again, or 24 hours old
+UPDATE token_revoke_queue SET attempts = attempts + 1, next_at = <later> … AND next_at = <as read>     -- still no answer
 ```
 
 Daily, `renewExpiringMetaTokens` exchanges a token that expires within 30 days for a new 60-day one, and records `app.meta_conversions_token_renewed` in the audit log. A paused connection's token is renewed too while the row still holds one, so a long pause for the dataset does not let it run out. A token that never expires, Meta's default, is never touched. If the connection was paused, disconnected or logged in again while Meta was renewing, the new token is kept in no connection and AdTo asks Meta to end it, through the same queue.
