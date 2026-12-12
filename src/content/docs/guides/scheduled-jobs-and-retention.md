@@ -9,8 +9,8 @@ AdTo runs three scheduled jobs, on UTC time:
 
 | Expression | Fires | Runs |
 |---|---|---|
-| `* * * * *` | Every minute | Webhook retries, the installs waiting to go to Meta, the check of Facebook logins that are due and the delete of unfinished ones, nothing else |
-| `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups, webhook retries, the installs waiting to go to Meta and the check of Facebook logins |
+| `* * * * *` | Every minute | Webhook retries, the installs waiting to go to Meta, the check of Facebook logins that are due, the delete of unfinished ones and the tokens still to end at Meta, nothing else |
+| `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups, webhook retries, the installs waiting to go to Meta, the check of Facebook logins and the tokens still to end at Meta |
 | `17 3 * * *` | Daily at 03:17 UTC | The same, then the expired temporary links' delete, the deleted-link anonymization, the webhook and Meta delivery-log purges, the renewal of Meta tokens that expire, the exchange rates and, once the rollups are done, the retention sweep |
 
 The code branches on the expression: `* * * * *` runs the webhook retries, the Meta retries, the check of Facebook logins and the delete of unfinished ones, and returns; `7 * * * *` returns after the Apple Search Ads pass and the rollups; any other expression runs everything. The jobs run inside `waitUntil`, so a failure in one does not stop the others, except that the retention sweep waits for the rollup build. There is no job-level logging beyond console warnings.
@@ -84,17 +84,32 @@ Only on a server with a Meta app (`META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_
 
 When Meta cannot be reached (no response, a 5xx, or its error 1 or 2), nothing is paused and the connection is not counted as checked, so the next run asks again. The panel keeps what Meta last said, with its own time, and the failure is stored beside it (`in_meta_failed_at`, `in_meta_error`) until the next answer.
 
-Also on every trigger, `purgeMetaPending` takes the logins nobody picked a dataset for once their 15 minutes are over (within a minute where the minute trigger runs, within the hour otherwise), 20 a run. Each one's token is revoked at Meta first, unless a connection or another waiting login holds the same token, so no working token is left behind; then the rows are deleted, whether or not Meta answered:
+Also on every trigger, `purgeMetaPending` takes the logins nobody picked a dataset for once their 15 minutes are over (within a minute where the minute trigger runs, within the hour otherwise), 20 a run. The rows are deleted first, and in the same step each token goes to the queue below; then Meta is asked to end each one, unless a connection or another waiting login holds the same token, so no working token is left behind:
 
 ```sql
 SELECT * FROM meta_oauth_pending WHERE expires_at < <now> ORDER BY expires_at LIMIT 20
--- GET /oauth/revoke for each token nobody else holds, then:
+-- in one step:
+INSERT INTO token_revoke_queue (network, token_hash, token_enc, …) SELECT 'meta', token_hash, token_enc, … FROM meta_oauth_pending WHERE id IN (<those rows>)
 DELETE FROM meta_oauth_pending WHERE id IN (<those rows>)
+-- then GET /oauth/revoke for each token nobody else holds; an answer deletes its queue row
 ```
 
-On a server where apps are connected and one of `META_APP_ID`, `META_APP_SECRET` or `META_LOGIN_CONFIG_ID` is no longer set, the check does nothing and logs an error that names the missing setting, once an hour (each running server keeps its own time). Without `META_APP_SECRET` installs are not lost: each attempt Meta refuses is retried on the usual schedule until the secret is back.
+On a server where apps are connected and one of `META_APP_ID`, `META_APP_SECRET` or `META_LOGIN_CONFIG_ID` is no longer set, the check does nothing and logs an error that names the missing setting, once an hour (each running server keeps its own time). Without `META_APP_SECRET` installs are not lost: each attempt Meta refuses is retried on the usual schedule until the secret is back. Ending a token needs only `META_APP_ID` and `META_APP_SECRET`: a server that unset `META_LOGIN_CONFIG_ID` to stop offering the login still ends the tokens it lets go of.
 
-Daily, `renewExpiringMetaTokens` exchanges a token that expires within 30 days for a new 60-day one, and records `app.meta_conversions_token_renewed` in the audit log. A paused connection's token is renewed too while the row still holds one, so a long pause for the dataset does not let it run out. A token that never expires, Meta's default, is never touched. If the connection was paused, disconnected or logged in again while Meta was renewing, the new token is stored nowhere and AdTo asks Meta to end it.
+### Tokens still to end at Meta (every trigger)
+
+Whenever AdTo lets go of a token (Disconnect, a deleted app, a login given up, replaced or left unfinished, a new login on a connected app, Meta's data deletion callback, a renewal that found its connection changed), the row that held it is deleted or emptied first, and in that same database step the token is put in `token_revoke_queue`: the network (`meta`), the token's keyed hash and the token encrypted with the account-key vault. A row names no account and no app. Meta is asked straight after. Its answer, that it ended the token or that it will not (the token is dead already), deletes the row, so the table is empty unless a question went unanswered: Meta was not reached, timed out, answered with a server error or a rate limit, refused the server's own app ID or secret, or the server has lost `META_APP_ID` or `META_APP_SECRET` and cannot ask.
+
+`retryQueuedRevokes` (`apps/worker/src/tokenrevoke.ts`) asks again about up to 10 such rows a run: 1, 2, 4, 8, 16 and 32 minutes after the try before, then every hour. Before each try it checks whether a connection, or a login still inside its 15 minutes, holds a token of the same hash; then the token is in use again, the row is deleted and Meta is not asked. After 24 hours without an answer the row is deleted and the server logs `TOKEN NOT ENDED`, without the token: it may still work at Meta until AdTo is removed under Connected apps in Meta Business Settings. With no rows the job is one empty read.
+
+```sql
+SELECT * FROM token_revoke_queue WHERE next_at <= <now> ORDER BY next_at LIMIT 10
+-- for each: GET /oauth/revoke unless the token is held again; then
+DELETE FROM token_revoke_queue WHERE network = ? AND token_hash = ?            -- answered, held again, or 24 hours old
+UPDATE token_revoke_queue SET attempts = attempts + 1, next_at = <later> …     -- still no answer
+```
+
+Daily, `renewExpiringMetaTokens` exchanges a token that expires within 30 days for a new 60-day one, and records `app.meta_conversions_token_renewed` in the audit log. A paused connection's token is renewed too while the row still holds one, so a long pause for the dataset does not let it run out. A token that never expires, Meta's default, is never touched. If the connection was paused, disconnected or logged in again while Meta was renewing, the new token is kept in no connection and AdTo asks Meta to end it, through the same queue.
 
 ## Expired temporary links (daily)
 

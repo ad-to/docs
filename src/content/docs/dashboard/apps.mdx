@@ -177,7 +177,7 @@ Before the app is connected the card holds one button:
 | Item | Meaning |
 |---|---|
 | **Connect with Facebook** | Opens Meta's login. You choose your business and the dataset AdTo may send to. AdTo asks for no ad account and no Page. |
-| **Pick the dataset installs go to** | After the login: the business by name, and its datasets by name, ID and last event. Pick one and press **Connect**; AdTo reads the dataset with the login first and says so when the login may not use it. The list waits 15 minutes, then AdTo asks Meta to end the login's token and deletes the login. One exception to the list: until Meta has reviewed AdTo's app it may refuse to list the datasets, and a **Dataset ID** field then takes the ID instead, which AdTo checks with the login. When Meta only fails to answer, the card says **Meta didn't answer** and offers **Try again**, with nothing to type. **Cancel** asks Meta to end the login's token and deletes the login. |
+| **Pick the dataset installs go to** | After the login: the business by name, and its datasets by name, ID and last event. Pick one and press **Connect**; AdTo reads the dataset with the login first and says so when the login may not use it. The list waits 15 minutes, then AdTo deletes the login and asks Meta to end its token. One exception to the list: until Meta has reviewed AdTo's app it may refuse to list the datasets, and a **Dataset ID** field then takes the ID instead, which AdTo checks with the login. When Meta only fails to answer, the card says **Meta didn't answer** and offers **Try again**, with nothing to type. **Cancel** deletes the login and asks Meta to end its token. |
 
 Once connected:
 
@@ -186,7 +186,7 @@ Once connected:
 | **Connected to Meta** | The business and the dataset by name and ID, and the member who connected, with the date. No person's Facebook name: the access belongs to the business. No token is shown, in whole or in part. |
 | **Change dataset** | Lists the business's datasets again and saves another one. It must be one Meta lists at that moment; a typed ID is taken only where Meta refuses AdTo's app the list, as above. |
 | **Connect again** | The login once more: after a pause, or to choose another business. Your settings stay, and AdTo asks Meta to end the earlier login's token. |
-| **Disconnect** | After a confirmation, asks Meta to end the token and deletes the token, the business and dataset details and the log. The card then links to **Connected apps** in Meta Business Settings, where you remove AdTo from the business itself. |
+| **Disconnect** | After a confirmation, deletes the token, the business and dataset details and the log, and asks Meta to end the token (asking again for up to 24 hours if Meta does not answer). The card then links to **Connected apps** in Meta Business Settings, where you remove AdTo from the business itself. |
 | **Send each install as** | The Meta event name, `Lead` by default. Pick one your app or site does not already send to this dataset. |
 | **Test event code (optional)** | The code from Events Manager → Test events. While one is saved, every install is sent with it and also shows under Test events. Meta still counts those events as real ones, so an amber **Test event code set** note asks you to remove the code after checking. |
 | **Send installs to Meta** | Off keeps the connection and sends nothing. |
