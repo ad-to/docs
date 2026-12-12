@@ -9,8 +9,8 @@ AdTo runs three scheduled jobs, on UTC time:
 
 | Expression | Fires | Runs |
 |---|---|---|
-| `* * * * *` | Every minute | Webhook retries, the installs waiting to go to Meta, the website actions waiting to go to TikTok, the check of Facebook and TikTok logins that are due, the delete of unfinished ones and the tokens still to end at Meta, nothing else |
-| `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups, webhook retries, the installs waiting to go to Meta, the actions waiting to go to TikTok, the check of Facebook and TikTok logins and the tokens still to end at Meta |
+| `* * * * *` | Every minute | Webhook retries, the installs waiting to go to Meta, the website actions waiting to go to TikTok, the check of Facebook and TikTok logins that are due, the delete of unfinished ones and the tokens still to end at Meta and TikTok, nothing else |
+| `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups, webhook retries, the installs waiting to go to Meta, the actions waiting to go to TikTok, the check of Facebook and TikTok logins and the tokens still to end at Meta and TikTok |
 | `17 3 * * *` | Daily at 03:17 UTC | The same, then the expired temporary links' delete, the deleted-link anonymization, the webhook, Meta and TikTok delivery-log purges, the renewal of Meta tokens that expire, the exchange rates and, once the rollups are done, the retention sweep |
 
 The code branches on the expression: `* * * * *` runs the webhook retries, the Meta and TikTok retries, the check of Facebook and TikTok logins and the delete of unfinished ones, and returns; `7 * * * *` returns after the Apple Search Ads pass and the rollups; any other expression runs everything. The jobs run inside `waitUntil`, so a failure in one does not stop the others, except that the retention sweep waits for the rollup build. There is no job-level logging beyond console warnings.
@@ -132,21 +132,27 @@ UPDATE tiktok_deliveries SET status = 'failed' WHERE status = 'pending' AND even
 
 ## TikTok logins (every trigger)
 
-Only on a server with a TikTok developer app (`TIKTOK_APP_ID`, `TIKTOK_APP_SECRET`, `TIKTOK_AUTH_URL`).
+Only on a server with a TikTok developer app (`TIKTOK_APP_ID` and `TIKTOK_APP_SECRET`; `TIKTOK_AUTH_URL` is for new logins only).
 
-TikTok's token does not expire, so nothing is renewed, and TikTok has no callback that tells AdTo an advertiser removed the app. Instead `checkDueTikTokConnections` (`apps/worker/src/tiktokconnect.ts`) takes up to 20 connections that still hold a token and were last checked 30 minutes ago or never, switched on or off. For each it makes up to two calls to TikTok: the ad accounts the token acts for, and the connection's pixel by its code. A token TikTok no longer accepts pauses the connection and is deleted from the row; an ad account that is no longer listed, or a pixel that is gone, pauses it with the token kept. So a customer who removes AdTo at TikTok is noticed within about half an hour without an action having to fail.
+TikTok's token does not expire, so nothing is renewed, and TikTok has no callback that tells AdTo an advertiser removed the app. Instead `checkDueTikTokConnections` (`apps/worker/src/tiktokconnect.ts`) takes up to 20 connections that still hold a token and were last checked 30 minutes ago or never, switched on or off. For each it makes up to two calls to TikTok: the ad accounts the token acts for, and the connection's pixel by its code. A token TikTok no longer accepts pauses the connection and is taken from the row; an ad account that is no longer listed, or a pixel that is gone, pauses it with the token kept. So a customer who removes AdTo at TikTok is noticed within about half an hour without an action having to fail.
 
 When TikTok cannot be reached, limits the rate, refuses the server's own developer app or refuses the server's own settings (a wrong `TIKTOK_APP_SECRET`), nothing is paused: that says nothing about the customer's login. A TikTok that gave no answer leaves the connection its turn at the next run.
 
-Also on every trigger, `purgeTikTokPending` takes the logins nobody picked an ad account for once their 15 minutes are over (within a minute where the minute trigger runs, within the hour otherwise), 20 a run. Each one's token is revoked at TikTok first, unless a connection or another waiting login holds the same token, so no working token is left behind; then the rows are deleted, whether or not TikTok answered:
+Also on every trigger, `purgeTikTokPending` takes the logins nobody picked an ad account for once their 15 minutes are over (within a minute where the minute trigger runs, within the hour otherwise), 20 a run. The rows are deleted first, and in that same step their tokens go to the queue of tokens to end; then TikTok is asked to end each, unless a connection or another waiting login holds the same token:
 
 ```sql
 SELECT * FROM tiktok_oauth_pending WHERE expires_at < <now> ORDER BY expires_at LIMIT 20
--- POST /oauth2/revoke_token/ for each token nobody else holds, then:
+-- in one step:
+INSERT INTO token_revoke_queue (network, token_hash, token_enc, …) SELECT 'tiktok', token_hash, token_enc, … FROM tiktok_oauth_pending WHERE id IN (<those rows>)
 DELETE FROM tiktok_oauth_pending WHERE id IN (<those rows>)
+-- then POST /oauth2/revoke_token/ for each token nobody else holds
 ```
 
-On a server where apps are connected and one of `TIKTOK_APP_ID`, `TIKTOK_APP_SECRET` or `TIKTOK_AUTH_URL` is no longer set, the check does nothing and logs an error that names the missing setting, once an hour (each running server keeps its own time). Website actions are not held up by it: sending needs only the token stored with the connection.
+The check and the ending of tokens need only `TIKTOK_APP_ID` and `TIKTOK_APP_SECRET`: a server that unset `TIKTOK_AUTH_URL` or `TIKTOK_LOGIN_ACCOUNTS` to stop offering the login still looks after the apps that are connected, and logs nothing about it. On a server where apps are connected and `TIKTOK_APP_ID` or `TIKTOK_APP_SECRET` is no longer set, the check does nothing and logs an error that names the missing setting and what has stopped, once an hour (each running server keeps its own time): logins are not checked, and a token AdTo lets go of waits in the queue below. Website actions are not held up by it: sending needs only the token stored with the connection.
+
+### Tokens still to end at TikTok (every trigger)
+
+TikTok's tokens use the queue Meta's do ([Tokens still to end at Meta](#tokens-still-to-end-at-meta-every-trigger)), with `tiktok` as the network. Whenever AdTo lets go of a token (Disconnect, a deleted app, a login given up, replaced or left unfinished, a new login on a connected app, a token TikTok refused), the row that held it is deleted or emptied first, and in that same database step the token is put in `token_revoke_queue`. TikTok is asked straight after. Its answer, that it ended the token or that it will not (the token is dead already), deletes the row, so nothing waits unless a question went unanswered: TikTok was not reached, timed out, answered with a server error, a rate limit or a page that is not its own answer, refused the server's own app ID or secret, or the server has lost `TIKTOK_APP_ID` or `TIKTOK_APP_SECRET` and cannot ask. `retryQueuedRevokes` asks again on the same schedule, checks before each try whether a connection or a waiting login holds the token again, and after 24 hours deletes the row and logs `TOKEN NOT ENDED`: the token may then still work at TikTok until AdTo is removed on TikTok's authorizations page.
 
 
 ## Expired temporary links (daily)
