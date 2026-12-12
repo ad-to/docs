@@ -51,6 +51,7 @@ Things that can happen on the way:
 - **TikTok gives no answer for the pixels, or stops part way.** The card says so and offers **Try again**. The pixels TikTok listed before stay on show, and one of them is picked for you; whether a pixel may be used is decided by TikTok's answer when you press **Connect**.
 - **You leave TikTok's page, or it takes more than 10 minutes.** Nothing is connected. Press the button again.
 - **TikTok gives no answer when you press Connect.** Nothing is connected, and the card says so. The login keeps waiting for its 15 minutes: press **Connect** again.
+- **The login was ended while you pressed Connect** (you cancelled it in another tab, logged in again, or its 15 minutes ran out). Nothing is connected, because that login's token was ended at TikTok. The card shows what is there now: press **Connect with TikTok** again.
 - **TikTok no longer accepts the login** (someone removed AdTo at TikTok in the meantime). The login is deleted. Press **Connect with TikTok** again.
 
 ### When there is no card
@@ -117,7 +118,7 @@ One request per action, to `https://business-api.tiktok.com/open_api/v1.3/event/
 |---|---|
 | `event_source_id` | Your pixel's code. |
 | `event` | `Download`, or `Lead`. |
-| `event_time` | When the visitor acted, as adto.js on the page reported it, in seconds. |
+| `event_time` | When the visitor acted, in seconds, on AdTo's clock. adto.js reports what the visitor's clock showed when they acted and when it sent the request; AdTo takes the difference from the time it received the request, so a visitor's clock that is hours wrong changes nothing. Never later than the time AdTo received it. |
 | `event_id` | The AdTo event's id, the same at every attempt, so TikTok counts the action once. |
 | `user.ttclid` | TikTok's click id, exactly as TikTok added it to the link when the ad was tapped. |
 | `page.url` | The page the action was reported from: its origin and path, without query string or fragment. |
@@ -135,11 +136,11 @@ Each action that followed a TikTok ad tap and was **not** sent is listed on the 
 | The page gave the action no `event_id` | A repeat could not be told from a second action. | Pass `event_id` to `adto.track` |
 | The page did not say where the action happened | The request named no page, or one of another site than it came from. | Update adto.js |
 | The action came from another page | Not the page saved on the card. | Save that page instead |
-| The time is in the future or too old | The visitor's clock is wrong, or the action is more than 47 hours old. | No |
+| The time is in the future or too old | The action waited more than 47 hours on the page before it was sent, or the page gave a time that is none. | No |
 | A test device | The tap's device is on your [test devices](/start/fraud-rules/#test-devices) list. | Remove it from the list |
 | From the EEA, the UK, the Crown Dependencies or Switzerland | See [below](#consent-in-europe). | The consent switch |
 | The country is unknown | Consent cannot be ruled out. | The consent switch |
-| The page did not say the visitor agreed | The switch is on, and the page did not call `adto.consent(true)` for this visitor. | Call it when the visitor agrees |
+| The page did not report the visitor's consent | The switch is on, and the page's request did not say the visitor agreed: the page did not call `adto.consent(true)` for this visitor, and its script tag does not say `data-consent="granted"`. | Call it when the visitor agrees |
 
 An action held back stays held back. An action that is still waiting to be sent (TikTok was unreachable, or the connection was paused) is checked again before every attempt, so a switch you turn off, or a device you add to the test list, holds it back.
 
@@ -149,7 +150,12 @@ A test environment's actions are never looked at.
 
 TikTok's terms make you responsible for having a lawful basis, which in the EEA, the UK, the Crown Dependencies (Jersey, Guernsey and the Isle of Man) and Switzerland means the person's consent, before data about them is shared with TikTok. By default an action is held back when the visitor's country or the tap's country is in one of those places, or when neither is known.
 
-**Also send actions of visitors in the EEA, the UK, the Crown Dependencies and Switzerland who agreed** changes that: such an action is then sent when your page called [`adto.consent(true)`](/sdk/web/#consent) for that visitor, and held back otherwise. Turn it on only if your page asks for that consent.
+**Also send actions of visitors in the EEA, the UK, the Crown Dependencies and Switzerland who agreed** changes that: such an action is then sent when your page reported the visitor's consent, and held back otherwise. A page reports it in one of two ways:
+
+- It calls [`adto.consent(true)`](/sdk/web/#consent) for that visitor, from your consent banner. This is consent reported visitor by visitor.
+- Its script tag says `data-consent="granted"`. adto.js then reports consent for **every** visitor of the page, without asking. Use it only when your site has already collected consent for sharing with TikTok before the page loads adto.js: with that setting your site states that it did, and you are responsible for it. A visitor's own no still wins: after `adto.consent(false)`, or with Global Privacy Control, nothing is reported at all.
+
+Turn the switch on only if your site collects that consent.
 
 ## Test the connection
 
@@ -167,7 +173,7 @@ A test event TikTok refuses for the pixel or the event pauses nothing: the card 
 
 | What happened | What AdTo does |
 |---|---|
-| TikTok is unreachable, answers with a server error, or reports a rate limit | Tries again after 5, 30 and 120 minutes, then 12 hours, then daily, while the action is under 48 hours old. |
+| TikTok is unreachable, answers with a server error, reports a rate limit, or what comes back is not TikTok's own answer (an error page or a redirect from its network, without one of TikTok's return codes) | Tries again after 5, 30 and 120 minutes, then 12 hours, then daily, while the action is under 48 hours old. |
 | TikTok no longer accepts AdTo's access | Pauses the connection and says so on the card and in the [audit log](/dashboard/settings/#audit-log). Nothing is sent while paused. It happens when someone removes AdTo from the ad account's authorised apps at TikTok. AdTo notices within about half an hour even when no action arrives, because it asks TikTok about each connection every 30 minutes; a test event, or the card reading the ad accounts or the pixels, finds it out at once. The token is dead, so AdTo deletes it; your settings and the log stay. Press **Connect again**. Saving a setting does not resume it. |
 | TikTok no longer lists the ad account for this login, or the pixel is gone | The same pause, the token kept. Press **Change ad account or pixel** and pick another, or press **Connect again**. Saving resumes. |
 | TikTok rejects the event itself | The event is marked failed with TikTok's message, and is not retried. |
@@ -188,7 +194,7 @@ If you remove AdTo at TikTok first, the connection pauses within about half an h
 
 The card shows the counts for the last 24 hours and 7 days (sent, waiting, failed, held back by reason) and the latest rows. `GET /api/admin/apps/:id/tiktok-events/deliveries` returns up to 200; see the [Admin API](/api/admin-api/).
 
-A row holds the event name and time, the page, the country, the result and TikTok's request id. It holds no click id: the request is built from the stored event and its tap each time it is sent. Rows are deleted after 30 days, or at your retention window when that is shorter. Deleting a link together with its data deletes the rows of its taps. Erasing a device or a customer deletes their rows, and an action that was still waiting is then never sent. A device's [data export](/guides/privacy-and-data/) lists them under `sent_to_tiktok`.
+A row holds the event name and time, the page, the country, the result and TikTok's request id. It holds no click id: the request is built from the stored event and its tap each time it is sent. Rows are deleted after 30 days, or at your retention window when that is shorter. Deleting a link together with its data deletes the rows of its taps. Erasing a device or a customer deletes their rows, and an action that was still waiting is then never sent. A device's [data export](/guides/privacy-and-data/) lists them under `sent_to_tiktok`, and so does a customer's, for the actions that carry the customer's id.
 
 Disconnecting deletes the token and the log. What TikTok already received stays with TikTok; manage it in TikTok Events Manager.
 
