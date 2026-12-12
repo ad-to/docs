@@ -88,17 +88,25 @@ Also on every trigger, `purgeMetaPending` takes the logins nobody picked a datas
 
 ```sql
 SELECT * FROM meta_oauth_pending WHERE expires_at < <now> ORDER BY expires_at LIMIT 20
--- in one step:
-INSERT INTO token_revoke_queue (network, token_hash, token_enc, …) SELECT 'meta', token_hash, token_enc, … FROM meta_oauth_pending WHERE id IN (<those rows>)
-DELETE FROM meta_oauth_pending WHERE id IN (<those rows>)
--- then GET /oauth/revoke for each token nobody else holds; an answer deletes its queue row
+-- per app, in one step (on Postgres it starts with that app's lock, see below):
+INSERT INTO token_revoke_queue (network, token_hash, token_enc, …) SELECT 'meta', token_hash, token_enc, … FROM meta_oauth_pending WHERE app_id = ? AND id IN (<that app's rows>)
+DELETE FROM meta_oauth_pending WHERE app_id = ? AND id IN (<that app's rows>) RETURNING token_hash
+-- then GET /oauth/revoke for each token deleted that nobody else holds; an answer deletes its queue row
 ```
 
 The check, the daily renewal below and the ending of tokens need only `META_APP_ID` and `META_APP_SECRET`: a server that unset `META_LOGIN_CONFIG_ID` to stop offering the login still looks after the apps that are connected, and logs nothing about it. On a server where apps are connected and `META_APP_ID` or `META_APP_SECRET` is no longer set, the check does nothing and logs an error that names the missing setting and what has stopped, once an hour (each running server keeps its own time): logins are not checked or renewed, and a token AdTo lets go of waits in the queue below. Without `META_APP_ID` alone installs are still sent. Without `META_APP_SECRET` they wait and are not lost: each attempt Meta refuses is retried on the usual schedule until the secret is back.
 
 ### Tokens still to end at Meta (every trigger)
 
-Whenever AdTo lets go of a token (Disconnect, a deleted app, a login given up, replaced or left unfinished, a new login on a connected app, Meta's data deletion callback, a renewal that found its connection changed), the row that held it is deleted or emptied first, and in that same database step the token is put in `token_revoke_queue`: the network (`meta`), the token's keyed hash and the token encrypted with the account-key vault. A row names no account and no app. Meta is asked straight after. Its answer, that it ended the token or that it will not (the token is dead already), deletes the row, so the table is empty unless a question went unanswered: Meta was not reached, timed out, answered with a server error or a rate limit, refused the server's own app ID or secret, or the server has lost `META_APP_ID` or `META_APP_SECRET` and cannot ask.
+Whenever AdTo lets go of a token (Disconnect, a deleted app, a login given up, replaced or left unfinished, a new login on a connected app, Meta's data deletion callback, a renewal that found its connection changed), the row that held it is deleted or emptied first, and in that same database step the token is put in `token_revoke_queue`: the network (`meta`), the token's keyed hash and the token encrypted with the account-key vault. A row names no account and no app. Meta is asked straight after. Its answer, that it ended the token (`success`) or, with one of its own error codes, that it will not (the token is dead already), deletes the row, so the table is empty unless a question went unanswered: Meta was not reached, timed out, answered with a server error or a rate limit, refused the server's own app ID or secret, sent back something that is not its own answer (an error without a Meta error code, such as an error page or a redirect, or a 200 that does not say `success`; the server logs each), or the server has lost `META_APP_ID` or `META_APP_SECRET` and cannot ask.
+
+Every step that changes which rows hold an app's tokens (the dataset pick, a settings save, Disconnect, deleting the app, Cancel, this purge, a new login, a pause that ends a login, the renewal's swap) takes that app's turn first, so two of them never cross. On D1 a batch runs alone already. On Postgres a batch is a READ COMMITTED transaction, and its first statement is a transaction lock named for the app:
+
+```sql
+SELECT pg_advisory_xact_lock(hashtextextended('token-holders:meta:<app id>', 0))
+```
+
+The lock writes no row and is released by the commit. A second step for the same app waits there, and then reads what the first one committed; each step picks the rows it queues and deletes with its own statements, not from an earlier read. A step Postgres stops for a deadlock or a serialization failure runs once more; if that fails too, the request answers `409 connection_busy` with nothing changed, and a job leaves the rows for its next run.
 
 `retryQueuedRevokes` (`apps/worker/src/tokenrevoke.ts`) asks again about up to 10 such rows a run: 1, 2, 4, 8, 16 and 32 minutes after the try before, then every hour. Before each try it checks whether a connection, or a login still inside its 15 minutes, holds a token of the same hash; then the token is in use again, the row is deleted and Meta is not asked. After 24 hours without an answer the row is deleted and the server logs `TOKEN NOT ENDED`, without the token: it may still work at Meta until AdTo is removed under Connected apps in Meta Business Settings. With no rows the job is one empty read.
 
