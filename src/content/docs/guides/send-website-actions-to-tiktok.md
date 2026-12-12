@@ -51,7 +51,7 @@ Things that can happen on the way:
 - **TikTok gives no answer for the pixels, or stops part way.** The card says so and offers **Try again**. The pixels TikTok listed before stay on show, and one of them is picked for you; whether a pixel may be used is decided by TikTok's answer when you press **Connect**.
 - **You leave TikTok's page, or it takes more than 10 minutes.** Nothing is connected. Press the button again.
 - **TikTok gives no answer when you press Connect.** Nothing is connected, and the card says so. The login keeps waiting for its 15 minutes: press **Connect** again.
-- **The login was ended while you pressed Connect** (you cancelled it in another tab, logged in again, or its 15 minutes ran out). Nothing is connected, because that login's token was ended at TikTok. The card shows what is there now: press **Connect with TikTok** again.
+- **The login is no longer waiting when you press Connect** (you cancelled it in another tab, logged in again, disconnected the app, or its 15 minutes ran out). Nothing is connected, because that login was deleted and its token ended at TikTok. The card clears the picker and shows what is there now: press **Connect with TikTok** again.
 - **TikTok no longer accepts the login** (someone removed AdTo at TikTok in the meantime). The login is deleted. Press **Connect with TikTok** again.
 
 ### When there is no card
@@ -59,7 +59,7 @@ Things that can happen on the way:
 The **TikTok Events API** card is on an app's page only for an account that Connect with TikTok is offered to.
 
 - **Hosted AdTo:** the login is being opened account by account. Until your account has it, the app page has no TikTok Events API card.
-- **Self-hosted:** the login needs your own TikTok for Business developer app. Set `TIKTOK_APP_ID`, `TIKTOK_APP_SECRET` and `TIKTOK_AUTH_URL` (the **Advertiser authorization URL** the developer portal shows on the app's page), register `<WEB_URL>/api/integrations/tiktok/callback` as the app's **Advertiser redirect URL**, and name the accounts that get the button in `TIKTOK_LOGIN_ACCOUNTS` (usernames or account IDs, comma-separated, or `*` for every account). With any of the first three unset, or for an account that is not named, there is no card.
+- **Self-hosted:** the login needs your own TikTok for Business developer app. Set `TIKTOK_APP_ID`, `TIKTOK_APP_SECRET` and `TIKTOK_AUTH_URL` (the **Advertiser authorization URL** the developer portal shows on the app's page), register `<WEB_URL>/api/integrations/tiktok/callback` as the app's **Advertiser redirect URL**, and name the accounts that get the button in `TIKTOK_LOGIN_ACCOUNTS` (usernames or account IDs, comma-separated, or `*` for every account). With any of the first three unset, or for an account that is not named, there is no card. Apps that are already connected need only `TIKTOK_APP_ID` and `TIKTOK_APP_SECRET`: with those two set their actions are sent, their logins are checked, and a token AdTo lets go of is ended at TikTok. So keep those two set while any app is still connected; unsetting `TIKTOK_AUTH_URL` alone only stops new logins.
 - **A test environment** never has it.
 
 Without the card the Admin API routes answer `404 tiktok_not_available`, and `GET /api/admin/me` says `tiktok_login_available: false`.
@@ -182,9 +182,9 @@ An action that waited more than 48 hours is marked failed instead of sent.
 
 ## Disconnect
 
-Press **Disconnect**. AdTo asks TikTok to end the token, then deletes the token, the ad account and pixel details and the delivery log. A login of the app that still waited for its pick is ended at TikTok and deleted with it. The [audit log](/dashboard/settings/#audit-log), which stays, says that an ad account and a pixel were set or changed and by whom, never which ones. The card then links to the page at TikTok where you see the apps you have authorised, and can remove AdTo yourself. If another of your apps holds the same TikTok login, connected or with a login still waiting for its pick, that access is left in place: the last one to let go ends it.
+Press **Disconnect**. AdTo deletes the connection with its token, the ad account and pixel details and the delivery log, and asks TikTok to end the token. If TikTok does not answer, AdTo keeps that token, encrypted and with nothing else beside it, and asks again for up to 24 hours; then it deletes it, and the card has already told you that TikTok did not confirm. A login of the app that still waited for its pick is deleted and ended at TikTok with it. The [audit log](/dashboard/settings/#audit-log), which stays, says that an ad account and a pixel were set or changed and by whom, never which ones. The card then links to the page at TikTok where you see the apps you have authorised, and can remove AdTo yourself. If another of your apps holds the same TikTok login, connected or with a login still waiting for its pick, that access is left in place: the last one to let go ends it.
 
-Connecting an app again with a new login ends the earlier login's token at TikTok in the same way.
+Connecting an app again with a new login replaces its token, and AdTo asks TikTok to end the earlier one. A login that was never finished is ended the same way: when you press **Cancel**, log in again before picking, let its 15 minutes pass, or disconnect or delete the app meanwhile, AdTo deletes that login and asks TikTok to end its token.
 
 Deleting the app does the same as disconnecting it.
 
