@@ -9,11 +9,11 @@ AdTo runs three scheduled jobs, on UTC time:
 
 | Expression | Fires | Runs |
 |---|---|---|
-| `* * * * *` | Every minute | Webhook retries, the installs waiting to go to Meta, the check of Facebook logins that are due, the delete of unfinished ones and the tokens still to end at Meta, nothing else |
-| `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups, webhook retries, the installs waiting to go to Meta, the check of Facebook logins and the tokens still to end at Meta |
-| `17 3 * * *` | Daily at 03:17 UTC | The same, then the expired temporary links' delete, the deleted-link anonymization, the webhook and Meta delivery-log purges, the renewal of Meta tokens that expire, the exchange rates and, once the rollups are done, the retention sweep |
+| `* * * * *` | Every minute | Webhook retries, the installs waiting to go to Meta, the website actions waiting to go to TikTok, the check of Facebook and TikTok logins that are due, the delete of unfinished ones and the tokens still to end at Meta, nothing else |
+| `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups, webhook retries, the installs waiting to go to Meta, the actions waiting to go to TikTok, the check of Facebook and TikTok logins and the tokens still to end at Meta |
+| `17 3 * * *` | Daily at 03:17 UTC | The same, then the expired temporary links' delete, the deleted-link anonymization, the webhook, Meta and TikTok delivery-log purges, the renewal of Meta tokens that expire, the exchange rates and, once the rollups are done, the retention sweep |
 
-The code branches on the expression: `* * * * *` runs the webhook retries, the Meta retries, the check of Facebook logins and the delete of unfinished ones, and returns; `7 * * * *` returns after the Apple Search Ads pass and the rollups; any other expression runs everything. The jobs run inside `waitUntil`, so a failure in one does not stop the others, except that the retention sweep waits for the rollup build. There is no job-level logging beyond console warnings.
+The code branches on the expression: `* * * * *` runs the webhook retries, the Meta and TikTok retries, the check of Facebook and TikTok logins and the delete of unfinished ones, and returns; `7 * * * *` returns after the Apple Search Ads pass and the rollups; any other expression runs everything. The jobs run inside `waitUntil`, so a failure in one does not stop the others, except that the retention sweep waits for the rollup build. There is no job-level logging beyond console warnings.
 
 ## Apple Search Ads retry (both triggers)
 
@@ -119,6 +119,32 @@ UPDATE token_revoke_queue SET attempts = attempts + 1, next_at = <later> …    
 
 Daily, `renewExpiringMetaTokens` exchanges a token that expires within 30 days for a new 60-day one, and records `app.meta_conversions_token_renewed` in the audit log. A paused connection's token is renewed too while the row still holds one, so a long pause for the dataset does not let it run out. A token that never expires, Meta's default, is never touched. If the connection was paused, disconnected or logged in again while Meta was renewing, the new token is kept in no connection and AdTo asks Meta to end it, through the same queue.
 
+## Website actions sent to TikTok (every trigger, and a daily purge)
+
+`retryDueTikTokDeliveries` (`apps/worker/src/tiktokevents.ts`) takes up to 100 rows of `tiktok_deliveries` that are `pending`, due and not held by another sender, for connections that are on and not paused, checks each against the hold-back rules again, and sends it to TikTok once. A failure TikTok may recover from is tried again 5, 30 and 120 minutes, then 12 hours later, then daily, while the action is under 47 hours old. A refused token, ad account or pixel pauses the app's connection. See [Send website actions to TikTok](/guides/send-website-actions-to-tiktok/).
+
+Daily:
+
+```sql
+DELETE FROM tiktok_deliveries WHERE created_at < <now minus 30 days, or RETENTION_DAYS when shorter>
+UPDATE tiktok_deliveries SET status = 'failed' WHERE status = 'pending' AND event_time < <now minus 47 hours>
+```
+
+## TikTok logins (every trigger)
+
+Only on a server with a TikTok developer app (`TIKTOK_APP_ID`, `TIKTOK_APP_SECRET`, `TIKTOK_AUTH_URL`).
+
+TikTok's token does not expire, so nothing is renewed, and TikTok has no callback that tells AdTo an advertiser removed the app. Instead `checkDueTikTokConnections` (`apps/worker/src/tiktokconnect.ts`) takes up to 20 connections that still hold a token and were last checked 30 minutes ago or never, switched on or off. For each it makes up to two calls to TikTok: the ad accounts the token acts for, and the connection's pixel by its code. A token TikTok no longer accepts pauses the connection and is deleted from the row; an ad account that is no longer listed, or a pixel that is gone, pauses it with the token kept. So a customer who removes AdTo at TikTok is noticed within about half an hour without an action having to fail.
+
+When TikTok cannot be reached, limits the rate or refuses the server's own developer app, nothing is paused, and an unreachable TikTok leaves the connection its turn at the next run.
+
+Also on every trigger, `purgeTikTokPending` deletes the logins nobody picked an ad account for, with their tokens, once their 15 minutes are over:
+
+```sql
+DELETE FROM tiktok_oauth_pending WHERE expires_at < <now>
+```
+
+
 ## Expired temporary links (daily)
 
 ```sql
@@ -162,6 +188,7 @@ Then `anonymiseExpiredDeviceData` runs one `db.batch`, so every statement commit
 | `erasures` | DELETE rows | `expires_at` passed: 8 days after a device or customer was erased | whole row |
 | `webhook_deliveries` | DELETE rows | an account whose own window is under 30 days: older than its cutoff (otherwise the 30-day job below) | whole row |
 | `meta_capi_deliveries` | DELETE rows | an account whose own window is under 30 days: older than its cutoff (otherwise the 30-day job above) | whole row |
+| `tiktok_deliveries` | DELETE rows | an account whose own window is under 30 days: older than its cutoff (otherwise the 30-day job above) | whole row |
 
 The sweep also deletes what an erasure missed: for every tombstone still standing, an event of the erased device or customer stored in the minute after the erasure (the life of an edge location's copy of the account, `SDK_AUTH_CACHE_SECONDS`) with a client time from before it; see [Privacy and data](/guides/privacy-and-data/#a-request-from-one-person).
 
