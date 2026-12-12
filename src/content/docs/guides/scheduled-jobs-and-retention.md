@@ -142,17 +142,25 @@ Also on every trigger, `purgeTikTokPending` takes the logins nobody picked an ad
 
 ```sql
 SELECT * FROM tiktok_oauth_pending WHERE expires_at < <now> ORDER BY expires_at LIMIT 20
--- in one step:
-INSERT INTO token_revoke_queue (network, token_hash, token_enc, …) SELECT 'tiktok', token_hash, token_enc, … FROM tiktok_oauth_pending WHERE id IN (<those rows>)
-DELETE FROM tiktok_oauth_pending WHERE id IN (<those rows>)
--- then POST /oauth2/revoke_token/ for each token nobody else holds
+-- per app, in one step (on Postgres it starts with that app's lock, see below):
+INSERT INTO token_revoke_queue (network, token_hash, token_enc, …) SELECT 'tiktok', token_hash, token_enc, … FROM tiktok_oauth_pending WHERE app_id = ? AND id IN (<that app's rows>)
+DELETE FROM tiktok_oauth_pending WHERE app_id = ? AND id IN (<that app's rows>) RETURNING token_hash
+-- then POST /oauth2/revoke_token/ for each token deleted that nobody else holds; an answer deletes its queue row
 ```
 
 The check and the ending of tokens need only `TIKTOK_APP_ID` and `TIKTOK_APP_SECRET`: a server that unset `TIKTOK_AUTH_URL` or `TIKTOK_LOGIN_ACCOUNTS` to stop offering the login still looks after the apps that are connected, and logs nothing about it. On a server where apps are connected and `TIKTOK_APP_ID` or `TIKTOK_APP_SECRET` is no longer set, the check does nothing and logs an error that names the missing setting and what has stopped, once an hour (each running server keeps its own time): logins are not checked, and a token AdTo lets go of waits in the queue below. Website actions are not held up by it: sending needs only the token stored with the connection.
 
 ### Tokens still to end at TikTok (every trigger)
 
-TikTok's tokens use the queue Meta's do ([Tokens still to end at Meta](#tokens-still-to-end-at-meta-every-trigger)), with `tiktok` as the network. Whenever AdTo lets go of a token (Disconnect, a deleted app, a login given up, replaced or left unfinished, a new login on a connected app, a token TikTok refused), the row that held it is deleted or emptied first, and in that same database step the token is put in `token_revoke_queue`. TikTok is asked straight after. Its answer, that it ended the token or that it will not (the token is dead already), deletes the row, so nothing waits unless a question went unanswered: TikTok was not reached, timed out, answered with a server error, a rate limit or a page that is not its own answer, refused the server's own app ID or secret, or the server has lost `TIKTOK_APP_ID` or `TIKTOK_APP_SECRET` and cannot ask. `retryQueuedRevokes` asks again on the same schedule, checks before each try whether a connection or a waiting login holds the token again, and after 24 hours deletes the row and logs `TOKEN NOT ENDED`: the token may then still work at TikTok until AdTo is removed on TikTok's authorizations page.
+TikTok's tokens use the queue Meta's do ([Tokens still to end at Meta](#tokens-still-to-end-at-meta-every-trigger)), with `tiktok` as the network. Whenever AdTo lets go of a token (Disconnect, a deleted app, a login given up, replaced or left unfinished, a new login on a connected app, a token TikTok refused), the row that held it is deleted or emptied first, and in that same database step the token is put in `token_revoke_queue`. TikTok is asked straight after. Its answer, that it ended the token or that it will not (the token is dead already), deletes the row, so nothing waits unless a question went unanswered: TikTok was not reached, timed out, answered with a server error or a rate limit, refused the server's own app ID or secret, sent back something that is not its own answer (an error without a TikTok code, such as an error page or a redirect, or a 200 with no return code; the server logs each with its HTTP status), or the server has lost `TIKTOK_APP_ID` or `TIKTOK_APP_SECRET` and cannot ask. `retryQueuedRevokes` asks again on the same schedule, checks before each try whether a connection or a waiting login holds the token again, and after 24 hours deletes the row and logs `TOKEN NOT ENDED`: the token may then still work at TikTok until AdTo is removed on TikTok's authorizations page.
+
+Every step that changes which rows hold an app's TikTok tokens (the pick, a settings save, Disconnect, deleting the app, Cancel, the purge above, a new login, a pause that takes a refused token out of its connection) takes that app's turn first, as Meta's do, so two of them never cross. On Postgres its first statement is:
+
+```sql
+SELECT pg_advisory_xact_lock(hashtextextended('token-holders:tiktok:<app id>', 0))
+```
+
+Deleting an app is one step for both networks: it takes the Meta turn first and the TikTok turn before its first TikTok statement. A step Postgres stops for a deadlock or a serialization failure runs once more; if that fails too, the request answers `409 connection_busy` with nothing changed, and a job leaves the rows for its next run.
 
 
 ## Expired temporary links (daily)
