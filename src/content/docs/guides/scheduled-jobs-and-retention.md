@@ -9,11 +9,11 @@ AdTo runs three scheduled jobs, on UTC time:
 
 | Expression | Fires | Runs |
 |---|---|---|
-| `* * * * *` | Every minute | Webhook retries, the installs waiting to go to Meta and the check of Facebook logins that are due, nothing else |
+| `* * * * *` | Every minute | Webhook retries, the installs waiting to go to Meta, the check of Facebook logins that are due and the delete of unfinished ones, nothing else |
 | `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups, webhook retries, the installs waiting to go to Meta and the check of Facebook logins |
-| `17 3 * * *` | Daily at 03:17 UTC | The same, then the expired temporary links' delete, the deleted-link anonymization, the webhook and Meta delivery-log purges, the renewal of Meta tokens that expire, the delete of unfinished Facebook logins, the exchange rates and, once the rollups are done, the retention sweep |
+| `17 3 * * *` | Daily at 03:17 UTC | The same, then the expired temporary links' delete, the deleted-link anonymization, the webhook and Meta delivery-log purges, the renewal of Meta tokens that expire, the exchange rates and, once the rollups are done, the retention sweep |
 
-The code branches on the expression: `* * * * *` runs the webhook retries, the Meta retries and the check of Facebook logins and returns; `7 * * * *` returns after the Apple Search Ads pass and the rollups; any other expression runs everything. The jobs run inside `waitUntil`, so a failure in one does not stop the others, except that the retention sweep waits for the rollup build. There is no job-level logging beyond console warnings.
+The code branches on the expression: `* * * * *` runs the webhook retries, the Meta retries, the check of Facebook logins and the delete of unfinished ones, and returns; `7 * * * *` returns after the Apple Search Ads pass and the rollups; any other expression runs everything. The jobs run inside `waitUntil`, so a failure in one does not stop the others, except that the retention sweep waits for the rollup build. There is no job-level logging beyond console warnings.
 
 ## Apple Search Ads retry (both triggers)
 
@@ -76,20 +76,21 @@ DELETE FROM meta_capi_deliveries WHERE created_at < <now minus 30 days, or RETEN
 UPDATE meta_capi_deliveries SET status = 'failed' WHERE status = 'pending' AND event_time < <now minus 7 days>
 ```
 
-## Facebook logins (every trigger, and two daily jobs)
+## Facebook logins (every trigger, and a daily renewal)
 
 Only on a server with a Meta app (`META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID`), and only for connections made with [Connect with Facebook](/guides/send-installs-to-meta/#connect-with-facebook).
 
-`checkDueMetaConnections` (`apps/worker/src/metaconnect.ts`) takes up to 20 such connections that are on, not paused, and were last checked 30 minutes ago or never. For each it makes two calls to Meta: `debug_token`, with the server's own app token, asks whether Meta still accepts the connection's token (an answer of "not valid" pauses the connection, as a refused send does; no answer pauses nothing), and the Dataset Quality API gives the ad sets that use the event, stored on the row for the card's **In Meta** panel. So a customer who removes AdTo in Meta Business Settings is noticed within about half an hour without an install having to fail. The 30 minutes are chosen with Meta's rule for Marketing API access in mind, which counts an app's calls.
+`checkDueMetaConnections` (`apps/worker/src/metaconnect.ts`) takes up to 20 such connections that still hold a token and were last checked 30 minutes ago or never: switched on or off, running or paused for their dataset. For each it makes up to two calls to Meta: `debug_token`, with the server's own app token, asks whether Meta still accepts the connection's token, and, for a connection that is not paused, the Dataset Quality API gives the ad sets that use the event, stored on the row for the card's **In Meta** panel. An answer of "not valid" pauses the connection, as a refused send does, and deletes the token from the row: it is dead, and only a new login or a pasted token resumes. So a customer who removes AdTo in Meta Business Settings is noticed within about half an hour without an install having to fail. The 30 minutes are chosen with Meta's rule for Marketing API access in mind, which counts an app's calls.
 
-Daily:
+When Meta cannot be reached (no response, a 5xx, or its error 1 or 2), nothing is paused and the connection is not counted as checked, so the next run asks again. The panel keeps what Meta last said, with its own time, and the failure is stored beside it (`in_meta_failed_at`, `in_meta_error`) until the next answer.
 
-- `renewExpiringMetaTokens` exchanges a token that expires within 30 days for a new 60-day one, and records `app.meta_conversions_token_renewed` in the audit log. A token that never expires, Meta's default, is never touched.
-- `purgeMetaPending` deletes logins nobody picked a dataset for:
+Also on every trigger, `purgeMetaPending` deletes the logins nobody picked a dataset for, with their tokens, once their 15 minutes are over (within a minute where the minute trigger runs, within the hour otherwise):
 
 ```sql
 DELETE FROM meta_oauth_pending WHERE expires_at < <now>
 ```
+
+Daily, `renewExpiringMetaTokens` exchanges a token that expires within 30 days for a new 60-day one, and records `app.meta_conversions_token_renewed` in the audit log. A paused connection's token is renewed too while the row still holds one, so a long pause for the dataset does not let it run out. A token that never expires, Meta's default, is never touched.
 
 ## Expired temporary links (daily)
 

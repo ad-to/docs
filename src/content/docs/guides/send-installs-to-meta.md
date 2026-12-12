@@ -39,7 +39,7 @@ In the AdTo dashboard open **Apps**, the app, **Integrations → Meta Conversion
 
 1. Press **Connect with Facebook**. Meta's dialog opens.
 2. In Meta's dialog choose your business portfolio and the dataset AdTo may send to, and confirm. AdTo asks for two permissions, `ads_read` and `business_management`. It asks for no ad account and no Page, and cannot create or change ads.
-3. Back on the card, AdTo shows the business by name and its datasets. Pick the dataset and press **Connect**. You have 15 minutes; after that, press **Connect with Facebook** again.
+3. Back on the card, AdTo shows the business by name and its datasets. Pick the dataset and press **Connect**. AdTo first reads that dataset with the login: if the business lists a dataset the login may not use, the card says so and you pick another. You have 15 minutes; after that the login is deleted, and you press **Connect with Facebook** again.
 
 The card then reads **Connected to Meta**, with the business, the dataset and who connected it. Installs are sent as `Lead` until you choose [another event name](#choose-the-event-name).
 
@@ -162,7 +162,8 @@ The test event names no install and no tap. The only user agent in it is the bro
 |---|---|
 | Meta is unreachable, answers with a server error, or reports a rate limit | Tries again after 1, 5, 30 and 120 minutes, then 12 and 24 hours, then daily. |
 | The token is expired, revoked or wrong | Pauses the connection and says so on the card and in the [audit log](/dashboard/settings/#audit-log). Nothing is sent while paused. Save a new token and everything that waited goes out. |
-| Meta no longer accepts AdTo's access to your business (connected with Facebook) | The same pause, with the text "Meta no longer accepts AdTo's access to this business". It happens when someone removes AdTo under Connected apps in Meta Business Settings. AdTo notices within about half an hour even when no install arrives, because it asks Meta about each login every 30 minutes. Press **Connect again**, or paste an access token; saving a setting does not resume it. |
+| Meta no longer accepts AdTo's access to your business (connected with Facebook) | The same pause, with the text "Meta no longer accepts AdTo's access to this business". It happens when someone removes AdTo under Connected apps in Meta Business Settings. AdTo notices within about half an hour even when no install arrives, because it asks Meta about each login every 30 minutes. The token is dead, so AdTo deletes it; the dataset, your settings and the log stay. Press **Connect again**, or paste an access token; saving a setting does not resume it. |
+| Meta asks AdTo to delete the data of the Facebook login that connected the app | The connection pauses and the card says so. AdTo deletes that login's token and the ID Meta gave it; the dataset, your settings and the log stay. Press **Connect again**, or paste an access token. |
 | Meta does not know the dataset ID, or the token may not send to it | The same pause. Check both and save again. For a login: change the dataset, or connect again and include it. |
 | Meta rejects the event itself | The event is marked failed with Meta's message, and is not retried. |
 
@@ -170,7 +171,7 @@ Meta accepts no event older than 7 days, so an install that waited that long is 
 
 ## In Meta
 
-For an app connected with Facebook, the card has an **In Meta** panel: the ad sets in your Meta account that use the event AdTo sends from this dataset, each with its objective, its spend as Meta reports it, and whether it uses the event for **Optimisation** or only for **Targeting**. It comes from Meta's Dataset Quality API. AdTo reads it when you open the card if its copy is more than 5 minutes old, every 30 minutes in the background, and when you press **Refresh**.
+For an app connected with Facebook, the card has an **In Meta** panel: the ad sets in your Meta account that use the event AdTo sends from this dataset, each with its objective, its spend as Meta reports it, and whether it uses the event for **Optimisation** or only for **Targeting**. It comes from Meta's Dataset Quality API. AdTo reads it when you open the card if its copy is more than 5 minutes old, every 30 minutes in the background, and when you press **Refresh**, though never more than once a minute for one connection.
 
 When no ad set optimises on the event, the panel says:
 
@@ -178,14 +179,16 @@ When no ad set optimises on the event, the panel says:
 
 AdTo is then sending installs that no campaign is tuned by. In Ads Manager, set an ad set's conversion event to that event on this dataset, or change **Send each install as** to the event your ad sets already use.
 
-If Meta does not answer, the panel says so with Meta's message. Sending is not affected, and the connection is not paused. A connection made with a pasted token has no panel: that token can only send.
+If Meta refuses to say, the panel shows Meta's message. If Meta cannot be reached, the panel keeps what Meta last said, with the time it was read and a line saying the latest try failed, and AdTo asks again every minute until Meta answers. Either way sending is not affected, and the connection is not paused. A connection made with a pasted token has no panel: that token can only send.
 
 ## Disconnect
 
-- **Connected with Facebook:** press **Disconnect**. AdTo asks Meta to end the token, then deletes the token, the business and dataset details and the delivery log. The card then links to **Connected apps** in Meta Business Settings (`https://business.facebook.com/latest/settings/connected_apps/`), where you can remove AdTo from the business itself; that step is yours, AdTo cannot do it for you. If another of your apps is connected through the same business, its access stays and only this app's connection is deleted.
+- **Connected with Facebook:** press **Disconnect**. AdTo asks Meta to end the token, then deletes the token, the business and dataset details and the delivery log. The card then links to **Connected apps** in Meta Business Settings (`https://business.facebook.com/latest/settings/connected_apps/`), where you can remove AdTo from the business itself; that step is yours, AdTo cannot do it for you. Each login has its own token, so disconnecting one app leaves your other apps connected, to the same business or another.
 - **Connected with a token:** press **Remove**. AdTo deletes the token and the log. The token is your own: delete it in Events Manager if you no longer want it to exist.
 
-Deleting the app does the same as disconnecting it. If you remove AdTo under Connected apps first, the connection pauses within about half an hour and nothing more is sent. If you ask Meta to have AdTo delete your data there, Meta tells AdTo, AdTo removes the connections made with that login, and the [audit log](/dashboard/settings/#audit-log) records it.
+Deleting the app does the same as disconnecting it. Logging in again on a connected app replaces its token, and AdTo asks Meta to end the earlier one.
+
+If you remove AdTo under Connected apps first, the connection pauses within about half an hour, AdTo deletes the token Meta no longer accepts, and nothing more is sent. If you ask Meta to have AdTo delete your data there, Meta tells AdTo: AdTo deletes the token that login gave and the ID Meta gave it, pauses the connection, and the [audit log](/dashboard/settings/#audit-log) records it. In both cases the business and dataset names, the ad sets and the delivery log stay in your AdTo account until you press **Disconnect**.
 
 ## The delivery log
 

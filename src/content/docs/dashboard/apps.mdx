@@ -178,11 +178,11 @@ There are two ways to connect, and either can replace the other.
 |---|---|
 | **Connect with Facebook** | Opens Meta's login. You choose your business and the dataset AdTo may send to. AdTo asks for no ad account and no Page. |
 | **Use an access token instead** | Opens the dataset ID and access token fields below. |
-| **Pick the dataset installs go to** | After the login: the business by name, and its datasets by name, ID and last event. Pick one and press **Connect**. The list waits 15 minutes. When Meta will not list the datasets, a **Dataset ID** field takes the ID instead and AdTo checks it with the login. **Cancel** deletes the login. |
+| **Pick the dataset installs go to** | After the login: the business by name, and its datasets by name, ID and last event. Pick one and press **Connect**; AdTo reads the dataset with the login first and says so when the login may not use it. The list waits 15 minutes, then the login is deleted. When Meta will not list the datasets, a **Dataset ID** field takes the ID instead. **Cancel** deletes the login. |
 | **Connected to Meta** | The business and the dataset by name and ID, and the member who connected, with the date. No person's Facebook name: the access belongs to the business. |
 | **Change dataset** | Lists the business's datasets again and saves another one. |
-| **Connect again** | The login once more: after a pause, or to choose another business. Your settings stay. |
-| **Disconnect** | After a confirmation, ends AdTo's access at Meta and deletes the token, the business and dataset details and the log. The card then links to **Connected apps** in Meta Business Settings, where you remove AdTo from the business itself. |
+| **Connect again** | The login once more: after a pause, or to choose another business. Your settings stay, and AdTo asks Meta to end the earlier login's token. |
+| **Disconnect** | After a confirmation, asks Meta to end the token and deletes the token, the business and dataset details and the log. The card then links to **Connected apps** in Meta Business Settings, where you remove AdTo from the business itself. |
 | **In Meta** | The ad sets that use the event AdTo sends in this dataset: objective, spend, and whether each uses it for **Optimisation** or **Targeting**. An amber note says "No ad set optimises on Lead in this dataset, so Meta is not learning from these installs." when none does. **Refresh** reads Meta again. |
 
 **With an access token**, always available:
@@ -203,7 +203,7 @@ There are two ways to connect, and either can replace the other.
 
 The event name, the test event code, the three switches, **Save** and **Send test event** are the same for both ways.
 
-An amber note "Sending is paused" appears when Meta refused the token or the dataset. Nothing is sent while it shows; installs wait for up to 7 days and go out when you save a working token or dataset ID. For a connection made with Facebook the note reads "Meta no longer accepts AdTo's access to this business": press **Connect again**, or paste an access token. Saving a setting does not resume it.
+An amber note "Sending is paused" appears when Meta refused the token or the dataset. Nothing is sent while it shows; installs wait for up to 7 days and go out when you save a working token or dataset ID. For a connection made with Facebook the note reads "Meta no longer accepts AdTo's access to this business", or says that Meta asked AdTo to delete the data of the login that connected the app. In both cases AdTo has deleted that login's token and kept the dataset, the settings and the log: press **Connect again**, or paste an access token. Saving a setting does not resume it.
 
 Below the form: installs sent in the last 24 hours and 7 days, how many are waiting, how many failed, how many were held back and why, and the latest 20 rows with Meta's answer. The card is unavailable in a test environment and in support mode.
 
