@@ -80,15 +80,19 @@ UPDATE meta_capi_deliveries SET status = 'failed' WHERE status = 'pending' AND e
 
 Only on a server with a Meta app (`META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID`), and only for connections made with [Connect with Facebook](/guides/send-installs-to-meta/#connect-with-facebook).
 
-`checkDueMetaConnections` (`apps/worker/src/metaconnect.ts`) takes up to 20 such connections that still hold a token and were last checked 30 minutes ago or never: switched on or off, running or paused for their dataset. For each it makes up to two calls to Meta: `debug_token`, with the server's own app token, asks whether Meta still accepts the connection's token, and, for a connection that is not paused, the Dataset Quality API gives the ad sets that use the event, stored on the row for the card's **In Meta** panel. An answer of "not valid" pauses the connection, as a refused send does, and deletes the token from the row: it is dead, and only a new login resumes. So a customer who removes AdTo in Meta Business Settings is noticed within about half an hour without an install having to fail. The 30 minutes are chosen with Meta's rule for Marketing API access in mind, which counts an app's calls.
+`checkDueMetaConnections` (`apps/worker/src/metaconnect.ts`) takes up to 20 such connections that still hold a token and were last checked 30 minutes ago or never: switched on or off, running or paused for their dataset. For each it makes up to two calls to Meta: `debug_token`, with the server's own app token, asks whether Meta still accepts the connection's token, and, for a connection that is not paused, the Dataset Quality API gives the ad sets that use the event, stored on the row for the card's **In Meta** panel. An answer of "not valid" pauses the connection, as a refused send does, and deletes the token from the row: it is dead, and only a new login resumes. The same happens when the Dataset Quality read itself is refused for the token (Meta's error 190). So a customer who removes AdTo in Meta Business Settings is noticed within about half an hour without an install having to fail. The 30 minutes are chosen with Meta's rule for Marketing API access in mind, which counts an app's calls.
 
 When Meta cannot be reached (no response, a 5xx, or its error 1 or 2), nothing is paused and the connection is not counted as checked, so the next run asks again. The panel keeps what Meta last said, with its own time, and the failure is stored beside it (`in_meta_failed_at`, `in_meta_error`) until the next answer.
 
-Also on every trigger, `purgeMetaPending` deletes the logins nobody picked a dataset for, with their tokens, once their 15 minutes are over (within a minute where the minute trigger runs, within the hour otherwise):
+Also on every trigger, `purgeMetaPending` takes the logins nobody picked a dataset for once their 15 minutes are over (within a minute where the minute trigger runs, within the hour otherwise), 20 a run. Each one's token is revoked at Meta first, unless a connection or another waiting login holds the same token, so no working token is left behind; then the rows are deleted, whether or not Meta answered:
 
 ```sql
-DELETE FROM meta_oauth_pending WHERE expires_at < <now>
+SELECT * FROM meta_oauth_pending WHERE expires_at < <now> ORDER BY expires_at LIMIT 20
+-- GET /oauth/revoke for each token nobody else holds, then:
+DELETE FROM meta_oauth_pending WHERE id IN (<those rows>)
 ```
+
+On a server where apps are connected and one of `META_APP_ID`, `META_APP_SECRET` or `META_LOGIN_CONFIG_ID` is no longer set, the check does nothing and logs an error on every run that names the missing setting. Without `META_APP_SECRET` installs are not lost: each attempt Meta refuses is retried on the usual schedule until the secret is back.
 
 Daily, `renewExpiringMetaTokens` exchanges a token that expires within 30 days for a new 60-day one, and records `app.meta_conversions_token_renewed` in the audit log. A paused connection's token is renewed too while the row still holds one, so a long pause for the dataset does not let it run out. A token that never expires, Meta's default, is never touched.
 
