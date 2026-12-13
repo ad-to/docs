@@ -10,7 +10,7 @@ AdTo is a hosted service. Its server, dashboard and website (`ad-to/adto`) are p
 | Repository | Contents | License |
 |---|---|---|
 | `ad-to/flutter_adto` | The Flutter SDK, the `flutter_adto` package ([on pub.dev](https://pub.dev/packages/flutter_adto)) | MIT |
-| `ad-to/react-native-adto` | The React Native and Expo SDK, the `react-native-adto` package (not yet published on npm) | MIT |
+| `ad-to/react-native-adto` | The React Native and Expo SDK, the [`react-native-adto`](https://www.npmjs.com/package/react-native-adto) package on npm | MIT |
 | `ad-to/docs` | This site | Content CC BY 4.0, site code MIT |
 
 ## Repository layout

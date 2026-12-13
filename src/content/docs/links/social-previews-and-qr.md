@@ -13,7 +13,7 @@ A request is treated as a bot when it is a `HEAD` request or when its user agent
 
 Bots receive a `200` page with Open Graph tags and no redirect, and **no click is recorded**. A `HEAD` request gets the same status and headers with no body. The page is served for permanent and temporary links alike; an expired temporary link answers `410` even to bots, and an unknown slug `404`.
 
-Search engines are bots too: Google, Bing and the other crawlers on the list may read a link, but the page tells them not to index it, so links (an invite that carries its sender, for example) stay out of search results. The fetchers that social and chat platforms use to draw a card index nothing, and get the page without that instruction. A crawler the list does not know is treated as a visitor: it is redirected like one, or gets [the QR page](#the-qr-page), which says `noindex` as well.
+Search engines are bots too: Google, Bing and the other crawlers on the list may read a link, but the page tells them not to index it, so links (an invite that carries its sender, for example) stay out of search results. The fetchers that social and chat platforms use to draw a card index nothing, and get the page without that instruction. A crawler the list does not know is treated as a visitor: it is redirected like one, or gets [the QR page](#the-qr-page), which says `noindex` as well. Meta's ad review is one such crawler: it is routed like a visitor too, but records no click (see [When the click is recorded](/links/how-a-tap-is-routed/#when-the-click-is-recorded)).
 
 ## The tags
 

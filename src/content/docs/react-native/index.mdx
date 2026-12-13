@@ -7,13 +7,9 @@ sidebar:
 
 `react-native-adto` is the React Native and Expo SDK; its repository's `example/` is an Expo app that runs every flow below. It speaks the same contract as the Flutter SDK and is held to the same golden fixtures: the server's wire responses and the link-URL cases every AdTo SDK runs. Its native reads (the store install referrers, the pasteboard and the paste button, the Keychain device id) are the Flutter SDK's own Kotlin and Swift, shared as source, so both SDKs behave the same on a device. The full API is on [API reference](/react-native/api-reference/).
 
-:::caution[Pre-release]
-The SDK is not on npm yet. The API may change until its first release.
-:::
-
 ## Requirements
 
-- Expo SDK 57, or React Native 0.86 with [Expo modules](https://docs.expo.dev/bare/installing-expo-modules/) (`npx install-expo-modules` in a bare app).
+- Expo SDK 57 or 58, or React Native 0.86 to 0.88 with [Expo modules](https://docs.expo.dev/bare/installing-expo-modules/) (`npx install-expo-modules` in a bare app).
 - iOS 16.4 or newer, Android 7 (API 24) or newer.
 - A development build. The SDK has native code: in Expo Go it delivers links but registers no install and keeps nothing between launches, and says so in its debug log.
 - An SDK key (`adto_pub_…`) from the dashboard's Settings, SDK keys. Never ship the account key: it can delete links.
@@ -23,6 +19,8 @@ The SDK is not on npm yet. The API may change until its first release.
 ```sh
 npx expo install react-native-adto
 ```
+
+Setting up an Expo app from scratch? The [Expo setup guide](/react-native/expo/) goes from this command to the first attributed install, with the common errors.
 
 ## Platform setup
 
@@ -58,11 +56,18 @@ Without Expo's prebuild, add the same by hand, as in [Platform setup](/sdk/platf
 ## Initialize and handle links
 
 ```tsx
+import { Platform } from 'react-native';
 import Adto from 'react-native-adto';
 
 // Subscribe first: the link that opened the app arrives during initialize.
 Adto.onLinkClick((click) => {
-  const route = click.clickParams?.deepLink ?? click.linkResolution?.iosDeepLinkPath;
+  // Route on adto_deeplink when the URL carries one, else on the link's path for this platform.
+  const link = click.linkResolution;
+  const path =
+    Platform.OS === 'ios'
+      ? (link?.iosDeepLinkPath ?? link?.androidDeepLinkPath)
+      : (link?.androidDeepLinkPath ?? link?.iosDeepLinkPath);
+  const route = click.clickParams?.deepLink ?? path;
   if (route) router.push(`/${route}`);
 });
 

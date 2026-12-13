@@ -22,6 +22,8 @@ Links from before the tabs still land in the right place: `#billing`, a plan pic
 
 Messages appear in a banner above the cards of every tab: green for a copied or regenerated key, red for an error.
 
+Changing the account or environment in one tab does not retarget edits from another tab. If a page reports that the account changed, reload it before editing. Dashboard clients send the account id returned by `/api/admin/me` as `X-Adto-Account`; mismatched mutations return `409 account_changed`.
+
 ## Account
 
 | Field | Value |
