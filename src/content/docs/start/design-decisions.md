@@ -169,10 +169,11 @@ whenever a claim, refund or exchange rate changes a row later).
 
 **22. The web pixel keeps a first-party cookie and asks for consent where the
 law does.** `adto.js` stores its click id in a 30-day
-first-party cookie, waits for `adto.consent(true)` in the EU and EEA, the UK
-and Switzerland, treats Global Privacy Control as a no, and uses its own key
-kind (`adto_site_`), one per account. *Rejected:* `sessionStorage`, which loses
-the click when the visitor comes back in a new tab, and consent in the EU only.
+first-party cookie, waits for `adto.consent(true)` in the EU and EEA, the UK,
+Switzerland, Jersey, Guernsey and the Isle of Man, treats Global Privacy Control
+as a no, and uses its own key kind (`adto_site_`), one per account. *Rejected:*
+`sessionStorage`, which loses the click when the visitor comes back in a new
+tab, and consent in the EU only.
 *Note (2026-10-15):* an account can hold up to 10 active site keys, each with
 its own list of origins.
 *Note (2026-12-05):* before a visitor has answered, `adto.link()` may copy the
