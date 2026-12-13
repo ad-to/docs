@@ -23,4 +23,4 @@ What holds today, in the server (`adto`), the Flutter SDK (`flutter_adto`) and t
 
 The dashboard and this site are static builds: their npm packages run only while they are built, on their own sources, so a high advisory there is a build-time risk, not a running one. The dashboard's Next.js 15 bundles a PostCSS release with such advisories (GHSA-qx2v-qp2m-jg93, GHSA-6g55-p6wh-862q and two follow-ups), which need attacker-controlled CSS at build time; the Next.js 16 upgrade removes them.
 
-AdTo has not made a tagged release yet. Release notes, the supported-versions table and the first pub.dev publish come with it.
+The Flutter SDK is published as [`flutter_adto`](https://pub.dev/packages/flutter_adto) on pub.dev.
