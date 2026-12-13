@@ -39,7 +39,7 @@ These override the destination for one tap. Each value must be an http(s) URL of
 
 | Parameter | Applies to | Effect |
 |---|---|---|
-| `adto_redirect_ios`, `adto_redirect_android` | That mobile platform | Replaces the store as the destination for a visitor without the app. If the URL's host is a store (`apple.com` and subdomains on iOS; `play.google.com` or a Huawei, Samsung or Xiaomi store host on Android), the attribution tag is added; otherwise the URL is used verbatim. |
+| `adto_redirect_ios`, `adto_redirect_android` | That mobile platform | Replaces the store as the destination for a visitor without the app. On Android, a `play.google.com` URL or one on a Huawei, Samsung or Xiaomi store host gets the attribution tag. On iOS, a URL on `apple.com` or a subdomain counts as the App Store and is used as given. Any other URL is used verbatim. |
 | `adto_redirect_macos`, `adto_redirect_windows`, `adto_redirect_linux` | That desktop OS | The destination, ahead of `adto_fallback`, the link's desktop fallback, the app fallback and the QR page. |
 | `adto_redirect` | Every platform without its own `adto_redirect_<platform>` | Same as above for the platform it lands on. |
 | `adto_fallback` | Desktop, and mobile visitors with no destination at all | Used after the platform redirects and before the link's desktop fallback. Ignored on a mobile tap that has a store, custom redirect, app fallback or target. |
@@ -149,7 +149,7 @@ They come back where your server needs them to report a conversion to the networ
 
 | Parameter | Set by | Meaning |
 |---|---|---|
-| `adto_click` | AdTo | The click id, added to store URLs (inside `referrer` or `ct`), to scheme and `intent://` URLs and to the copied link. Do not add it to links you share; a reported click with an unknown id gets a fresh id. |
+| `adto_click` | AdTo | The click id, added to Google Play and OEM store URLs (inside `referrer`), to scheme and `intent://` URLs and to the copied link. Do not add it to links you share; a reported click with an unknown id gets a fresh id. |
 | `_ch` | AdTo | The marker of the one-shot client-hints redirect in front of the interstitial. |
 | `_ipad` | AdTo | The answer of the touch check in front of a Mac Safari tap: `1` for an iPad asking for desktop sites, `0` for a Mac. |
 | `_ref` | AdTo | The origin of the page that linked to a Mac Safari tap, carried past the touch check (whose own page would otherwise be the referrer). |
@@ -157,7 +157,7 @@ They come back where your server needs them to report a conversion to the networ
 ## Validation and what reaches the destination
 
 Each invalid parameter is dropped on its own; the rest still apply, and routing continues as if the dropped one were absent. The visitor is sent to the destination URL as configured. AdTo adds only these:
-- **Store tags:** `ct` on the App Store, `referrer` on Google Play and the OEM stores.
+- **Store tags:** `referrer` on Google Play and the OEM stores. App Store URLs get none.
 - **The click id:** `adto_click` on scheme and intent URLs. Web destinations get it too on a link with **Add the click id to website destinations** on (see [Web pixel](/sdk/web/)).
 - **The link's own UTM values,** on web destinations.
 - **The tap's own parameters,** on web destinations, for a link with **Pass the link's query parameters to website destinations** on (see [Your own parameters](#your-own-parameters)). Social-preview bots and the QR code ignore parameters entirely; see [Social previews and the QR page](/links/social-previews-and-qr/).

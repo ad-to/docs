@@ -7,7 +7,7 @@ sidebar:
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-A deterministic signal carries the click id itself, so the server can credit the exact click regardless of IP changes, shared networks or time elapsed. When AdTo sends a visitor to a store it tags the store URL: Google Play and the OEM stores get `referrer=adto_click={id}&adto_l={username}/{slug}` (one URL-encoded value), and the App Store gets `ct=adto_click={id}`. The SDK reads these signals back on the first launch and sends them with the install registration. A verdict built from one of them has `matchConfidence: 'guaranteed'`.
+A deterministic signal carries the click id itself, so the server can credit the exact click regardless of IP changes, shared networks or time elapsed. When AdTo sends a visitor to Google Play or an OEM store it tags the store URL with `referrer=adto_click={id}&adto_l={username}/{slug}` (one URL-encoded value). The App Store passes nothing from its URL to the app, so on iOS the click id travels in a [copied link](#pasteboard-read-on-the-first-launch) instead. The SDK reads these signals back on the first launch and sends them with the install registration. A verdict built from one of them has `matchConfidence: 'guaranteed'`.
 
 The `adto_l` tag names the link, so the server can still attribute the install when the web click row never landed (for example a browser that never retried the client-hints redirect): it synthesizes the click from the referrer.
 
