@@ -45,7 +45,7 @@ The event counts for the link of the click in `adto_click` when the visitor land
 
 | `data-consent` on the script | Behaviour |
 |---|---|
-| `auto` (default) | The script asks the server where the visitor is. In the EU and EEA, the UK and Switzerland, and wherever the server cannot tell the visitor's country, it stores nothing and sends nothing until `adto.consent(true)`; elsewhere it starts at once. |
+| `auto` (default) | The script asks the server where the visitor is. In the EU and EEA, the UK, Switzerland, Jersey, Guernsey and the Isle of Man, and wherever the server cannot tell the visitor's country, it stores nothing and sends nothing until `adto.consent(true)`; elsewhere it starts at once. |
 | `required` | Always waits for `adto.consent(true)`. |
 | `granted` | Your page already has consent; it starts at once. |
 
