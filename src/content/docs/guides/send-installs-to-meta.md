@@ -100,8 +100,10 @@ One request per install, to `https://graph.facebook.com/v27.0/<dataset ID>/event
 | `event_id` | The AdTo install id. |
 | `event_source_url` | The link that was tapped, without its query string. |
 | `fbc` | `fb.1.`, the tap's time in milliseconds, and the `fbclid` exactly as Meta sent it. |
-| `client_user_agent` | The user agent of the browser that tapped the link. Meta requires it for website events. |
+| `client_user_agent` | The user agent of the installer's browser. Meta requires it for website events. |
 | `access_token`, `appsecret_proof` | The token Meta gave AdTo for your business, and a proof that the request comes from AdTo's own Meta app. Both go in the request body, never in a URL. |
+
+If someone installs from a shared landing URL, the original tap supplies the link and `fbc`. Device and browser details come from the installer's own banner tap.
 
 Nothing else about the person is sent: no IP address, no device id, no advertising ID, no customer id, no email or phone number.
 
