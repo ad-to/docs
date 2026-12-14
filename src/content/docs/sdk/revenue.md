@@ -58,7 +58,7 @@ A refund is subtracted from the link's net revenue and is credited to the same l
 
 ## Google Play transaction ids
 
-On Google Play, pass the order id as `transactionId` and the purchase token as `originalTransactionId`. The token stays the same across a subscription's renewals, so it plays the part Apple's original transaction id plays, and Play's notifications name it:
+On Google Play, pass the order id as `transactionId` and the purchase token as `originalTransactionId`. Send the whole token. For tokens longer than 128 characters, AdTo stores a SHA-256 hash and uses it to match notifications. The token stays the same across a subscription's renewals, so it plays the part Apple's original transaction id plays, and Play's notifications name it:
 
 ```dart
 // in_app_purchase on Android
@@ -90,11 +90,11 @@ The server checks Apple's signature against Apple Root CA - G3 and that the tran
 
 ## Store notifications
 
-The stores can report purchases, renewals and refunds themselves, including renewals that happen while the app is closed and refunds the app never hears about. Turn it on per app in the dashboard: **Apps → your app → Store notifications → Turn on**. It shows two URLs; each contains a token that names the app, and **New URLs** replaces them.
+The stores can report purchases, renewals and refunds themselves, including renewals that happen while the app is closed and refunds the app never hears about. Turn it on per app in the dashboard: **Apps → your app → Store notifications → Turn on store notifications**. It shows two URLs; each contains a token that names the app, and **New URLs** replaces them.
 
 ### App Store
 
-In App Store Connect, open the app, then **App Information → App Store Server Notifications**, choose **Version 2** and paste the App Store URL for Production. For Sandbox, paste the URL of the same app in your [test environment](/dashboard/settings/#test-environment): switch the dashboard to **Test**, then **Apps → your app → Store notifications → Turn on**. Sandbox purchases (TestFlight, App Review and Sandbox test accounts) then count in the test environment. Sent to the live URL, a Sandbox notification is logged as `sandbox` and changes nothing. The server verifies each notification and the transaction inside it against Apple Root CA - G3 and refuses one for another bundle ID than the app's, with a `422` so Apple sends it again: once you fix the app's bundle ID, the next attempt is recorded. A recorded purchase is also sent to your webhooks as `event.conversion` with `source: "store"`.
+In App Store Connect, open the app, then **App Information → App Store Server Notifications**, choose **Version 2** and paste the App Store URL for Production. For Sandbox, paste the URL of the same app in your [test environment](/dashboard/settings/#test-environment): switch the dashboard to **Test**, then **Apps → your app → Store notifications → Turn on store notifications**. Sandbox purchases (TestFlight, App Review and Sandbox test accounts) then count in the test environment. Sent to the live URL, a Sandbox notification is logged as `sandbox` and changes nothing. The server verifies each notification and the transaction inside it against Apple Root CA - G3 and refuses one for another bundle ID than the app's, with a `422` so Apple sends it again: once you fix the app's bundle ID, the next attempt is recorded. A recorded purchase is also sent to your webhooks as `event.conversion` with `source: "store"`.
 
 | Notification | Recorded as |
 |---|---|
@@ -108,7 +108,7 @@ In App Store Connect, open the app, then **App Information → App Store Server 
 
 ### Google Play
 
-Play publishes real-time developer notifications to a Pub/Sub topic (Play Console → **Monetization setup**). In Google Cloud, create a **push** subscription on that topic with the Play URL as the endpoint, turn on authentication, and pick a service account. Enter that account's email under **Pub/Sub service account** in the dashboard: the server refuses a push whose Google-signed token is for another account or another URL, and a notification for another package than the app's.
+Play publishes real-time developer notifications to a Pub/Sub topic (Play Console → **Monetization setup**). In Google Cloud, create a **push** subscription on that topic with the Play URL as the endpoint, turn on authentication, and pick a service account. Enter that account's email under **Pub/Sub account** and select **Save**. AdTo refuses pushes signed for another account or URL and notifications for another package.
 
 Play's notifications carry no price and, for renewals, no order id. So:
 
@@ -121,21 +121,23 @@ Play's notifications carry no price and, for renewals, no order id. So:
 | subscription or one-time `PURCHASED` | the purchase the app reported for that token is marked as store-confirmed |
 | renewals and everything else | logged only; report renewals from the app |
 
-A notification that names a token or order the app never reported is logged as `unmatched`.
+AdTo matches a purchase token against `originalTransactionId`. If the app omitted that field, AdTo checks `transactionId` instead. The product ID can be shared by many subscribers, so it cannot identify a subscription. If a notification needs a purchase the app never reported, the result is `unmatched`.
 
 Play's notifications don't say whether a purchase was made by a license tester. A test purchase the app reports with your live key counts as a live one, so report test purchases with the [test environment](/dashboard/settings/#test-environment)'s key.
 
 ### Counted once
 
-Store rows and the app's reports are the same rows: one per store, transaction id and type. A transaction the app already reported is confirmed by the store's notification (the store's amount wins, and the row is marked store-verified) instead of being counted again. A transaction the store reported first takes the link and install of the app's report when it arrives. A renewal or refund is credited to the link of the subscription's first purchase. The stores resend a notification until it is acknowledged; a resend changes nothing.
+Store rows and the app's reports are the same rows: one per store, transaction id and type. A transaction the app already reported is confirmed by the store's notification (the store's amount wins, and the row is marked store-verified) instead of being counted again. A transaction the store reported first takes the link and install of the app's report when it arrives. A renewal or refund is credited to the link of the subscription's first purchase. AdTo keeps notification IDs for 90 days and skips repeat deliveries of a notification it already accepted. If you correct a bundle ID or package name after a rejection, AdTo processes the next delivery.
 
-The last 20 notifications of the app, with what each did (`recorded`, `updated`, `duplicate`, `ignored`, `unmatched`, `test`, `rejected`, `sandbox`), are listed under the URLs. The log is kept for 90 days.
+Changes to auto-renew can arrive out of order. AdTo uses the provider's event time for App Store, Play and RevenueCat. A restore removes the latest cancel for that subscription if it was still in effect at the time. A restore with no matching cancel is logged as `unmatched`. While the restore is in the log, a late cancel with the same or an earlier timestamp is `ignored`. A newer cancel still counts.
+
+Select **Deliveries** to see the last 20 notifications for the app and their results (`recorded`, `updated`, `duplicate`, `ignored`, `unmatched`, `test`, `rejected`, `sandbox`).
 
 ## RevenueCat
 
 If the app sells through [RevenueCat](https://www.revenuecat.com/), RevenueCat can report purchases, renewals, cancellations and refunds instead of the stores. Prices then arrive for Google Play too, and the app doesn't need to call `trackConversion`. RevenueCat's webhooks come with its Pro plan.
 
-An app uses either store notifications or RevenueCat, not both: the two can name a Google Play purchase differently, and it would count twice. In the dashboard, **Apps → your app → Store notifications → Use RevenueCat instead** turns RevenueCat on (and the store notification URLs off). It shows a URL and an authorization value. The value is shown only then, so copy it straight away; **New URL and value** makes new ones and stops the old ones.
+Use one source per app to avoid counting the same Play purchase twice under different IDs. In **Apps → your app → Store notifications**, select **Use RevenueCat**. If store notifications are already on, confirm the switch to disable both store URLs. Copy the webhook URL and authorization value into RevenueCat. The dashboard shows the value only once. **New URL and value** replaces both and disables the old ones.
 
 In RevenueCat, open **Integrations → Webhooks**, add a webhook with the URL, paste the value as the **authorization header value**, and send it production events. Use **Send test event** to check it: the dashboard lists it as `test`. A request without the value is refused with `401`. Sandbox events are logged as `sandbox` and never count as revenue.
 
@@ -159,9 +161,9 @@ RevenueCat's anonymous IDs (`$RCAnonymousID:…`) are never matched. A purchase 
 | `TEST` | logged only |
 | anything else, and stores other than the App Store and Google Play | logged and ignored |
 
-The list of deliveries under the webhook URL names the store of each event as RevenueCat does (`APP_STORE`, `PLAY_STORE`, `STRIPE`, `RC_BILLING`, `AMAZON`, `PROMOTIONAL`, …), so you can see how much comes from stores AdTo does not count.
+Open **Deliveries** under the webhook URL to see the app's last 20 notifications. When available, the store appears under RevenueCat, including for ignored events such as `STRIPE`, `RC_BILLING`, `AMAZON` or `PROMOTIONAL`. The store is blank when RevenueCat omits it or the event predates store logging.
 
-A RevenueCat row never changes a row the stores verified, and fills in the amount of a row the app reported first. Its `event.conversion` webhook carries `source: "revenuecat"`. RevenueCat retries an event it couldn't deliver for about 80 minutes; a resend changes nothing.
+A RevenueCat purchase leaves a store-verified purchase intact and fills in the amount of a purchase the app reported first. Its `event.conversion` webhook carries `source: "revenuecat"`. RevenueCat retries an event it couldn't deliver for about 80 minutes; a resend changes nothing.
 
 ## One currency
 
@@ -173,7 +175,7 @@ The server fetches the rates once a day. An amount in a currency whose rate it d
 
 | Field | From |
 |---|---|
-| `transaction_id`, `original_transaction_id` | `transactionId`, `originalTransactionId`, up to 128 characters |
+| `transaction_id`, `original_transaction_id` | `transactionId`, `originalTransactionId`, up to 128 characters each. Send the full Play token as `originalTransactionId`. |
 | `product_id` | `productId` |
 | `store` | `app_store` or `play` |
 | `purchase_type` | `one_time` or `subscription` |

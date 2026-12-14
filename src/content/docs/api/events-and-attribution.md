@@ -29,7 +29,7 @@ Each event:
 | `metadata` | JSON | no | Stored as sent. |
 | `client_timestamp` | string, 64 | no | Device clock. |
 | `transaction_id` | string, 128 | no | Conversions: the store transaction. Stored once per `store` and `transaction_type`; a repeat is a duplicate. |
-| `original_transaction_id` | string, 128 | no | Conversions: the subscription's first purchase. A renewal, refund or cancel inherits that purchase's `install_id` and link. |
+| `original_transaction_id` | string, 128 except for Play tokens | no | Conversions: the subscription's first purchase. For Play send the full purchase token. AdTo stores a SHA-256 hash if it exceeds 128 characters. A renewal, refund or cancel inherits that purchase's `install_id` and link. |
 | `product_id` | string, 200 | no | Conversions. |
 | `store` | `app_store` or `play` | no | Conversions. |
 | `purchase_type` | `one_time` or `subscription` | no | Conversions. |
@@ -127,7 +127,7 @@ Google Play real-time developer notifications, pushed by a Pub/Sub push subscrip
 
 | Status | Body |
 |---|---|
-| 200 | `{"ok": true, "outcome": "…"}` as above |
+| 200 | `{"ok": true, "outcome": "…"}` with `recorded`, `updated`, `duplicate`, `ignored`, `unmatched` or `test` |
 | 400 | `The body is not a Pub/Sub push message` |
 | 401 | `{"error": {"code": "invalid_token", …}}` |
 | 403 | No service account saved for the app |

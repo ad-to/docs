@@ -144,12 +144,12 @@ Shown for a saved app. **Turn on store notifications** creates the app's two URL
 |---|---|
 | **App Store Server Notifications URL** | Paste it in App Store Connect → the app → App Information → App Store Server Notifications, Version 2, for Production; for Sandbox, paste the URL from your [test environment](/dashboard/settings/#test-environment). Needs the app's iOS bundle ID. |
 | **Google Play Pub/Sub push endpoint** | The endpoint of a Pub/Sub push subscription on the topic named in Play Console → Monetization setup, with authentication on. Needs the app's Android package. |
-| **Pub/Sub service account** | The service account of that subscription. **Save account** stores it; pushes signed for any other account are refused. |
+| **Pub/Sub account** | The service account of that subscription. **Save** stores it; pushes signed for any other account are refused. |
 | **New URLs** | Replaces both URLs after a confirmation; the old ones stop working at once. |
 | **Turn off** | Deletes both URLs after a confirmation. |
-| **Refresh** | Reloads the list below. |
+| **Deliveries** | Shows the last 20 notifications for this app, including any from a previous source. **Refresh** reloads the list. |
 
-Below the buttons, the last 20 notifications: time received, store, notification type (with subtype and a non-production environment), transaction id, and the result (`recorded`, `updated`, `duplicate`, `ignored`, `unmatched`, `test`, `rejected`, `sandbox`). A RevenueCat event also shows the store RevenueCat names for it. What each notification records is on [Revenue](/sdk/revenue/#store-notifications).
+Each row shows the time received, store, notification type (with subtype and a non-production environment), transaction id, and the result (`recorded`, `updated`, `duplicate`, `ignored`, `unmatched`, `test`, `rejected`, `sandbox`). A RevenueCat event also shows the store if the webhook supplied one and AdTo logged it. What each notification records is on [Revenue](/sdk/revenue/#store-notifications).
 
 ### Meta ads
 
