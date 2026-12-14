@@ -234,6 +234,7 @@ App fields and their validation messages (`400`). Every text field is trimmed be
 | `mobile_interstitial`, `ios_tap_to_store`, `desktop_qr` | Truthy stores 1, else 0 |
 | `fraud_block_rules` | Array of [fraud rule](/start/fraud-rules/) names that act instead of only flagging; stored each once, in the rule list's order; `[]` by default. Anything else is a 400: `fraud_block_rules must be an array of rule names`, `fraud_block_rules: unknown rule "<name>"`, `fraud_block_rules: click_reuse never earns credit, so it cannot be blocked`. `GET /api/admin/apps` returns it as an array. |
 | `mmp_handoff` | `true` or `false` (anything else is a 400): add `clickid` (and `pid`) to AppsFlyer, Singular and Adjust tracking-link destinations |
+| `play_campaigns_enabled` | `true` or `false` (anything else is a 400: `play_campaigns_enabled must be true or false`): campaign tags for Play Console in Google Play referrers ([Play Console campaigns](/links/play-console-campaigns/)) |
 | `mmp_pid` | Optional media source for the handoff: 1 to 100 letters, digits, `.`, `-`, `_` |
 | `low_entropy_window_hours` | Whole number 1 to 720, or `null` / `""` for the deployment default: `low_entropy_window_hours must be a whole number of hours between 1 and 720` |
 | `og_title`, `og_description`, `og_image_url` | 150 characters, 150 characters, http(s) URL |

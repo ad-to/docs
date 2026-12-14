@@ -48,7 +48,7 @@ Matching is case-insensitive. A device with no recognizable brand goes to Google
 | App Store | None | The URL is used as you saved it |
 | Google Play and every OEM store | `referrer` | `adto_click=<click id>&adto_l={username}/{slug}`, URL-encoded as one value |
 
-Tagging replaces any `referrer` parameter already present on the configured URL. The `adto_l` part names the link, so an install can be attributed from the referrer alone even when the web click was never recorded.
+On a saved Google Play URL, AdTo's two keys come first and the fields of a `referrer` you saved follow them unchanged; an app can also add campaign tags for Play Console. See [Play Console campaigns](/links/play-console-campaigns/). On the OEM stores, and on a Play URL given on the tapped link, the tag replaces any `referrer` already present. The `adto_l` part names the link, so an install can be attributed from the referrer alone even when the web click was never recorded.
 
 The same rules apply to custom redirects from the tapped URL, the matching rule or the link. On iOS, AdTo treats `apple.com` and its subdomains as App Store destinations and uses the URL as saved. On Android, AdTo adds the referrer to `play.google.com` and the Huawei, Samsung and Xiaomi store hosts above. A non-store web destination can receive link-level UTM values, query parameters forwarded from the tapped URL, and `adto_click` according to the [web query settings](/links/url-parameters/#your-own-parameters). With [MMP click handoff](/guides/migrate-from-branch-adjust-appsflyer/#running-both-for-a-while) enabled, supported tracking URLs can receive `clickid` and an optional `pid`. The app's **vivo store URL** field is the way to tag vivo URLs because the store has no fixed host list.
 
