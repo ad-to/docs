@@ -24,7 +24,7 @@ Deleting an app is not in the API: it unbinds the app's links and drops its webh
 | `name` | Shown on the QR and "Opening the app" pages. |
 | `ios_bundle_id`, `ios_team_id` | `com.company.app` and the 10-character Team ID (Apple Developer → Membership). Both are needed for Universal Links. |
 | `ios_store_url` | An `apps.apple.com` URL. |
-| `ios_provider_token` | The `pt` number of an App Store Connect campaign link (1 to 20 digits), or the whole campaign link, of which only `pt` is kept. App Store URLs then carry `pt`, a `ct` naming the campaign and `mt=8`. See [App Store campaign counts](/dashboard/apps/#app-store-campaign-counts). |
+| `ios_provider_token` | Send a string of 1 to 20 digits, a nonnegative safe integer or an HTTP(S) campaign link on `apple.com` or a subdomain with a valid `pt`. Use a string for leading zeros or values above `9007199254740991`. Only the digits are stored as text. On update, omission keeps the token and `""` or `null` clears it. See the [App Store campaign rules](/links/app-stores-and-oem-routing/#which-campaign-app-store-connect-shows). |
 | `android_package` | `com.company.app`. |
 | `android_sha256_fingerprints` | Signing certificate SHA-256s, `AA:BB:…` (32 pairs): the Play App Signing one, plus your upload and debug keys for testing. On `PUT` the list replaces the old one. |
 | `android_store_url` | A `play.google.com` URL. |

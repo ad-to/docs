@@ -41,7 +41,7 @@ These override the destination for one tap. Each value must be an http(s) URL of
 
 | Parameter | Applies to | Effect |
 |---|---|---|
-| `adto_redirect_ios`, `adto_redirect_android` | That mobile platform | Sets the destination for a visitor without the app ahead of the platform's rule, link and store URLs. On iOS, AdTo uses a URL on `apple.com` or a subdomain as given. On Android, AdTo adds the [store attribution tag](/links/app-stores-and-oem-routing/) to Google Play, Huawei, Samsung and Xiaomi store URLs. Web destinations can receive link-level UTM values, [forwarded query parameters](#your-own-parameters), `adto_click` or [MMP handoff parameters](/guides/migrate-from-branch-adjust-appsflyer/#running-both-for-a-while) according to the link and app settings. |
+| `adto_redirect_ios`, `adto_redirect_android` | That mobile platform | Sets the destination for a visitor without the app ahead of the platform's rule, link and store URLs. On iOS, the [App Store campaign rules](/links/app-stores-and-oem-routing/#which-campaign-app-store-connect-shows) apply to `apps.apple.com` and `itunes.apple.com`. Other Apple URLs stay as given. On Android, AdTo adds the [store attribution tag](/links/app-stores-and-oem-routing/) to Google Play, Huawei, Samsung and Xiaomi store URLs. Web destinations can receive link-level UTM values, [forwarded query parameters](#your-own-parameters), `adto_click` or [MMP handoff parameters](/guides/migrate-from-branch-adjust-appsflyer/#running-both-for-a-while) according to the link and app settings. |
 | `adto_redirect_macos`, `adto_redirect_windows`, `adto_redirect_linux` | That desktop OS | The destination, ahead of `adto_fallback`, the link's desktop fallback, the app fallback and the QR page. |
 | `adto_redirect` | Every platform without its own `adto_redirect_<platform>` | Same as above for the platform it lands on. |
 | `adto_fallback` | Desktop, and mobile visitors with no destination at all | Used after the platform redirects and before the link's desktop fallback. Ignored on a mobile tap that has a store, custom redirect, app fallback or target. |
@@ -171,7 +171,7 @@ They come back where your server needs them to report a conversion to the networ
 ## Validation and what reaches the destination
 
 Each invalid parameter is dropped on its own; the rest still apply, and routing continues as if the dropped one were absent. The visitor is sent to the destination URL as configured. AdTo adds only these:
-- **Store tags:** `referrer` on Google Play and the OEM stores. App Store URLs get none.
+- **Store tags:** `referrer` on Google Play and the OEM stores. App Store URLs can get [campaign parameters](/links/app-stores-and-oem-routing/#which-campaign-app-store-connect-shows). AdTo never adds the click ID to them.
 - **The click id:** `adto_click` on scheme and intent URLs. Web destinations get it too on a link with **Add the click id to website destinations** on (see [Web pixel](/sdk/web/)).
 - **The link's own UTM values,** on web destinations.
 - **The tap's own parameters,** on web destinations, for a link with **Pass the link's query parameters to website destinations** on (see [Your own parameters](#your-own-parameters)). Social-preview bots and the QR code ignore parameters entirely; see [Social previews and the QR page](/links/social-previews-and-qr/).
