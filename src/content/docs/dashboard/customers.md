@@ -44,7 +44,7 @@ Opening a row loads `?id={customer_id}`. The page starts with an **← All custo
 
 ### Stats
 
-Four tiles: **Events**, **Leads** (events of type `lead`), **Conversions** (events of type `conversion`) and **Net revenue**: purchases minus refunds in your revenue currency. The profile also shows the date of the customer's **First purchase**, their first paid purchase, and **Trial started**, the date of their first [free trial](/sdk/revenue/#free-trials), when they had one. A trial start is a conversion event, so it counts under **Conversions**.
+Four tiles: **Events**, **Leads** (events of type `lead`), **Conversion events** (events of type `conversion`) and **Net revenue**: purchases minus refunds in your revenue currency. The profile also shows the date of the customer's **First purchase**, their first paid purchase, and **Trial started**, the date of their first [free trial](/sdk/revenue/#free-trials), when they had one. A trial start is a conversion event, so it counts under **Conversion events**.
 
 ### Profile
 
