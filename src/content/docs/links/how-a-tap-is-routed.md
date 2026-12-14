@@ -198,6 +198,7 @@ Each row says what the visitor sees (a straight redirect, the [tap-to-store page
 | iOS identifiers | 15 | The app has a Team ID and a bundle ID in the shapes Apple accepts. |
 | Universal Links file | 15 | The link's host serves `apple-app-site-association` as Apple reads it: answered 200 as JSON, under 128 KB, listing the app, every path covered. Checked once the iOS identifiers pass, since the file is built from them. |
 | iPhone without the app | 10 | The app has an App Store URL, or the link has a saved `ios_redirect_url`. |
+| App Store campaign counts | 0 | Shown only when the app has an [App Store provider token](/dashboard/apps/#app-store-campaign-counts) or its App Store URL has a `pt`. Fails when the App Store URL has its own `ct`, which puts every tap in that one campaign, or a `pt` with the provider token empty. It scores nothing but keeps the link out of **healthy** until fixed. |
 | Android identifiers | 15 | The app has a package and at least one SHA-256 signing fingerprint. |
 | App Links file | 15 | The link's host serves `assetlinks.json` granting `handle_all_urls` to the package with every saved fingerprint. Checked once the Android identifiers pass. |
 | Android without the app | 10 | The app has a Google Play URL, or the link has a saved `android_redirect_url`. |
