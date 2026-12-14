@@ -69,6 +69,17 @@ A filter keeps only the values chosen. Click its chip to change it; × removes i
 
 **CSV** downloads the table.
 
+### The previous period
+
+The totals, the chart and the table also show the previous period: as many days as the report's period, just before it.
+
+- **When the period runs to now** (**Today**, a **Last N days** preset, **This month**), the previous one stops at the same time of day: at 14:05, **Today** compares with yesterday up to 14:05, and **Last 7 days** with the 7 days before, the last of them up to 14:05. A finished period, such as **Yesterday**, **Last month** or past custom dates, compares whole days with whole days. **This month** on the 14th compares with the 14 days before it, not with last month.
+- **Totals:** under each number, its change and the previous number: "+43.2% from 6,985". **Conversion** shows the change of the rate, worked out before rounding as on the [Overview](/dashboard/overview/#how-deltas-work). **LTV** compares the previous period's new installs, which have had longer to earn.
+- **The chart:** a dashed, lighter line per link for the previous period, each day (or hour) against the day as many days earlier. **Previous period** above the chart hides or shows the dashed lines, and the note under the chart gives the previous period's dates. Hover a day to see both numbers.
+- **The table:** a small change under each number, the footer's totals included; hover it for the previous period's dates. **Conv.** and **Share** have none. A link with nothing in the previous period reads **new**; the split by a dimension has no changes.
+
+When the previous period starts before the data your account keeps, a note says so: its numbers are low, so the changes read high.
+
 ### Saving and sharing
 
 - **Save** stores the report. A new one needs a name, typed in the **Name** field above the settings; the top bar shows it.

@@ -28,7 +28,7 @@ Every tab opens with the [setup banner](#setup-banner), when there is a step lef
 | Control | What it does |
 |---|---|
 | **Date range**: **7 days**, **30 days**, **90 days** | Selects the time range for every tab. The default is **7 days**. Every range is whole calendar days in UTC, today included: **7 days** starts at midnight UTC 6 days ago, **30 days** 29 days ago and **90 days** 89 days ago. The totals come from the daily rollups, so only today's rows are read row by row (see [Scheduled jobs](/guides/scheduled-jobs-and-retention/#daily-rollups-both-triggers)). |
-| **Window** | The dates the range covers, such as "Nov 20 – Nov 26 UTC · against the 7 days before": the window, and the comparison window every tile's change is measured against. |
+| **Window** | The dates the range covers, such as "Nov 20 – Nov 26 UTC · against Nov 13 – Nov 19, to 14:05": the window, and the [previous period](#how-deltas-work) every tile is compared with. |
 | Live refresh | "Live · updates every minute", at the end of the date bar. Every minute the page reloads the overview numbers, but only while its tab is on screen. A hidden tab does not refresh; coming back to it refreshes at once when the last refresh is a minute old. The recent events load each time the **Activity** tab opens, and the match-confidence read-out when the **Quality** tab opens or the range changes; neither takes part in the minute refresh. |
 | **Set up with your agent** | In the top bar, on wide screens. Copies the prompt `Read https://adto.app/SKILL.md and help me get started with AdTo` to the clipboard. The label reads "Prompt copied — paste it into your agent" for two seconds. If the clipboard is blocked, a browser prompt shows the text instead. See [Automation and agents](/guides/automation-and-agents/). |
 
@@ -55,12 +55,16 @@ Viewers do not see the banner. If loading it fails, the Overview shows without i
 
 ## How deltas work
 
-Under its number, each KPI tile shows the change against the previous window of the same length (for **7 days**, the 7 days before the current 7 days), followed by "vs previous {N} days".
+Under its number, each KPI tile shows its change against the previous period, then the previous period's own number: "+9.4% from 2,325 the previous 7 days". Hover the line for the previous period's dates.
+
+The previous period is as long as the current one and ends at the same time of day. The current window runs from midnight UTC to now, today's partial day included, so the previous one runs from midnight UTC `N` days earlier to the same hour and minute `N` days ago. At 14:05 on Nov 26, **7 days** compares Nov 20, 00:00 – Nov 26, 14:05 with Nov 13, 00:00 – Nov 19, 14:05. Comparing a partial day with whole days would make every change read low in the morning and catch up by midnight.
 
 - The change is relative, rounded to one decimal: `(current − previous) ÷ previous × 100`.
-- When the previous window is 0, there is no percentage to show: the tile reads "No earlier period to compare" if the current value is above 0, and **0%** if it is 0 too.
+- When the previous period is 0, there is no percentage to show: the tile reads "from 0 the previous {N} days" with no change if the current value is above 0, and **0%** if it is 0 too.
 - Green with an up arrow and a `+` means an increase; red with a down arrow and a `−` a decrease; gray **0%** with no arrow means no change.
-- For **Conversion** the change is the relative change of the rate, not a difference in percentage points. A rate that moves from 2.0% to 3.0% shows +50%.
+- For **Conversion** the change is the relative change of the rate, not a difference in percentage points. A rate that moves from 2.0% to 3.0% shows +50%. The change is worked out before rounding, so it can differ by 0.1 from one worked out from the two rounded rates.
+- The previous period's last day is usually a day the daily rollups have already counted. When the raw rows of that day are still kept, they are read up to the cut-off time. When [retention](/guides/scheduled-jobs-and-retention/) has already deleted them, the day's total from the rollup counts in proportion to the hours before the cut-off: 14 hours and 5 minutes of a 24-hour day count 14.08 ÷ 24 of it.
+- **Unique visitors** of the previous period need the visitor hashes of the clicks, so they read low once retention has deleted that period's raw clicks.
 
 ## KPI tiles
 
@@ -85,6 +89,8 @@ Counts use the server's own timestamps, so an install counts in the window in wh
 ## The Summary chart
 
 Under the tiles, a chart of one metric per day: one point per calendar day in UTC of the range, today included, so it covers the same days as the tiles. Days with nothing show 0. Labels are short dates such as "Oct 3". It reads the raw rows through [the analytics query](/api/admin-api/#the-analytics-query), as [Breakdown](#breakdown) does.
+
+With **Compare by** set to **Nothing**, a dashed gray line draws the [previous period](#how-deltas-work), each day against the day as many days earlier: on **7 days**, Nov 26 lines up with Nov 19. Its last day stops at the same time of day as today. Hover a day to see both numbers, the previous one as "Previous period (Nov 19)". The legend under the chart reads "Clicks 2,544" for the current line and "Previous period Nov 13 – Nov 19, to 14:05 UTC" for the dashed one. With a comparison dimension there is no dashed line, since five lines of each period would not read.
 
 | Control | What it does |
 |---|---|
