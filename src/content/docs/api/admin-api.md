@@ -335,7 +335,7 @@ The dashboard's **Reports** tab: a named comparison of chosen links, run by the 
 | `DELETE /api/admin/reports/:id` | member | Delete it: its creator, or the owner | `200 {success: true}`. `403` for another person's report |
 | `POST /api/admin/reports/:id/duplicate` | member | The person's own copy, named "<name> (copy)": `{visibility?}` | `201` Report. `402 plan_required` past the cap |
 | `GET /api/admin/reports/:id/run?view=&tz=&chart_metric=&breakdown=&compare=` | any role | Run a saved report. `compare=previous` adds the previous period, as in [the analytics query](#the-analytics-query); the chart still ranks links by the period's own numbers | `200` the [analytics answer](#the-analytics-query) plus `view` |
-| `POST /api/admin/reports/run?view=&tz=…` | any role | Run one not saved yet: `{definition}` | The same. Nothing is saved or audited |
+| `POST /api/admin/reports/run?view=&tz=&chart_metric=&breakdown=&compare=` | any role | Run one not saved yet: `{definition}` | The same. Nothing is saved or audited |
 
 **A Report** is `{id, name, visibility, definition, created_by: {id, email}, mine, created_at, updated_at}`. `visibility` is `team` (the default; the whole account sees it) or `private` (its creator only; the owner sees it listed and may delete it).
 
