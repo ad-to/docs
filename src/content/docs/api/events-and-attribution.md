@@ -115,7 +115,7 @@ App Store Server Notifications v2 for one app. `:token` comes from the dashboard
 
 | Status | Body |
 |---|---|
-| 200 | `{"ok": true, "outcome": "recorded"}`; `outcome` is `recorded`, `updated`, `duplicate`, `ignored`, `unmatched` or `test` |
+| 200 | `{"ok": true, "outcome": "recorded"}`; `outcome` is `recorded`, `updated`, `duplicate`, `ignored`, `unmatched`, `test` or `sandbox` (a Sandbox notification on a live app's URL, which changes nothing) |
 | 400 | `signedPayload is required`, or the payload has no `notificationUUID` |
 | 401 | `{"error": {"code": "invalid_signature", "message": "signedPayload: <reason>"}}` |
 | 404 | `Unknown store notification URL` |

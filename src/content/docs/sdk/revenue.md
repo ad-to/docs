@@ -94,7 +94,7 @@ The stores can report purchases, renewals and refunds themselves, including rene
 
 ### App Store
 
-In App Store Connect, open the app, then **App Information → App Store Server Notifications**, choose **Version 2** and paste the App Store URL for Production. For Sandbox, paste the URL of the same app in your [test environment](/dashboard/settings/#test-environment): switch the dashboard to **Test**, then **Apps → your app → Store notifications → Turn on**. Sandbox purchases then count in the test environment; sent to the live URL, they would count as live revenue (tagged `store_environment: "Sandbox"`). The server verifies each notification and the transaction inside it against Apple Root CA - G3 and refuses one for another bundle ID than the app's, with a `422` so Apple sends it again: once you fix the app's bundle ID, the next attempt is recorded. A recorded purchase is also sent to your webhooks as `event.conversion` with `source: "store"`.
+In App Store Connect, open the app, then **App Information → App Store Server Notifications**, choose **Version 2** and paste the App Store URL for Production. For Sandbox, paste the URL of the same app in your [test environment](/dashboard/settings/#test-environment): switch the dashboard to **Test**, then **Apps → your app → Store notifications → Turn on**. Sandbox purchases (TestFlight, App Review and Sandbox test accounts) then count in the test environment. Sent to the live URL, a Sandbox notification is logged as `sandbox` and changes nothing. The server verifies each notification and the transaction inside it against Apple Root CA - G3 and refuses one for another bundle ID than the app's, with a `422` so Apple sends it again: once you fix the app's bundle ID, the next attempt is recorded. A recorded purchase is also sent to your webhooks as `event.conversion` with `source: "store"`.
 
 | Notification | Recorded as |
 |---|---|
@@ -102,6 +102,7 @@ In App Store Connect, open the app, then **App Information → App Store Server 
 | `REFUND` | a refund of that transaction |
 | `REFUND_REVERSED` | the refund is removed; the purchase counts again |
 | `DID_CHANGE_RENEWAL_STATUS` with `AUTO_RENEW_DISABLED` | a cancel (counts nothing) |
+| `DID_CHANGE_RENEWAL_STATUS` with `AUTO_RENEW_ENABLED` | the subscription's latest cancel is removed |
 | `TEST` | logged only |
 | anything else | logged and ignored |
 
@@ -116,10 +117,13 @@ Play's notifications carry no price and, for renewals, no order id. So:
 | a voided purchase (refund or chargeback) | a refund of the order the app reported, at that order's amount |
 | subscription `REVOKED` | a refund of the latest purchase the app reported for that token |
 | subscription `CANCELED` | a cancel of that purchase |
+| subscription `RESTARTED` (a cancelled subscription restored before it expired) | the latest cancel for that token is removed |
 | subscription or one-time `PURCHASED` | the purchase the app reported for that token is marked as store-confirmed |
 | renewals and everything else | logged only; report renewals from the app |
 
 A notification that names a token or order the app never reported is logged as `unmatched`.
+
+Play's notifications don't say whether a purchase was made by a license tester. A test purchase the app reports with your live key counts as a live one, so report test purchases with the [test environment](/dashboard/settings/#test-environment)'s key.
 
 ### Counted once
 
@@ -154,6 +158,8 @@ RevenueCat's anonymous IDs (`$RCAnonymousID:…`) are never matched. A purchase 
 | `REFUND_REVERSED` | the refund is removed; the purchase counts again |
 | `TEST` | logged only |
 | anything else, and stores other than the App Store and Google Play | logged and ignored |
+
+The list of deliveries under the webhook URL names the store of each event as RevenueCat does (`APP_STORE`, `PLAY_STORE`, `STRIPE`, `RC_BILLING`, `AMAZON`, `PROMOTIONAL`, …), so you can see how much comes from stores AdTo does not count.
 
 A RevenueCat row never changes a row the stores verified, and fills in the amount of a row the app reported first. Its `event.conversion` webhook carries `source: "revenuecat"`. RevenueCat retries an event it couldn't deliver for about 80 minutes; a resend changes nothing.
 
