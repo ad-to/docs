@@ -74,11 +74,11 @@ Counts use the server's own timestamps, so an install counts in the window in wh
 |---|---|---|
 | **Clicks** | | Every click in the window: web taps on your links plus clicks reported by the SDK. Requests from bots never create a click. |
 | **Unique visitors** | | The number of distinct hashed IP addresses among those clicks. It counts IP addresses, not devices or people: two phones on one Wi-Fi network are one visitor, and one phone that moves from Wi-Fi to cellular is two. |
-| **Installs** | `first installs · {n} attributed · {n} flagged` | First installs reported in the window: installs on a device the server had not seen install the app before. "Attributed" is the subset the server matched to a click; "flagged" (shown when any) the ones that tripped a [fraud rule](/start/fraud-rules/). App updates are not installs: when an existing user updates into your first build with AdTo, the SDK reports the install as an app update. When the window has any, a second line reads `{n} app updates by existing users, not counted`. |
-| **Reinstalls** | `on a device that had the app before` | Reinstalls reported in the window: the server had seen the device install the app before, or the SDK found its own first-install date on the device. They go through the same matching as any other install and are counted here instead of under Installs. |
-| **Conversion** | `attributed installs ÷ clicks` | Attributed first installs divided by clicks, as a percentage with one decimal. Organic installs had no tap to convert, so they are left out. |
+| **Installs** | `new installs · {n} attributed · {n} flagged` | New installs reported in the window: first installs (on a device the server had not seen install the app before) and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install). "Attributed" is the subset the server matched to a click; "flagged" (shown when any) the ones that tripped a [fraud rule](/start/fraud-rules/). App updates are not installs: when an existing user updates into your first build with AdTo, the SDK reports the install as an app update. When the window has any, a second line reads `{n} app updates by existing users, not counted`. |
+| **Reinstalls** | `on a device that had the app before` | Reinstalls reported in the window: the server had seen the device install the app before, or the SDK found its own first-install date on the device. They go through the same matching as any other install and are counted here instead of under Installs. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) is the exception: it counts under Installs, not here. |
+| **Conversion** | `attributed installs ÷ clicks` | Attributed new installs divided by clicks, as a percentage with one decimal. Organic installs had no tap to convert, so they are left out. |
 | **Revenue** | `tracked conversions` | Net revenue of the window: purchases minus refunds, each converted into your revenue currency (Settings) with the exchange rate of its day. Amounts whose rate is not known yet count as 0 until the daily conversion run. |
-| **Leads** | `signup events` | Events whose type is `lead`. The automatic signup lead is recorded only on a first install, never on a reinstall or an app update, so existing users signing in after an update do not count. |
+| **Leads** | `signup events` | Events whose type is `lead`. The automatic signup lead is recorded only on a first install, never on a reinstall (one that counts as a new install included) or an app update, so existing users signing in after an update do not count. |
 | **Opens** | `link re-opened the installed app` | App opens in the window: times a link opened an already installed app, as reported by the SDK. |
 | **Referrals** | `referred users who signed up` | Referrals recorded in the window whose referred user signed up (status `converted`). See [Referral programs](/guides/referral-programs/). |
 
@@ -88,7 +88,7 @@ Under the tiles, a chart of one metric per day: one point per calendar day in UT
 
 | Control | What it does |
 |---|---|
-| **Show** | The metric: **Clicks** (the default), **Installs** (first installs), **Reinstalls**, **Opens**, **Conversion** (attributed installs ÷ clicks of each day), **Leads** or **Revenue**. Selecting a tile picks its metric here too. |
+| **Show** | The metric: **Clicks** (the default), **Installs** (new installs), **Reinstalls**, **Opens**, **Conversion** (attributed installs ÷ clicks of each day), **Leads** or **Revenue**. Selecting a tile picks its metric here too. |
 | **Compare by** | **Nothing**, or any dimension [Breakdown](#breakdown) offers that the metric has data for. **Region**, **City** and **Browser** are stored on taps only, so Installs, Reinstalls, Leads and Revenue don't list them. The chart then draws the 5 largest values of that dimension over the window as lines, orange first, with a legend of each value and its total (no total for Conversion). When there are more, a note says "The 5 largest {dimension} values are shown." |
 | **Add filter** | Opens a panel: **Filter on** (a dimension), **Values** (one or more of its values, searchable), then **Keep these** or **Leave these out**, and **Add filter**. Each filter becomes a chip such as "Country is EG, SA" or "Platform is not Desktop"; **×** removes it. One filter per dimension: adding another for the same dimension replaces it. Filters stay while you change the metric or the comparison, but are not saved. |
 
@@ -98,15 +98,15 @@ Empty state, over the chart: "Nothing in this window. Try a longer range.", or "
 
 ### Installs by campaign
 
-One row per campaign: its full name, its first installs, and a bar of first installs and, lighter, reinstalls. The line under the bar names the ad network, the conversion rate (first installs ÷ clicks; left out for a bucket with no clicks), the reinstalls and the installs flagged for fraud, each when there is one.
+One row per campaign: its full name, its new installs, and a bar of new installs and, lighter, reinstalls. The line under the bar names the ad network, the conversion rate (new installs ÷ clicks; left out for a bucket with no clicks), the reinstalls and the installs flagged for fraud, each when there is one.
 
 - Each attributed install is grouped by the `utm_campaign` query parameter of the click it was matched to. `(direct)` collects matched clicks that carried no `utm_campaign`. A reinstall counts under a campaign only when a new tap won it; one routed to its first install's click is `Organic`.
 - `Organic` collects installs that were not matched to any click. It has 0 clicks, so it never shows a conversion rate.
 - An install an [ad network](/api/clicks-and-installs/#ad-networks) has counts under that network's campaign instead of `Organic`. The network has it when Apple Ads attributed it or Meta's install referrer named the ad. The bar is named for the campaign, or for its id when there is no name (Apple Ads sends ids only), or `(none)` when the network named no campaign. It has 0 clicks, and the line under its bar names the ad network.
 - Clicks are grouped by their own `utm_campaign`, so a campaign with clicks but no installs still appears, with a bar of 0.
-- Conversion per bucket is first installs ÷ clicks, one decimal.
-- The list shows the top 8 buckets, sorted by first installs, then reinstalls.
-- A row adds **flagged for fraud** when any: first installs from a tap on that campaign that tripped a [fraud rule](/start/fraud-rules/), whether credited or not. An install whose credit a blocked rule withheld is counted under `Organic` for installs but under its tap's campaign here, so a campaign that only draws fraud still shows it. If an ad network has the withheld install, its installs count under the network instead of `Organic`. A flagged install with no tap counts under its ad network's campaign, else `Organic`.
+- Conversion per bucket is new installs ÷ clicks, one decimal.
+- The list shows the top 8 buckets, sorted by new installs, then reinstalls.
+- A row adds **flagged for fraud** when any: new installs from a tap on that campaign that tripped a [fraud rule](/start/fraud-rules/), whether credited or not. An install whose credit a blocked rule withheld is counted under `Organic` for installs but under its tap's campaign here, so a campaign that only draws fraud still shows it. If an ad network has the withheld install, its installs count under the network instead of `Organic`. A flagged install with no tap counts under its ad network's campaign, else `Organic`.
 
 This chart reads the `utm_campaign` parameter on the URL people tapped. It does not read the **Campaign** field in a link's Tracking section, nor `adto_campaign`. Those values are stored on the click and returned to the app, but they do not feed this chart. See [URL parameters](/links/url-parameters/).
 
@@ -124,7 +124,7 @@ Empty state: "No clicks in this window."
 
 ## Breakdown
 
-On the **Sources** tab, under the charts, **Breakdown** puts every metric side by side for one dimension: clicks, installs (first installs), reinstalls, conversion, opens, leads, revenue and LTV (the net revenue to date of the window's first installs, per install: what an install from that source has been worth so far; app revenue only, since a website purchase has no install), per link, campaign, country, platform, OS, language, referrer, channel (the referrer and UTM values read as one source: search, social, AI assistant, email and so on, listed under [the analytics query](/api/admin-api/#the-analytics-query)), UTM value, app version, match source, ad network and ad network campaign (the network that has the install, as on [Installs](/dashboard/installs/)), install store (the App Store, Google Play or another Android store), install source (what Google Play says brought an Android install: Instagram, a Google search, Gemini, an ad), routing rule (to compare A/B variants), page button (the button a visitor took on a link page) or event source (the app, the website through `adto.js`, or a store) (the **By** menu). It covers the range selector's window, cut into days in your browser's time zone, and loads on its own rather than on the minute refresh.
+On the **Sources** tab, under the charts, **Breakdown** puts every metric side by side for one dimension: clicks, installs (new installs), reinstalls, conversion, opens, leads, revenue and LTV (the net revenue to date of the window's new installs, per install: what an install from that source has been worth so far; app revenue only, since a website purchase has no install), per link, campaign, country, platform, OS, language, referrer, channel (the referrer and UTM values read as one source: search, social, AI assistant, email and so on, listed under [the analytics query](/api/admin-api/#the-analytics-query)), UTM value, app version, match source, ad network and ad network campaign (the network that has the install, as on [Installs](/dashboard/installs/)), install store (the App Store, Google Play or another Android store), install source (what Google Play says brought an Android install: Instagram, a Google search, Gemini, an ad), routing rule (to compare A/B variants), page button (the button a visitor took on a link page) or event source (the app, the website through `adto.js`, or a store) (the **By** menu). It covers the range selector's window, cut into days in your browser's time zone, and loads on its own rather than on the minute refresh.
 
 - Click a value to keep only it. A chip appears above the table, "Country is GB"; click another value to add it to the chip.
 - Hover a row and click **−** to leave that value out instead: "Country is not US". A chip keeps values or leaves them out, not both; picking the other way for the same dimension replaces it.
@@ -156,7 +156,7 @@ Empty state: "No clicks in this window."
 
 On the **Audience** tab, under Platforms and Top countries, **Retention** answers "did the users stay?" for the installs of the last 90 days, whatever the range selector says. Two boxes filter it: **All links** or one link (installs credited to it), and **All platforms**, **iOS** or **Android**. The card loads on its own and does not take part in the minute refresh.
 
-The cohort is the first installs that carry a device id; reinstalls and app updates are left out, and a device counts once, on its first install day. A device is active on a day when the app started (the SDK's device ping, sent once a day), a link opened it, or it sent an event that day. Days are calendar days in UTC: day 1 is the UTC day after the install's, so an install at 23:30 that opens again at 00:30 is retained on day 1, and one that opens again at 23:50 the same day is not.
+The cohort is the new installs that carry a device id; the other reinstalls and app updates are left out, and a device counts once, on the day of its earliest new install in the window. A device is active on a day when the app started (the SDK's device ping, sent once a day), a link opened it, or it sent an event that day. Days are calendar days in UTC: day 1 is the UTC day after the install's, so an install at 23:30 that opens again at 00:30 is retained on day 1, and one that opens again at 23:50 the same day is not.
 
 | Part | What it shows |
 |---|---|
@@ -192,7 +192,7 @@ Empty state: "No connectivity data yet."
 
 Subtitle: "A deterministic referrer or copied link beats the fingerprint. An ad network has an install no link has, when it names the ad."
 
-Non-reinstall installs in the window, grouped by how they were matched, as bars reading `{percent} · {count}` in this order:
+New installs in the window, grouped by how they were matched, as bars reading `{percent} · {count}` in this order:
 
 | Bar | Installs counted |
 |---|---|
@@ -204,14 +204,14 @@ Non-reinstall installs in the window, grouped by how they were matched, as bars 
 
 Empty state: "No installs in this window."
 
-Inside the card, an amber box appears when at least one first install in the window carries fraud flags: `{n} first install(s) flagged for fraud`, then `· {n} acted on by a blocked rule` when an app's blocked rules acted on some, followed by a chip per rule reading `{label} · {count}` (and `({n} acted on)`). Hovering a chip explains the rule; clicking it opens [Installs](/dashboard/installs/) filtered to that rule. The total and the chips count the same first installs; one install can trip several rules. See [Fraud rules](/start/fraud-rules/).
+Inside the card, an amber box appears when at least one new install in the window carries fraud flags: `{n} new install(s) flagged for fraud`, then `· {n} acted on by a blocked rule` when an app's blocked rules acted on some, followed by a chip per rule reading `{label} · {count}` (and `({n} acted on)`). Hovering a chip explains the rule; clicking it opens [Installs](/dashboard/installs/) filtered to that rule. The total and the chips count the same new installs; one install can trip several rules. See [Fraud rules](/start/fraud-rules/).
 
 ## Match confidence & referrer health
 
 On the **Quality** tab, under How installs were matched, this panel reads a separate endpoint and answers a different question from the cards above: not how many installs, but how reliably they were matched. Its intro text: "How reliably installs were matched in the last {N} days: the confidence the server assigned, how often the store handed back the install referrer, and whether the fingerprint agreed with the referrer when both existed."
 
 :::caution[Different totals]
-The panel counts every install in the window, including reinstalls and app updates. Its totals are higher than the Installs KPI, which counts first installs only.
+The panel counts every install in the window, including reinstalls and app updates. Its totals are higher than the Installs KPI, which counts new installs only.
 :::
 
 ### Tiles
@@ -312,7 +312,7 @@ Empty state: "No events yet. Call `identify` or `trackConversion` in the SDK." S
 
 On the **Activity** tab, next to Recent events. Its subtitle: "Open one to see why it was credited, signal by signal, with its tap, opens and events." The 12 newest installs, whatever the range: a chip with how each was matched (`referrer`, `clipboard`, `fingerprint`, or `organic`), the link it was credited to, the OS and device model, a fraud chip when rules fired, and the time. **All installs** opens the [Installs](/dashboard/installs/) screen, which lists every install with filters and a Watch mode for testing. Clicking one opens the **install detail**:
 
-- **Verdict**: credited link, organic, or `credit to /{slug} withheld`, match source, confidence, reinstall, fraud flags. When an ad network has the install, its name (**Apple Ads**) replaces `organic`; the chip in the card still reads `organic`.
+- **Verdict**: credited link, organic, or `credit to /{slug} withheld`, match source, confidence, reinstall, fraud flags. On a reinstall, a line says whether it counts as a new install and why. When an ad network has the install, its name (**Apple Ads**) replaces `organic`; the chip in the card still reads `organic`.
 - **Ad network**, for an install whose app sent an Apple Ads token: the ad Apple Ads says led to the install, or why no network has it (see [Installs](/dashboard/installs/#the-install-detail)).
 - **Fraud checks**: every install rule with what it compared, flagged, clear or not checked (see [Installs](/dashboard/installs/#the-install-detail)).
 - **Why**: the signal that named the click (store referrer, pasted link, Meta referrer, a late claim), or the fingerprint's best and runner-up candidates with each signal marked agree, mismatch or missing (device model, OS version, language, screen, network), their scores, the gap between them, the window that applied and how many repeat taps were merged. Under each candidate, **Recorded, not scored** marks the signals worth 0 points the same way: OS minor version, text size, dark mode, Increase Contrast, Reduce Motion, time zone (the UTC offset), language and region, and Android WebView build. **Show values** adds what the app and the tap each reported next to every signal (see [Installs](/dashboard/installs/#the-install-detail)). When a deterministic signal decided, a block **The tap the signal named, signal by signal** shows how that tap compares with the install, scored and unscored signals alike, and under **Network** whether it came from the install's address and IP version, when one was recorded (see [Attribution internals](/start/attribution-internals/#the-stored-explanation)), and the fingerprint's own pick is shown as well. When the fingerprint did not run, the reason is given.
@@ -326,13 +326,13 @@ Installs recorded before match explanations existed show the verdict without the
 
 These differences are by design. Knowing them saves you from chasing phantom discrepancies.
 
-- **Installs vs the quality panel.** Reinstalls are matched like any other install; only app updates and replayed signals skip the fingerprint. The Installs KPI, the attribution-quality chart and the per-link install counts leave them out; the Reinstalls KPI, the campaign and source charts, Breakdown and the Links screen show them next to the first installs; the Match confidence panel, Carriers, Connectivity and Apple Search Ads count them in.
+- **Installs vs the quality panel.** Reinstalls are matched like any other install; only app updates and replayed signals skip the fingerprint. The Installs KPI, the attribution-quality chart and the per-link install counts leave them out, except a [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install), which counts as a new install everywhere; the Reinstalls KPI, the campaign and source charts, Breakdown and the Links screen show the others next to the new installs; the Match confidence panel, Carriers, Connectivity and Apple Search Ads count them in.
 - **Conversion above 100%.** Organic installs count in the numerator.
 - **Revenue.** Net of refunds and converted into one currency, here and on the Links and Customers screens. A purchase in a currency whose rate has not arrived yet counts as 0 until the next daily run.
 - **Summary chart and tiles.** The chart reads the raw rows, as Breakdown does, and the tiles the daily rollups, so they can differ the way [Breakdown](#breakdown) and the tiles do.
 - **Campaign and source charts.** They read `utm_campaign` and `utm_source` from the tapped URL, never the link's Tracking fields.
 - **Recent events.** Always the latest 12, whatever the range.
 - **Per-link numbers.** The [Links](/dashboard/links/) screen shows lifetime totals, so its columns do not match a 7-, 30- or 90-day Overview.
-- **Fraud counts.** First installs only, in the total and in each rule's chip.
+- **Fraud counts.** New installs only, in the total and in each rule's chip.
 - **Withheld installs.** An install whose credit a blocked fraud rule withheld appears as Organic in the match sources and installs, or under the ad network that has it, even though the server still records which link it came from; the flagged counts place it under that link and campaign. See [Fraud rules](/start/fraud-rules/).
 

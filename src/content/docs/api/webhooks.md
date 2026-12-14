@@ -11,7 +11,7 @@ AdTo POSTs events to your own backend: every install verdict, your users signing
 
 **Add webhook** asks for the URL (http or https), whether it takes this app's events or every app's, whether it takes **only attributed** events, and the events (all but `click.recorded` are ticked at first). **Edit** changes all of these later and keeps the secret. The response to an add shows the signing secret, `whsec_` and 64 hex characters, **once**: copy it then. **Rotate secret** replaces it and shows the new one once; the old one stops working at once. The server keeps the secret encrypted and never returns it again.
 
-**Only attributed** skips what no link earned: an organic install (`app.installed`, `app.install_updated`), a `customer.identified` on an organic install, and an `event.conversion` or `event.lead` without a `slug`. An install Apple Search Ads attributed (`apple_search_ads.status: "resolved"`) passes, by Apple's own answer rather than by `network`, and so does one whose Meta ad was opened from its Play referrer. `app.opened`, `referral.converted` and `click.recorded` always come from a link and always pass; link changes and the test event are never filtered.
+**Only attributed** skips what no link earned: an organic install (`app.installed`, `app.install_updated`, `app.uninstalled`), a `customer.identified` on an organic install, and an `event.conversion` or `event.lead` without a `slug`. An install Apple Search Ads attributed (`apple_search_ads.status: "resolved"`) passes, by Apple's own answer rather than by `network`, and so does one whose Meta ad was opened from its Play referrer. `app.opened`, `referral.converted` and `click.recorded` always come from a link and always pass; link changes and the test event are never filtered.
 
 Which app an event concerns: for installs, the credited or routed link's app, else the install's own app (the one whose Android package or iOS bundle ID equals the `package_name` the SDK sends), else the oldest app; for events, opens, referrals, clicks and links, the link's app, else the oldest app.
 
@@ -45,6 +45,7 @@ Every delivery is a POST of the same envelope:
 |---|---|---|
 | `app.installed` | A first-launch report (`POST /api/v1/app-installs`) produced a verdict. Organic installs fire too. Replays (`"replayed": true`) do not. | the install, [below](#the-install-events) |
 | `app.install_updated` | A late claim upgraded the verdict (`"claim": "upgraded"`), or Apple Search Ads resolved with `attribution: true`. | the same |
+| `app.uninstalled` | Your server reported that the install's app was removed (`POST /api/v1/app-installs/:id/uninstall`; see [Uninstall tracking](/guides/uninstall-tracking/)). Once per install: a repeated report sends nothing. Android only. | the same, as the install stands now, plus `uninstalled_at`, the ISO 8601 time of the removal |
 | `customer.identified` | Your user signed in on an install for the first time: a sign-up, or a sign-in on another phone (the SDK's `identify`). Once per user and install. | the user and the install, [below](#the-customer-event) |
 | `event.conversion`, `event.lead` | The SDK's event batch, or [`adto.js`](/sdk/web/) on your website, stored a conversion or a lead (the automatic signup lead included); duplicates are not sent again. `source` is `web` for the website's, `store` for a store notification's, `null` for the app's. | `{username, event: {id, type, event_name, revenue, currency, revenue_base, transaction_type, transaction_id, original_transaction_id, product_id, store, source, customer_id, install_id, slug, open_slug, client_timestamp, metadata, created_at}}` |
 | `app.opened` | A link opened the installed app (`POST /api/v1/app-opens`). | `{username, open: {id, slug, click_id, install_id, device_id, app_version, os, created_at}}` |
@@ -71,6 +72,7 @@ The `data` of `app.installed` and `app.install_updated`:
   "match_confidence": "guaranteed",
   "install_state": "install",
   "is_reinstall": false,
+  "counted_as": "install",
   "fraud_flags": [],
   "blocked_by": [],
   "username": "acme",
@@ -118,7 +120,8 @@ The `data` of `app.installed` and `app.install_updated`:
 | `install_referrer_ad_click_ids` | object or null | The Google Ads click ids in the Play install referrer, `gclid`, `gbraid` and `wbraid` (`null` each it lacks), whether or not a link is credited: what an install from a Google ad brings with it, for an offline conversion to Google. `null` unless `install_source` is `google_ads`, and `null` on an app update (`install_state` `update`): Play hands an update the referrer of the install it updates, so that ad click is not the update's. |
 | `match_confidence` | string or null | `guaranteed`, `high`, `medium`, `low`, or `null`. |
 | `install_state` | string or null | `install`, `reinstall`, `update`, or `null`. |
-| `is_reinstall` | boolean | |
+| `is_reinstall` | boolean | The device had the app before. |
+| `counted_as` | string | What the install counts as in the reports: `install`, `reinstall` or `update`. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) says `install` while `is_reinstall` stays `true`. |
 | `fraud_flags` | string array | [Fraud rule](/start/fraud-rules/) names; empty when clean. |
 | `blocked_by` | string array | The flags a rule the app blocks acted on: the credit was withheld (`matched` is false) or a stale link was not routed. Empty when none. |
 | `username` | string | Your username. |
