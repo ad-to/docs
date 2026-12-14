@@ -39,7 +39,7 @@ Each event:
 | `open_click_id` | string, 8 to 32 of `A-Z a-z 0-9 - _` | no | That open's click id. Anything else is dropped; the event is still stored. |
 | `open_at` | ISO 8601 date | with `open_slug` | When that link opened the app. A time after the request is stored as the request time. |
 | `session_id` | string, 64 | no | The app process the event came from (the SDK sends a new id per process). A `screen_view` is stored only with one. |
-| `app_store_jws` | string, 16384 | no | Conversions: a StoreKit 2 transaction (`jwsRepresentation`). Verified against Apple Root CA - G3; its `transactionId`, `originalTransactionId`, `productId`, price and currency replace the event's, `store` becomes `app_store`, and the row is stored with `source: "store"`. Its bundle ID must be one of the account's apps. With it, `revenue` is optional. |
+| `app_store_jws` | string, 16384 | no | Conversions: a StoreKit 2 transaction (`jwsRepresentation`). Verified against Apple Root CA - G3; its `transactionId`, `originalTransactionId`, `productId`, price and currency replace the event's, `store` becomes `app_store`, and the row is stored with `source: "store"`. Its bundle ID must be one of the account's apps. With it, `revenue` is optional. A transaction signed for an environment other than `Production` (`Sandbox`, which TestFlight and App Review use) is accepted only with a [test environment](/dashboard/settings/#test-environment)'s key. |
 | `client_event_id` | string, 8 to 64 of `A-Z a-z 0-9 - _` | no | Your id for the event, unique per account. A resend with an id the account already stored is a duplicate and changes nothing. The SDK sends a UUID it stamps when the event is queued. |
 | `name`, `email`, `phone` | string 200, 254, 32 | no | Read on `identify` only. |
 
@@ -82,6 +82,7 @@ The per-event errors in `rejected`:
 | `app_store_jws names no transaction` |
 | `app_store_jws names an app this account does not have (set its iOS bundle ID)` |
 | `app_store_jws carries no price; send revenue too` |
+| `app_store_jws is a Sandbox purchase; send it with your test environment's key` (a live key; the same for any environment but `Production`) |
 
 ### What each type does
 

@@ -86,7 +86,9 @@ await adto.trackConversion(
 );
 ```
 
-The server checks Apple's signature against Apple Root CA - G3 and that the transaction belongs to one of your apps (its iOS bundle ID), then takes the transaction id, original transaction id, product, price and currency from the transaction instead of the values you passed. The row is marked as store-verified. A JWS that does not verify, or names an app you do not have, rejects that event: it is listed in the batch's `rejected` answer and the queue drops it. A sandbox transaction is recorded like a production one, with `store_environment: "Sandbox"` in its metadata.
+The server checks Apple's signature against Apple Root CA - G3 and that the transaction belongs to one of your apps (its iOS bundle ID), then takes the transaction id, original transaction id, product, price and currency from the transaction instead of the values you passed. The row is marked as store-verified. A JWS that does not verify, or names an app you do not have, rejects that event: it is listed in the batch's `rejected` answer and the queue drops it. The stored event's metadata names the transaction's environment as `store_environment`.
+
+A Sandbox transaction, which is what TestFlight, App Review and Sandbox test accounts produce, is only recorded in your [test environment](/dashboard/settings/#test-environment). Sent with a live key, its event is listed in `rejected` as `app_store_jws is a Sandbox purchase; send it with your test environment's key`, nothing is stored and the queue drops it. Any other environment than `Production` is treated the same way. So give your test builds the test environment's SDK key. A conversion without `appStoreJws` names no environment and is recorded with either key.
 
 ## Store notifications
 
