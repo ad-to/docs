@@ -34,9 +34,9 @@ Deleting an app is not in the API: it unbinds the app's links and drops its webh
 | `mobile_interstitial`, `ios_tap_to_store`, `fb_app_id`, OEM store links, attribution windows, `mmp_handoff`, `mmp_pid`, `fraud_block_rules` | As in the [Apps editor](/dashboard/apps/). |
 | `reinstall_new_after_days` | Days since a device's last counted install before a reinstall counts as a new install: 30 to 365, `0` turns the rule off, `null` the default (90). See [A reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install). |
 | `reinstall_new_inactive_days` | Days the device must have gone without opening the app before that reinstall: 1 to 30, `null` the default (14). |
-| `play_campaigns_enabled` | `true` or `false` (default `false`; anything else is a 400). `true`: Google Play URLs a tap goes to also carry `utm_source=adto`, `utm_medium=link` and `utm_campaign` in their referrer, unless the saved referrer has its own campaign or ad click id. Returned as `1` or `0`. See [Play Console campaigns](/links/play-console-campaigns/). |
+| `play_campaigns_enabled` | Send `true` or `false` (default `false`). Other values return 400. Read back `1` or `0`. When enabled, Google Play store redirects add `utm_source=adto`, `utm_medium=link` and `utm_campaign` unless the saved referrer already has tracking fields or cannot be merged. See [Play Console campaigns](/links/play-console-campaigns/). |
 
-On `PUT`, a field you leave out keeps its value, and `null` or `""` clears it.
+On `PUT`, a field you leave out keeps its value. Use `null` or `""` to clear optional text fields. Send `false` to turn off Play campaign tags.
 
 Saving an app publishes, on your link host, `/.well-known/apple-app-site-association` (with the bundle id and Team ID) and `/.well-known/assetlinks.json` (with the package and fingerprints) at once. Then check them with the MCP tool `setup_status`, or the "Are we live yet?" panel on the Apps page.
 

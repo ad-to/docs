@@ -97,7 +97,7 @@ Strings are trimmed and truncated to the stated length; empty strings become `nu
 
 | Field | Type | Meaning |
 |---|---|---|
-| `install_referrer` | string, 2048 | The raw Play or OEM store referrer. Attribution reads `adto_click=<id>` and `adto_l=<username>/<slug>` from it. |
+| `install_referrer` | string, 8,192 | The raw Play or OEM store referrer. Attribution reads `adto_click=<id>` and `adto_l=<username>/<slug>` from it. |
 | `referrer_store` | string | `google_play`, `huawei`, `samsung`, `xiaomi` or `vivo`. Defaults to `google_play` when `install_referrer` is present; other values are dropped. |
 | `referrer_status` | string | `ok`, `organic`, `feature_not_supported`, `service_unavailable`, `developer_error`, `permission_error`, `timeout`, `error`, `not_available` or `not_android`. |
 | `referrer_attempts` | integer 0 to 1000 | |

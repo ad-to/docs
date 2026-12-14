@@ -190,7 +190,7 @@ Each row says what the visitor sees (a straight redirect, the [tap-to-store page
 
 ## Link health
 
-**Link health**, at the top of the link editor (`GET /api/admin/links/:slug/health`, or the `link_health` [agent tool](/guides/automation-and-agents/)), scores the saved link from 0 to 100 and lists what is wrong first, each with a link to where it is fixed. Every check reads what AdTo actually answers for the link: the association files from the link's own host (your custom domain while it is live, else your AdTo subdomain), the routes from [Check where a link goes](#check-where-a-link-goes), and the preview as Facebook's crawler sees it, image fetched. Nothing is counted.
+**Link health**, at the top of the link editor (`GET /api/admin/links/:slug/health`, or the `link_health` [agent tool](/guides/automation-and-agents/)), scores the saved link from 0 to 100 and lists what is wrong first, with a shortcut to the relevant settings where available. Every check reads what AdTo actually answers for the link: the association files from the link's own host (your custom domain while it is live, else your AdTo subdomain), the routes from [Check where a link goes](#check-where-a-link-goes), and the preview as Facebook's crawler sees it, image fetched. Nothing is counted.
 
 | Check | Weight | Passes when |
 |---|---|---|
@@ -201,6 +201,7 @@ Each row says what the visitor sees (a straight redirect, the [tap-to-store page
 | Android identifiers | 15 | The app has a package and at least one SHA-256 signing fingerprint. |
 | App Links file | 15 | The link's host serves `assetlinks.json` granting `handle_all_urls` to the package with every saved fingerprint. Checked once the Android identifiers pass. |
 | Android without the app | 10 | The app has a Google Play URL, or the link has a saved `android_redirect_url`. |
+| [Google Play referrer](/links/play-console-campaigns/) | 0 | A warning about a saved referrer sets the status to `issues` even at score 100. AdTo checks the link's custom Android URL or, if absent, the app's Play URL, plus each rule's Play redirect. Passing notes show the default campaign tags or explain why your tracking takes precedence. |
 | Title | 10 | The shared link has a title of its own (the link's or the app's), not "Open in the app". |
 | Description | 5 | The link or the app has a description. |
 | Image | 10 | The image answers as an image to Facebook's crawler, 8 MB or less. |
