@@ -142,7 +142,7 @@ The numbers read the raw rows, so they reach back as far as the retention window
 
 Subtitle: "Clicks by the platform they came from."
 
-A donut of clicks in the window by device type, with a legend reading `{percent} · {count}`. The types are **iOS**, **Android**, **Desktop** and **Other** (a click whose device type is none of those). "Desktop" is any browser that does not identify as iPhone, iPad, iPod or Android. An iPad asking for desktop sites counts as iOS when the link's app is set up for iOS, and as Desktop otherwise.
+A donut of clicks in the window by device type, with a legend reading `{percent} · {count}`. The types are **iOS**, **Android**, **Desktop** and **Other** (a click whose device type is none of those). "Desktop" is any browser that does not identify as iPhone, iPad, iPod or Android. Safari on an iPad asking for desktop sites counts as iOS when the touch check identifies the iPad. The check runs when the app is set up for iOS or there is an iOS URL on the link, on any rule, or in `adto_redirect_ios` on the tapped URL. The normal rule match still decides which rule applies to the tap.
 
 ### Top countries
 

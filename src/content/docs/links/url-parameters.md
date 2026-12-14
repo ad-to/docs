@@ -41,7 +41,7 @@ These override the destination for one tap. Each value must be an http(s) URL of
 
 | Parameter | Applies to | Effect |
 |---|---|---|
-| `adto_redirect_ios`, `adto_redirect_android` | That mobile platform | Replaces the store as the destination for a visitor without the app. On Android, a `play.google.com` URL or one on a Huawei, Samsung or Xiaomi store host gets the attribution tag. On iOS, a URL on `apple.com` or a subdomain counts as the App Store and is used as given. Any other URL is used verbatim. |
+| `adto_redirect_ios`, `adto_redirect_android` | That mobile platform | Sets the destination for a visitor without the app ahead of the platform's rule, link and store URLs. On iOS, AdTo uses a URL on `apple.com` or a subdomain as given. On Android, AdTo adds the [store attribution tag](/links/app-stores-and-oem-routing/) to Google Play, Huawei, Samsung and Xiaomi store URLs. Web destinations can receive link-level UTM values, [forwarded query parameters](#your-own-parameters), `adto_click` or [MMP handoff parameters](/guides/migrate-from-branch-adjust-appsflyer/#running-both-for-a-while) according to the link and app settings. |
 | `adto_redirect_macos`, `adto_redirect_windows`, `adto_redirect_linux` | That desktop OS | The destination, ahead of `adto_fallback`, the link's desktop fallback, the app fallback and the QR page. |
 | `adto_redirect` | Every platform without its own `adto_redirect_<platform>` | Same as above for the platform it lands on. |
 | `adto_fallback` | Desktop, and mobile visitors with no destination at all | Used after the platform redirects and before the link's desktop fallback. Ignored on a mobile tap that has a store, custom redirect, app fallback or target. |
