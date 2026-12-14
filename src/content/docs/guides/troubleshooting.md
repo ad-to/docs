@@ -21,7 +21,7 @@ Each chip is the result of the SDK's install-referrer read on Android. Amber chi
 | Chip | Value | Meaning | What to do |
 |---|---|---|---|
 | referrer delivered | `ok` | The store handed back a referrer. If it carried `adto_click`, the install is matched at `guaranteed`. If not, the install came through the store without an AdTo redirect and the ladder moved on. | Nothing, unless `ok` installs are organic: check that the tap went through a tagged store URL (below). |
-| store reported organic | `organic` | Google Play returned its organic marker or an empty referrer. The install did not come through a tagged store link. | Check the path the tap took. The QR page's store buttons are untagged, a custom `redirect_url` or `adto_redirect` to a non-store host is never tagged, and custom vivo store URLs are never tagged. |
+| store reported organic | `organic` | Google Play returned its organic marker or an empty referrer. The install did not come through a tagged store link. | Check the path the tap took. The QR page's store buttons are untagged, a custom iOS or Android URL for phones without the app, or an `adto_redirect`, to a non-store host is never tagged, and custom vivo store URLs are never tagged. |
 | store too old for the API | `feature_not_supported` | The Play Store on the device does not support the Install Referrer API. Final. | Nothing. The fingerprint still runs. |
 | store service unavailable | `service_unavailable` | No connection to the Play Store service after up to three connection attempts, 3 seconds apart. | The SDK asks again on up to five later launches and sends a late claim; `onAppInstalled` emits the upgraded verdict. |
 | developer error | `developer_error` | Play rejected the call after every retry. | Check that the installed build has the Install Referrer client available and is not stripped by your build tooling. |
@@ -57,7 +57,7 @@ Testing on an emulator or a debug build? **Emulator** flags every simulator inst
 
 ### iOS specifics
 
-- The pasteboard read is on by default. It only attributes when the link was on the pasteboard: turn on iOS tap-to-store (Apps, Advanced) so the "Get the app" button copies the link before opening the App Store. With it off, taps inside in-app browsers (Instagram, Facebook, TikTok) still get that page once your iOS build with the SDK has reported an install (with Universal Links, the “Open in app” page copies the link instead), unless the link has a custom redirect or the pasteboard read is Off; Safari taps need the switch on. See [Deterministic attribution](/sdk/deterministic-attribution/).
+- Turn on iOS tap-to-store under Apps, Advanced to have the "Get the app" button copy the link before opening the App Store or an Apple-hosted custom iOS URL. With the app's switch off, in-app browser taps and, on the hosted service, iCloud Private Relay taps can still get the page. The link must follow the app's setting, the tap must use the app's own App Store URL without a custom iOS override, pasteboard reading must be enabled, and an iOS build with the SDK must have reported an install. With Universal Links, the in-app browser page handles the copy. See [Deterministic attribution](/sdk/deterministic-attribution/).
 - On iOS 16 and later the read shows the system "Allow paste from …?" alert when the pasteboard holds a URL. A user who declines leaves the install on the fingerprint. `willShowPasteboardPrompt()` tells you in advance; `AdtoPasteButton` lets the user paste later and sends a late claim.
 - Simulators cannot install from the App Store and do not open Universal Links. Test on a device.
 
@@ -102,9 +102,9 @@ Start with the [AASA validator](https://adto.app/tools/aasa-validator). It check
 
 - The domain is not verified for the installed build: see the two sections above.
 - The tap came from an in-app browser. Android in-app browsers and WebViews get a plain 302 to the store, never the intent bounce. On iOS an app with a Team ID and bundle ID sends such a tap to the in-app browser page first, whose **Open in app** button opens the app through its Universal Link. Without them, with iOS tap-to-store on, the tap-to-store page leads with "Open in app" inside Facebook, Instagram, Messenger, LINE, WeChat and Snapchat when the app has an iOS scheme.
-- The visitor is on a desktop user agent. Desktop never redirects to the target; it gets the QR page or a fallback URL. An iPad asks for desktop sites with a Mac user agent; its Safari tap counts as iOS only when the link's app is set up for iOS (a bundle ID, App Store URL or iOS scheme). See [How a tap is routed](/links/how-a-tap-is-routed/).
+- The visitor is on a desktop user agent. Desktop never redirects to the target; it gets the QR page or a fallback URL. An iPad asks for desktop sites with a Mac user agent; its Safari tap counts as iOS only when the link's app is set up for iOS (a bundle ID, App Store URL or iOS scheme) or the link has an iOS URL for phones without the app (its own, a rule's, or `adto_redirect_ios` on the tapped URL). See [How a tap is routed](/links/how-a-tap-is-routed/).
 - The SDK reports `Invalid AdTo URL format`: the tapped host does not match `baseUrl` and `linkRootDomain`. For AdTo leave both unset: the SDKs default to `https://api.adto.app` and `adto.app`.
-- The app has no store URL: a phone without the app goes to the app's fallback URL, then the link target, then the QR page. Add the store URLs on the Apps page.
+- The app has no store URL for that platform. A custom mobile URL can still handle the tap. Otherwise the tap tries the app's fallback URL and the effective target before reaching the [shared fallback chain](/links/how-a-tap-is-routed/#desktop-and-the-shared-tail). Add the store URLs on the Apps page.
 
 ## 429 Too Many Requests
 

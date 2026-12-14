@@ -31,6 +31,8 @@ Where the route is used:
 - the interstitial's **Open app** button and the tap-to-store page's **Open in app** button (`myapp://products/42?color=black&adto_click=<id>`);
 - the QR page's "Open in app" buttons (without `adto_click`).
 
+On your own website, [`adto.js`](/sdk/web/#open-the-app-on-the-page-being-read) can fill it in from the page being read (`adto.link(url, { deeplink: true })` and the app banner).
+
 The value is stored on the click as `link_params.deep_link` and returned to the app after an attributed install as `deep_link` (`AdtoAppInstallResponse.deepLink`, also on `routing.deepLink` for medium-confidence routing). On a warm open the SDK exposes it as `AdtoLinkClick.clickParams.deepLink`. Without a path, scheme links take the form `myapp://acme/welcome`.
 
 ## Redirect and fallback parameters
@@ -39,7 +41,7 @@ These override the destination for one tap. Each value must be an http(s) URL of
 
 | Parameter | Applies to | Effect |
 |---|---|---|
-| `adto_redirect_ios`, `adto_redirect_android` | That mobile platform | Replaces the store as the destination for a visitor without the app. On Android, a `play.google.com` URL or one on a Huawei, Samsung or Xiaomi store host gets the attribution tag. On iOS, a URL on `apple.com` or a subdomain counts as the App Store and is used as given. Any other URL is used verbatim. |
+| `adto_redirect_ios`, `adto_redirect_android` | That mobile platform | Sets the destination for a visitor without the app ahead of the platform's rule, link and store URLs. On iOS, AdTo uses a URL on `apple.com` or a subdomain as given. On Android, AdTo adds the [store attribution tag](/links/app-stores-and-oem-routing/) to Google Play, Huawei, Samsung and Xiaomi store URLs. Web destinations can receive link-level UTM values, [forwarded query parameters](#your-own-parameters), `adto_click` or [MMP handoff parameters](/guides/migrate-from-branch-adjust-appsflyer/#running-both-for-a-while) according to the link and app settings. |
 | `adto_redirect_macos`, `adto_redirect_windows`, `adto_redirect_linux` | That desktop OS | The destination, ahead of `adto_fallback`, the link's desktop fallback, the app fallback and the QR page. |
 | `adto_redirect` | Every platform without its own `adto_redirect_<platform>` | Same as above for the platform it lands on. |
 | `adto_fallback` | Desktop, and mobile visitors with no destination at all | Used after the platform redirects and before the link's desktop fallback. Ignored on a mobile tap that has a store, custom redirect, app fallback or target. |
@@ -90,6 +92,16 @@ https://acme.adto.app/app?adto_web_referrer=https%3A%2F%2Fwww.google.com&utm_sou
 ```
 
 [`adto.js`](/sdk/web/#carry-the-visits-source-into-the-link) adds it for you (`adto.link()` and the app banner). The tap stores its origin as the click's `referrer`, in place of the `Referer` header. Only an `http` or `https` URL is accepted; anything else is ignored and the header is used. It is never passed on to a destination.
+
+## `adto_via`: the tap the visitor came through
+
+A tap on a link on your own website, by a visitor another AdTo link of yours brought there, names that earlier tap's click id:
+
+```
+https://acme.adto.app/web-banner?adto_via=3f9c2a71b0d84e65&adto_deeplink=products%2F42
+```
+
+[`adto.js`](/sdk/web/#the-link-that-brought-the-visitor-keeps-the-install) adds it for you, from the `adto_click` the visitor landed with. The tap keeps it when the named click is your account's, on a link of the same app, and no older than the app's deterministic window (7 days by default); anything else is ignored and the tap is an ordinary one. When the named tap itself came through an earlier one that is still that recent, the earlier one is kept. An install matched to the tap is then credited to the earlier tap, opens on this tap's route, and keeps this tap as its assist. It is never passed on to a destination, and it is not one of the tap's own parameters (`click_params.query`).
 
 :::caution[Tracking values do not feed the Overview charts]
 The Overview's **Installs by campaign** and **Installs by source** charts group installs by the `utm_campaign` and `utm_source` of the matched click, not by `adto_campaign` or the link's Tracking fields. Use `utm_*` for dashboard charts and `adto_*` for values your app needs at runtime.
@@ -142,6 +154,8 @@ A route meant for the app belongs in `adto_deeplink` (`?adto_deeplink=products/4
 ### Ad click ids
 
 An ad network adds its own id to the URL an ad opens: Google Ads `gclid` (or `gbraid` and `wbraid` on iOS), Meta `fbclid`, TikTok `ttclid`. A tap keeps these five in fields of their own as well, whatever the 20-key and 256-character limits above leave out: the first value of each, as the network wrote it, up to 1,024 characters. A longer one, an empty one or one with a control character is dropped, not cut, so a cut id never reaches a network.
+
+When the ad lands on your website and not on the link, [`adto.js`](/sdk/web/#ad-click-ids) carries the id from the landing page onto the link the visitor taps there.
 
 They come back where your server needs them to report a conversion to the network: the [`click.recorded` webhook](/api/webhooks/#events), the [raw clicks](/api/export/), and the install webhooks as `ad_click_ids` of the [credited tap](/api/webhooks/#the-install-events). The verdict has no field for them: the app sees them only in `click_params.query`, within its limits. A tap the SDK reports from the installed app has none, since the SDK sends only the opened URL's `adto_*` and `utm_*` values. An install from a Google ad that no tap led to brings Google's click ids in its Play install referrer, and the install webhooks carry those as `install_referrer_ad_click_ids`; an app update brings the referrer of the install it updates, so it gets none.
 

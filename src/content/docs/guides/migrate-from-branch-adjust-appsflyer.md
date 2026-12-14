@@ -38,7 +38,7 @@ Every install report returns one `AdtoAppInstallResponse`. This table places the
 | `$deeplink_path`, `$ios_deeplink_path`, `$android_deeplink_path` | `ios_deep_link_path` and `android_deep_link_path` on the link; `adto_deeplink` per tap |
 | `$fallback_url` | The link's `target` is the last mobile fallback, after the app's `fallback_url` |
 | `$desktop_url` | The link's `fallback_url`, or `adto_fallback` per tap. The default is the branded QR page. |
-| `$ios_url`, `$android_url` | `adto_redirect_ios` and `adto_redirect_android` per tap; the link's `redirect_url` for both platforms |
+| `$ios_url`, `$android_url` | The link's `ios_redirect_url` and `android_redirect_url`; `adto_redirect_ios` and `adto_redirect_android` per tap |
 | `$og_title`, `$og_description`, `$og_image_url` | `og_title`, `og_description`, `og_image_url` on the link, with the app's values as defaults |
 | `$web_only`, `$uri_redirect_mode` | No equivalent |
 | NativeLink (`checkPasteboardOnInstall`, `willShowPasteboardToast`) | The pasteboard read is on by default on iOS (`AdtoCollection.pasteboard`). `willShowPasteboardPrompt()` works before `initialize()`. The iOS tap-to-store page is the web side that copies the link. `AdtoPasteButton` renders `UIPasteControl` for late pastes. |
@@ -76,7 +76,7 @@ Adjust's tracker URL parameters keep their names in AdTo with a `adto_` prefix.
 | `af_dp`, `deep_link_value` | `adto_deeplink` per tap; `ios_deep_link_path` and `android_deep_link_path` on the link |
 | `deep_link_sub1` to `deep_link_sub10` | Link `metadata` (returned as `customParameters`), the `adto_*` tracking fields, or your own parameters on the URL (`clickParams.query`) |
 | `af_web_dp` | The link's `fallback_url` or `adto_fallback` |
-| `af_ios_url`, `af_android_url` | `adto_redirect_ios`, `adto_redirect_android`, or the link's `redirect_url` |
+| `af_ios_url`, `af_android_url` | The link's `ios_redirect_url` and `android_redirect_url`; `adto_redirect_ios` and `adto_redirect_android` per tap |
 | `af_r` | `adto_redirect` |
 | `pid`, `c`, `af_adset`, `af_ad`, `af_channel` | `utm_source` and `utm_campaign` (the Overview charts group by these) plus `adto_label`, `adto_campaign`, `adto_adgroup`, `adto_creative` |
 | Unified Deep Linking (`subscribeForDeepLink`, `DeepLinkResult`) | `onLinkClick` for direct opens; `onAppInstalled.routing` and `deepLink` for deferred opens |
@@ -95,7 +95,7 @@ AppsFlyer separates routing (UDL) from attribution data (GCD). AdTo separates th
 
 ## Running both for a while
 
-A migration is safer when both tools see the same traffic for a few weeks. Keep the MMP's SDK in the app next to flutter_adto, point an AdTo link's **If the app isn't installed > Custom URL** (`redirect_url`) at the MMP's tracking link, and turn on **MMP click handoff** for the app on the Apps page. A tap then goes through AdTo, which records the click, and on to the MMP's link with AdTo's click id added:
+A migration is safer when both tools see the same traffic for a few weeks. Keep the MMP's SDK in the app next to flutter_adto, point an AdTo link's **If the app isn't installed (iOS)** and **(Android)** at the MMP's tracking link, and turn on **MMP click handoff** on the Apps page. Choose **Custom URL** (`ios_redirect_url` and `android_redirect_url`). When editing a link with either custom URL already saved, enter the tracking link in both fields yourself. On a link with neither URL saved, entering it once can fill the untouched field. A tap then goes through AdTo, which records the click, and on to the MMP's link with AdTo's click id added:
 
 | Destination host | Added |
 |---|---|
