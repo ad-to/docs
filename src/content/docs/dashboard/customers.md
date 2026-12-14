@@ -44,7 +44,7 @@ Opening a row loads `?id={customer_id}`. The page starts with an **← All custo
 
 ### Stats
 
-Four tiles: **Events**, **Leads** (events of type `lead`), **Conversions** (events of type `conversion`) and **Net revenue**: purchases minus refunds in your revenue currency. The profile also shows the date of the customer's **First purchase**.
+Four tiles: **Events**, **Leads** (events of type `lead`), **Conversions** (events of type `conversion`) and **Net revenue**: purchases minus refunds in your revenue currency. The profile also shows the date of the customer's **First purchase**, their first paid purchase, and **Trial started**, the date of their first [free trial](/sdk/revenue/#free-trials), when they had one. A trial start is a conversion event, so it counts under **Conversions**.
 
 ### Profile
 
@@ -110,7 +110,7 @@ Titled **Events ({total})**, where the total counts every event of the customer.
 | **When** | Date and time. |
 | **Type** | A chip: `conversion` (green), `lead` (orange), `identify` (blue) or `custom` (gray). |
 | **Name** | The event name, or `—`. |
-| **Revenue** | The amount followed by its currency code, such as `9.99 EUR`, or `—`. |
+| **Revenue** | The amount followed by its currency code, such as `9.99 EUR`, or `—`. A free trial's start shows a `trial` label and "free"; the purchase that converted it, a `trial converted` label. |
 | **Link** | `/{slug}` when the event is attributed, or `—`. |
 | **Metadata** | The event's JSON, shortened; hover to see it formatted in full. |
 
