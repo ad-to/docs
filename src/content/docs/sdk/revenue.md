@@ -22,7 +22,7 @@ await adto.trackConversion(
 );
 ```
 
-The server stores each transaction once per store and type. A purchase you report again, after a restore, a reinstall or a retry, answers as a duplicate and changes nothing. Without a `transactionId` every call is a new purchase.
+The server stores each transaction once per store and type. A purchase you report again after a restore, reinstall or retry counts once. A verified transaction can supply missing trial information. Without a `transactionId` every call is a new purchase.
 
 ## Renewals
 
@@ -165,26 +165,28 @@ RevenueCat's anonymous IDs (`$RCAnonymousID:…`) are never matched. A purchase 
 
 Open **Deliveries** under the webhook URL to see the app's last 20 notifications. When available, the store appears under RevenueCat, including for ignored events such as `STRIPE`, `RC_BILLING`, `AMAZON` or `PROMOTIONAL`. The store is blank when RevenueCat omits it or the event predates store logging.
 
-A RevenueCat purchase leaves a store-verified purchase intact and fills in the amount of a purchase the app reported first. Its `event.conversion` webhook carries `source: "revenuecat"`. RevenueCat retries an event it couldn't deliver for about 80 minutes; a resend changes nothing.
+A RevenueCat purchase can add a trial mark to a store-verified purchase and fills in the amount of a purchase the app reported first. When RevenueCat supplies the first report of a purchase, the `event.conversion` webhook carries `source: "revenuecat"`. RevenueCat retries an event it couldn't deliver for about 80 minutes; a resend changes nothing.
 
 ## Free trials
 
-A purchase that starts a free trial is marked as a **trial start** and recorded at revenue 0. The first paid purchase after it in the same subscription is marked as a **trial conversion** and keeps its price. Reports and the Overview count them as **Trials** and **Trial conversions**, and **Purchases** counts paid purchases only, so a trial is not a purchase until it converts.
+A purchase that starts a free trial is marked as a **trial start** and recorded at revenue 0. The first paid purchase after it in the same subscription is marked as a **trial conversion** and keeps its price. Reports and the Overview count them as **Trials** and **Trial conversions**, and **Purchases** counts purchases with positive revenue. A payment that converts a trial counts under both **Purchases** and **Trial conversions**.
 
-Where the mark comes from:
+The source determines how AdTo recognises a trial.
 
 | Source | Trial start | Trial conversion |
 |---|---|---|
 | [RevenueCat](#revenuecat), App Store and Google Play | `period_type` `TRIAL` | `is_trial_conversion: true`, or the rule below |
 | [App Store notifications](#app-store) and [store-verified purchases](#store-verified-app-store-purchases) | an offer whose `offerDiscountType` is `FREE_TRIAL` (on older payloads without it, an introductory offer at price 0) | the rule below |
 | [Google Play notifications](#google-play) | not available: Play's notifications name no offer, so use RevenueCat to see Play trials | not available |
-| `trackConversion` without a store-verified transaction | not available | not available |
+| `trackConversion` without a store-verified transaction | not available | the rule below when the store and subscription match |
 
-**The rule:** a paid purchase whose previous purchase in the same subscription is a trial start is the trial's conversion. It holds whichever arrives first. A subscription whose trial started before AdTo received anything for it has no trial start, so its first payment is an ordinary purchase.
+A paid purchase converts a trial when the previous purchase in the same store and subscription was a trial start. Refunds and cancellations do not interrupt that sequence. A refund of a free trial start also counts 0, even if the refund arrived before AdTo learned about the trial. A later trial starts a new sequence. RevenueCat can also identify a paid conversion when AdTo never saw its start.
 
-Apple's documentation says the transaction's price includes an offer's discount, but not that a free trial's price is 0. AdTo records a free trial at 0 whatever price Apple sends. The offer's type and payment mode are kept in the event's metadata as `offer_type` and `offer_discount_type`.
+AdTo orders purchases by the provider's purchase time when available, including signed StoreKit transactions restored across requests. Otherwise it uses the time AdTo received the purchase. A late payment can move an inferred conversion to the earlier payment. Reports still date app submissions by receipt time and notifications by the purchase time the provider supplied.
 
-When both the store and RevenueCat report the same purchase, the trial mark either one gives is kept. Purchases RevenueCat reported before trials were tracked were marked from the `period_type` and `is_trial_conversion` it sent with them.
+[Apple’s price documentation](https://developer.apple.com/documentation/appstoreserverapi/price) says the price includes the offer discount and any consumable quantity. It makes no promise about the price field for a free trial. AdTo records a free trial at 0 whatever price Apple sends. When Apple supplies the original event, its metadata includes the offer type and payment mode, when available, as `offer_type` and `offer_discount_type`.
+
+When both the store and RevenueCat report the same purchase, the trial mark either one gives is kept. For earlier purchases, AdTo reads retained RevenueCat metadata and applies the same previous-purchase rule. A trial start cannot be recovered from metadata already cleared by retention.
 
 ## One currency
 
