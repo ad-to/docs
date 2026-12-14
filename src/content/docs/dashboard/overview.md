@@ -55,15 +55,15 @@ Viewers do not see the banner. If loading it fails, the Overview shows without i
 
 ## How deltas work
 
-Under its number, each KPI tile shows its change against the previous period, then the previous period's own number: "+9.4% from 2,325 the previous 7 days". Hover the line for the previous period's dates.
+Each KPI tile shows its change and the previous period's number. For example, a tile might read "+9.4% from 2,325 the previous 7 days". Hover over the comparison for the dates.
 
-The previous period is as long as the current one and ends at the same time of day. The current window runs from midnight UTC to now, today's partial day included, so the previous one runs from midnight UTC `N` days earlier to the same hour and minute `N` days ago. At 14:05 on Nov 26, **7 days** compares Nov 20, 00:00 – Nov 26, 14:05 with Nov 13, 00:00 – Nov 19, 14:05. Comparing a partial day with whole days would make every change read low in the morning and catch up by midnight.
+Both periods include the same number of UTC days, with the last day counted up to the same time. At 14:05 UTC on Nov 26, **7 days** compares Nov 20 at midnight through Nov 26 at 14:05 with Nov 13 at midnight through Nov 19 at 14:05. The rest of Nov 19 falls outside both periods. Counting those extra hours would make steady traffic look like a drop each morning.
 
-- The change is relative, rounded to one decimal: `(current − previous) ÷ previous × 100`.
-- When the previous period is 0, there is no percentage to show: the tile reads "from 0 the previous {N} days" with no change if the current value is above 0, and **0%** if it is 0 too.
-- Green with an up arrow and a `+` means an increase; red with a down arrow and a `−` a decrease; gray **0%** with no arrow means no change.
-- For **Conversion** the change is the relative change of the rate, not a difference in percentage points. A rate that moves from 2.0% to 3.0% shows +50%. The change is worked out before rounding, so it can differ by 0.1 from one worked out from the two rounded rates.
-- The previous period's last day is usually a day the daily rollups have already counted. When the raw rows of that day are still kept, they are read up to the cut-off time. When [retention](/guides/scheduled-jobs-and-retention/) has already deleted them, the day's total from the rollup counts in proportion to the hours before the cut-off: 14 hours and 5 minutes of a 24-hour day count 14.08 ÷ 24 of it.
+- For counts and revenue, the change is `(current − previous) ÷ abs(previous) × 100`, rounded to one decimal. A smaller net loss counts as an increase.
+- When a count or revenue was zero, the tile shows the earlier zero without a percentage change. If both values are zero, it shows **0%**.
+- An up arrow with a green `+` means an increase. A down arrow with a red `−` means a decrease. A gray zero with no arrow means no change.
+- **Conversion** shows the difference between the two displayed rates in percentage points. A rise from 43.3% to 46.4% reads **+3.1 pts**.
+- For the last day of the previous period, AdTo counts raw rows up to the cutoff. Once [retention](/guides/scheduled-jobs-and-retention/) has removed those rows, the tiles use the same fraction of the daily total as the fraction of the day elapsed. At noon they count half the day. AdTo rounds counts to whole numbers and revenue to two decimal places.
 - **Unique visitors** of the previous period need the visitor hashes of the clicks, so they read low once retention has deleted that period's raw clicks.
 
 ## KPI tiles
@@ -140,7 +140,7 @@ On the **Sources** tab, under the charts, **Breakdown** puts every metric side b
 
 The table shows the 50 largest values by clicks. **Export CSV** downloads it with up to 1,000; **Raw rows…** downloads the clicks, installs, app opens or events of the window that pass the chips; the installs file has every install report, reinstalls and app updates included, and a chip the rows cannot have (clicks by match source) stops the download with a message. A file over 50,000 rows is written in the background when the deployment has an exports bucket: the card says so and turns into a download link, good for 7 days. See [Export raw data](/api/export/).
 
-The numbers read the raw rows, so they reach back as far as the retention window keeps them. They can differ from the KPI cards at the window's edges: for 30 and 90 days the cards cut days in UTC and Breakdown in your time zone, and for 7 days the cards count the last 168 hours and Breakdown seven calendar days, today included. In a browser set to UTC the 30- and 90-day totals agree. The same query is in the [Admin API](/api/admin-api/#the-analytics-query) and in the MCP `analytics` tool.
+Breakdown reads the raw rows that your account keeps. The KPI tiles also use daily totals, which can outlast those rows. For **7**, **30** and **90 days**, both views include today. The tiles start each day at midnight UTC and Breakdown uses midnight in your browser's time zone. The day boundaries agree when your browser uses UTC. The [Admin API](/api/admin-api/#the-analytics-query) and the MCP `analytics` tool use the same query as Breakdown.
 
 ## Audience tab
 
@@ -333,7 +333,7 @@ Installs recorded before match explanations existed show the verdict without the
 These differences are by design. Knowing them saves you from chasing phantom discrepancies.
 
 - **Installs vs the quality panel.** Reinstalls are matched like any other install; only app updates and replayed signals skip the fingerprint. The Installs KPI, the attribution-quality chart and the per-link install counts leave them out, except a [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install), which counts as a new install everywhere; the Reinstalls KPI, the campaign and source charts, Breakdown and the Links screen show the others next to the new installs; the Match confidence panel, Carriers, Connectivity and Apple Search Ads count them in.
-- **Conversion above 100%.** Organic installs count in the numerator.
+- **Conversion above 100%.** A click before the window can lead to an attributed install inside it. Organic installs do not count toward Conversion.
 - **Revenue.** Net of refunds and converted into one currency, here and on the Links and Customers screens. A purchase in a currency whose rate has not arrived yet counts as 0 until the next daily run.
 - **Summary chart and tiles.** The chart reads the raw rows, as Breakdown does, and the tiles the daily rollups, so they can differ the way [Breakdown](#breakdown) and the tiles do.
 - **Campaign and source charts.** They read `utm_campaign` and `utm_source` from the tapped URL, never the link's Tracking fields.
