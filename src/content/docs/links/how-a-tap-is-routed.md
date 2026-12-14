@@ -198,7 +198,7 @@ Each row says what the visitor sees (a straight redirect, the [tap-to-store page
 | iOS identifiers | 15 | The app has a Team ID and a bundle ID in the shapes Apple accepts. |
 | Universal Links file | 15 | The link's host serves `apple-app-site-association` as Apple reads it: answered 200 as JSON, under 128 KB, listing the app, every path covered. Checked once the iOS identifiers pass, since the file is built from them. |
 | iPhone without the app | 10 | The app has an App Store URL, or the link has a saved `ios_redirect_url`. |
-| App Store campaign counts | 0 | The iOS group includes this check when the app has an [App Store provider token](/dashboard/apps/#app-store-campaign-counts) or its App Store URL has a nonempty `pt`. The check flags a nonempty `ct` on that URL or a nonempty `pt` there with the app token unset. It checks the app’s saved URL only. A failure changes **healthy** to **issues** without changing the score. |
+| App Store campaign counts | 0 | Always passes: it is a [note on what App Store Connect will count](#the-app-store-campaign-note), listed with the passing iOS checks, and never changes **healthy** or the score. |
 | Android identifiers | 15 | The app has a package and at least one SHA-256 signing fingerprint. |
 | App Links file | 15 | The link's host serves `assetlinks.json` granting `handle_all_urls` to the package with every saved fingerprint. Checked once the Android identifiers pass. |
 | Android without the app | 10 | The app has a Google Play URL, or the link has a saved `android_redirect_url`. |
@@ -209,6 +209,17 @@ Each row says what the visitor sees (a straight redirect, the [tap-to-store page
 The score is the weight of the passing checks over the weight of those that apply. A platform the app has no field for is left out; an app set up for neither platform fails both. A paused, expired or deleted link scores 0 and says so, since nobody is routed.
 
 Below the checks, a table says what a tap does on an iPhone, an Android phone and a computer, with and without the app. Without the app is the route check's answer: on an iPhone, Safari's, followed by the in-app browsers' when only they get the tap-to-store page. With the app depends on half AdTo cannot see: the app's build must still list the link's host in Associated Domains (iOS) or verify it in an intent filter (Android). So the table says the app opens *when the build declares the host*, and shows the last time the app reported opening the link. That shows the app handles the link, though not which way it arrived: the SDK reports an open by Universal Link, App Link or scheme alike.
+
+### The App Store campaign note
+
+The note appears in the iOS group when the app has an [App Store provider token](/dashboard/apps/#app-store-campaign-counts), or the URL it reads has a `pt`. It reads one saved URL: the link's custom iOS URL when it has one, else the app's App Store URL. It says what a tap's [campaign naming](/links/app-stores-and-oem-routing/#which-campaign-app-store-connect-shows) does to that URL:
+
+- **The URL names each tap's campaign.** If the `pt` comes from the URL and the app's provider token is empty, the note asks you to save it on the app too.
+- **The URL has its own `ct`.** It goes out as saved, so with a `pt` every tap through it counts toward that one campaign, and without one App Store Connect counts no campaign for it.
+- **The URL has an empty `ct`.** It goes out as saved and no campaign is added.
+- **No campaign can be added**, because the URL is not an `apps.apple.com` or `itunes.apple.com` page, or the `pt` or provider token is not 1 to 20 digits.
+
+It does not read a routing rule's URL or a tap's `adto_redirect`. There is no note when the link's own iOS URL is outside `apple.com`, since iPhones without the app never get the app's App Store URL from that link.
 
 DNS records and the certificate of a custom domain are not scored here: the custom domain card in Settings checks them (see [Custom domains](/links/custom-domains/)).
 
