@@ -17,8 +17,10 @@ sidebar:
 ## Install
 
 ```sh
-npx expo install react-native-adto
+npx expo install react-native-adto@^1.1.0
 ```
+
+`react-native-adto` 1.1.0 adds `iosRedirectUrl` and `androidRedirectUrl` to `AdtoLinkFields`, `AdtoLink` and `AdtoRoutingRule`. Use them for [phones without the app](/api/links/#without-the-app). The deprecated `redirectUrl` still sends `redirect_url` for any platform you omit. AdTo always returns `null` for `redirectUrl` on links and rules. The next major SDK version will remove it.
 
 Setting up an Expo app from scratch? The [Expo setup guide](/react-native/expo/) goes from this command to the first attributed install, with the common errors.
 
@@ -91,6 +93,8 @@ Adto.onAppInstalled((verdict) => {
 ```
 
 `matchSource` and `matchConfidence` say how the install was matched; at medium confidence `routing` names a link to route to without credit. A signal that arrives after the registration (a store referrer that answered late, a link pasted with the paste button) is sent as a late claim, and an upgraded verdict fires `onAppInstalled` again. `getAttributionData()` returns the verdict later. How the server decides is on [How attribution works](/start/how-attribution-works/).
+
+`verdict.countedAs` (since 1.1.0) tells you how AdTo reports the registration (`install`, `reinstall` or `update`). It is `null` if the server omits it. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) has `countedAs: 'install'` and `isReinstall: true`.
 
 ## Events
 

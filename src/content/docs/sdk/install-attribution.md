@@ -55,7 +55,8 @@ adto.onAppInstalled.listen((install) {
 
 - `installId`: the server's id for this install. Later claims, event batches and app-open reports reference it.
 - `replayed`: `true` when the server already knew this `install_attempt_id` (or a click already credited to this same device, on an install not reported removed) and returned the stored verdict instead of creating a second install.
-- `isReinstall`, `installState`: see below.
+- `installState` is the SDK’s classification. `isReinstall` tells you whether the SDK or server detected a reinstall.
+- `countedAs` (since `flutter_adto` 1.4.0) tells you how AdTo reports the registration (`'install'`, `'reinstall'` or `'update'`). It is `null` if the server omits `counted_as`.
 - `appleSearchAds`: see [Deterministic attribution](/sdk/deterministic-attribution/).
 - `claim`, `claimReason`: only on verdicts that came from a late claim.
 
@@ -95,7 +96,9 @@ The SDK classifies every registration client-side and sends it as `install_state
 
 An `update` is an existing user whose app merely updated to a build that ships the SDK. The server never fingerprint-matches an update, so a stale click from the orphan pool cannot be credited to a long-time user. Deterministic signals still apply.
 
-`isReinstall` is set when the client reported `reinstall` or when the server has seen this device id on an earlier non-reinstall install of the same account. Reinstalls are not kept out of matching: they run the full deterministic ladder and the fingerprint exactly like a fresh install and can come back `matched: true`. The flag only moves them from the dashboard's Installs to its Reinstalls, here and per link. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) is the exception: `isReinstall` stays `true` and the server counts it under Installs, as a new install. On iOS the reinstall detection depends on `persistDeviceId` (the Keychain-held IDFV) and the Keychain install dates; with `persistDeviceId: false` a reinstall comes with a new device id, so the server has no earlier install of it. The SDK still reports `reinstall` from the Keychain install dates. With no earlier install and no app start of that id on file, nothing shows the device was away, so it stays a reinstall, however old the Keychain date. It is attributed like any reinstall: by a referrer, the pasteboard or the fingerprint.
+`isReinstall` is set when the client reported `reinstall` or when the server has seen this device id on an earlier non-reinstall install of the same account. Reinstalls are not kept out of matching: they run the full deterministic ladder and the fingerprint exactly like a fresh install and can come back `matched: true`. A reinstall normally counts under Reinstalls (`countedAs: 'reinstall'`). A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) counts under Installs, both on the dashboard and per link. The verdict has `countedAs: 'install'` while `isReinstall` stays `true`.
+
+On iOS the reinstall detection depends on `persistDeviceId` (the Keychain-held IDFV) and the Keychain install dates; with `persistDeviceId: false` a reinstall comes with a new device id, so the server has no earlier install of it. The SDK still reports `reinstall` from the Keychain install dates. With no earlier install and no app start of that id on file, nothing shows the device was away, so it stays a reinstall, however old the Keychain date. It is attributed like any reinstall: by a referrer, the pasteboard or the fingerprint.
 
 The SDK also sends `first_install_ts`: the package's `firstInstallTime` on Android, the Keychain first-install date (or the Documents directory's creation date) on iOS.
 

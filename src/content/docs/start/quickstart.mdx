@@ -79,7 +79,7 @@ This page uses the hosted service: the dashboard lives at `https://dashboard.adt
 
 4. ## Add the SDK
 
-   The SDK is `flutter_adto` 1.0.x. It needs Flutter 3.29 or newer (Dart 3.7), iOS 15 and Android 7 (API 24).
+   This guide uses `flutter_adto` 1.4.1. It needs Flutter 3.29 or newer (Dart 3.7), iOS 15 and Android 7 (API 24).
 
    ```bash
    flutter pub add flutter_adto
@@ -145,7 +145,7 @@ This page uses the hosted service: the dashboard lives at `https://dashboard.adt
 
 6. ## Test an install
 
-   Use a device that has never had the app installed. A device the SDK has seen before reports a reinstall (`isReinstall: true`), which the Overview counts under Reinstalls, not Installs. On an emulator, wipe its data between runs.
+   Use a device that has never had the app installed. Check `countedAs` on the install verdict. The Overview normally counts a reinstall under Reinstalls. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) counts under Installs (`countedAs: 'install'`) even though `isReinstall` stays `true`. On an emulator, wipe its data between runs.
 
    <Tabs>
      <TabItem label="Android">
