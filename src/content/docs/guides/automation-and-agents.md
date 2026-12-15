@@ -57,12 +57,6 @@ claude mcp add --transport http adto https://api.adto.app/mcp \
 
 Other clients take the same two values, the URL and the `Authorization` header, in their MCP settings.
 
-The AdTo plugin for Claude Code bundles the same server with four skills: links and the API, the Flutter SDK, the React Native SDK, and troubleshooting. It asks for the account key, which it keeps in the system keychain, and the API base URL:
-
-```text
-/plugin install adto --marketplace ad-to/adto
-```
-
 | Tool | What it does |
 |---|---|
 | `list_links` | One page of links, newest first, with click counts. Takes `limit` (1 to 200) and the `cursor` from the previous page. |
