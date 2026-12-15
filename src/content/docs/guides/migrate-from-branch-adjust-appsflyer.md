@@ -97,8 +97,8 @@ AppsFlyer separates routing (UDL) from attribution data (GCD). AdTo separates th
 
 On the Links page, choose **Import CSV** and select your file. The panel looks only at the headers. Changing the values in a row never changes the preset.
 
-- A file with an AdTo column such as `slug` or `target` stays on **AdTo columns**. If you added `slug` to a Branch or OneLink export, the panel names the vendor columns it will ignore. Choose that vendor's preset to import those columns and keep your edited slugs.
-- When the headers identify one vendor's export, the panel selects its preset. For example, **Short link** together with **Long link** identifies OneLink. Branch's complete seven-column bulk file is recognized even though it shares `campaign` with AdTo. Adding another AdTo column switches it to **AdTo columns**.
+- A file with an AdTo column such as `slug` or `target` stays on **AdTo columns**. If you added `slug` to a Branch or OneLink export, the panel names the vendor columns it will ignore, and any AdTo columns that preset would ignore in turn. Choose that vendor's preset to import those columns and keep your edited slugs.
+- When the headers identify one vendor's export, the panel selects its preset. For example, **Short link** together with **Long link** identifies OneLink. Two exports share names with AdTo and are still recognized: Branch's complete seven-column bulk file (`campaign`) and a Firebase Dynamic Links export (`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`). Adding any other AdTo column switches the file to **AdTo columns**.
 - If the headers match more than one export or none at all, the panel starts on **AdTo columns** and asks you to choose a preset.
 
 Check the preview for your slugs and destinations. A preset you choose yourself stays selected until you close the panel, even if you pick another file. If two headers map to the same name, the panel lists them and uses the first non-empty value in each row, reading left to right.
