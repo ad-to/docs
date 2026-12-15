@@ -45,15 +45,27 @@ Matching is case-insensitive. A device with no recognizable brand goes to Google
 
 | Store | Parameter added | Value |
 |---|---|---|
-| App Store | None | The URL is used as you saved it |
+| App Store | `pt`, `ct`, `mt` | Keep any existing `ct`. Otherwise use the app’s token or the URL’s own `pt`, add the [campaign name](#which-campaign-app-store-connect-shows) and set `mt=8` unless the URL has its own `mt`. With neither token the URL stays as saved. AdTo never adds a click ID. |
 | Google Play and every OEM store | `referrer` | `adto_click=<click id>&adto_l={username}/{slug}`, URL-encoded as one value |
 
 Tagging replaces any `referrer` parameter already present on the configured URL. The `adto_l` part names the link, so an install can be attributed from the referrer alone even when the web click was never recorded.
 
-The same rules apply to custom redirects from the tapped URL, the matching rule or the link. On iOS, AdTo treats `apple.com` and its subdomains as App Store destinations and uses the URL as saved. On Android, AdTo adds the referrer to `play.google.com` and the Huawei, Samsung and Xiaomi store hosts above. A non-store web destination can receive link-level UTM values, query parameters forwarded from the tapped URL, and `adto_click` according to the [web query settings](/links/url-parameters/#your-own-parameters). With [MMP click handoff](/guides/migrate-from-branch-adjust-appsflyer/#running-both-for-a-while) enabled, supported tracking URLs can receive `clickid` and an optional `pid`. The app's **vivo store URL** field is the way to tag vivo URLs because the store has no fixed host list.
+The same rules apply to custom redirects from the tapped URL, the matching rule or the link. On iOS, AdTo treats `apple.com` and its subdomains as App Store destinations and never adds the click. The campaign rules apply to `apps.apple.com` and `itunes.apple.com` only, including a target, fallback or expired link destination (`expired_url`) on either host. Other Apple pages are used as saved. On Android, AdTo adds the referrer to `play.google.com` and the Huawei, Samsung and Xiaomi store hosts above. A non-store web destination can receive link-level UTM values, query parameters forwarded from the tapped URL, and `adto_click` according to the [web query settings](/links/url-parameters/#your-own-parameters). With [MMP click handoff](/guides/migrate-from-branch-adjust-appsflyer/#running-both-for-a-while) enabled, supported tracking URLs can receive `clickid` and an optional `pid`. The app's **vivo store URL** field is the way to tag vivo URLs because the store has no fixed host list.
+
+### Which campaign App Store Connect shows
+
+AdTo leaves an existing `ct` alone, even when it is empty. For other URLs, AdTo uses the [App Store provider token](/dashboard/apps/#app-store-campaign-counts) first, then the URL’s own `pt`. Either must be 1 to 20 digits. With a valid token, AdTo picks the first nonblank name in this order.
+
+1. the tapped URL's `adto_campaign`, then its `utm_campaign` (an ad network fills these with the ad's campaign name, for example `Leads_ios_ksa_ADTO`);
+2. the link's **campaign**, then its **UTM campaign**;
+3. the link's slug.
+
+For a repeated query key, the first value applies. This also holds when a phone scans a QR code and overrides the desktop campaign. A routing rule can change the destination. Neither the rule nor `forward_query` changes the order above.
+
+AdTo keeps ASCII letters, digits, `_`, `-` and `.` and turns other characters into `_`. It merges repeated `_`, drops `_` at both ends, cuts the result to 30 characters and drops a trailing `_` again. If nothing remains, as with an Arabic name, AdTo uses the cleaned slug. A slug made entirely of underscores becomes a single `_`.
 
 :::note[App Store campaign links]
-A campaign link from App Store Connect (with `pt`, `ct` and `mt`) can go in the **App Store URL** field or a link's **Custom URL**. AdTo leaves its parameters alone, so App Store Connect counts that traffic under your campaign. Those numbers stay in App Store Connect: Apple passes nothing from the URL to the app. iOS installs become deterministic in AdTo through [iOS tap-to-store](/links/how-a-tap-is-routed/) and the SDK's pasteboard read, or through Apple Search Ads; otherwise the fingerprint decides. See [How attribution works](/start/how-attribution-works/).
+A campaign link from App Store Connect (with `pt`, `ct` and `mt`) can still go in the **App Store URL** field or a link's **Custom URL**. A URL with its own `ct` is never changed. Include a valid `pt` on that URL too, or App Store Connect cannot count the campaign. Those numbers stay in App Store Connect: Apple passes nothing from the URL to the app. iOS installs become deterministic in AdTo through [iOS tap-to-store](/links/how-a-tap-is-routed/) and the SDK's pasteboard read, or through Apple Search Ads; otherwise the fingerprint decides. See [How attribution works](/start/how-attribution-works/).
 :::
 
 ## How the SDK reads the referrer back
@@ -76,6 +88,6 @@ Only Google Play documents its `referrer` parameter. The OEM stores are tagged t
 
 ## What is not tagged
 
-- The store buttons on the desktop QR page link to the plain App Store and Play Store URLs. A scan of the QR code is a new tap on the link, so an Android scan gets its own tag; a click on those buttons does not.
+- The store buttons on the desktop QR page carry no click. The Play Store button links to the plain URL. The App Store button follows the same [campaign rules](#which-campaign-app-store-connect-shows) as a phone tap. A scan of the QR code is a new tap on the link, so an Android scan gets its own tag; a click on those buttons does not.
 - The "Open in app" buttons on the QR page carry no `adto_click`; the interstitial, tap-to-store and intent-bounce URLs do.
 - A verified Universal Link or App Link never reaches the server, so nothing is tagged; the SDK reports the open directly.

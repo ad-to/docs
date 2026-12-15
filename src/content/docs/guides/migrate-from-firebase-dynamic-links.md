@@ -44,7 +44,7 @@ FDL encoded routing in the URL. AdTo stores routing on the link and on the app a
 | `ofl` (other platforms fallback) | The link's `fallback_url`, or `adto_fallback` on the shared URL. Without either, desktop visitors get the branded QR page. | Link, URL |
 | `st`, `sd`, `si` (social meta tags) | `og_title`, `og_description`, `og_image_url` on the link; the app's values are the defaults. Titles and descriptions are limited to 150 characters. | Link, app |
 | `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` | Same names. Stored on every click as given. `utm_campaign` and `utm_source` feed the Overview campaign and source charts. | URL |
-| `at`, `ct`, `mt`, `pt` (App Store analytics) | Put them on the App Store URL itself (`ios_store_url`, or the link's `ios_redirect_url`). AdTo keeps an existing `ct`. | App, link |
+| `at`, `ct`, `mt`, `pt` (App Store analytics) | Put them on the App Store URL itself (`ios_store_url`, or the link's `ios_redirect_url`). AdTo keeps an existing `ct`. To name campaigns automatically, save the [App Store provider token](/dashboard/apps/#app-store-campaign-counts) and omit `ct`. | App, link |
 | `d=1` (debug view) | `GET /api/v1/resolve/{username}/{slug}`, public, no key | API |
 
 Two routing differences to plan for:
