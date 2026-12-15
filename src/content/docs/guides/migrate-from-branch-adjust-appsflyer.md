@@ -95,7 +95,7 @@ AppsFlyer separates routing (UDL) from attribution data (GCD). AdTo separates th
 
 ## Importing your links from a CSV
 
-**Import CSV** on the Links page has a preset for a Branch link file and one for an AppsFlyer OneLink file. Pick the file and the panel chooses the preset its header row looks like; the radio buttons above it change that. The panel then shows the first ten links with notes, a line **Ignored, not imported:** naming every column it did not use, and creates the links 100 at a time. See [Importing links](/dashboard/links/#importing-links) for how the panel works and [Importing an FDL export](/guides/migrate-from-firebase-dynamic-links/#importing-an-fdl-export) for the Firebase preset.
+**Import CSV** on the Links page has a preset for a Branch link file and one for an AppsFlyer OneLink file. Pick the file and the panel chooses the preset its header row looks like; the radio buttons above it change that. Each preset scores the columns only its export has, so one column two exports share (`Long link`, `Short link`, `Link name`) never decides: the best score has to beat the others. A file with a `slug` column, or whose header matches none of the presets, goes back to **AdTo columns**, even if you had chosen another preset for the file before. The panel then shows the first ten links with notes, a line **Ignored, not imported:** naming every column it did not use, and creates the links 100 at a time. A row's line number is the physical line of the file it starts on, so it still matches your editor when a cell holds line breaks or the file has blank lines. See [Importing links](/dashboard/links/#importing-links) for how the panel works and [Importing an FDL export](/guides/migrate-from-firebase-dynamic-links/#importing-an-fdl-export) for the Firebase preset.
 
 ### What moves, and what does not
 
@@ -103,12 +103,12 @@ The import creates links on AdTo, with the slug, destinations, campaign fields a
 
 - A link on `app.link`, `onelink.me` or another vendor subdomain cannot move. That address belongs to Branch or AppsFlyer; it answers only while your plan with them does, and AdTo cannot take it over. Before you import, the panel counts the file’s links by the host of their short URL when the file has one, so you can see how many these are.
 - A link on a domain you own can keep its address: add the domain under **Settings > Custom domain** and point it at AdTo, and `go.yourbrand.com/spring-sale` is served by AdTo. A [custom domain](/links/custom-domains/) comes with the Growth and Scale plans, not Free or Starter. Until it is set up, the imported links live on `https://{username}.adto.app/{slug}`.
-- An AdTo slug is one path segment, letters, digits, `_` and `-`. A OneLink short link has two (`/hjVs/5a56b94a`: the template ID and the link ID): the import keeps the last, `5a56b94a`, so the old two-part path does not carry over as it is. A row whose slug AdTo cannot hold is flagged in the preview and refused by the server.
+- An AdTo slug is one path segment, letters, digits, `_` and `-`. A OneLink short link has two (`/hjVs/5a56b94a`: the template ID and the link ID): the import keeps the last, `5a56b94a`, so the old two-part path does not carry over as it is. A row whose slug AdTo cannot hold is flagged in the preview and refused by the server. So is a reserved one: `healthz`, `readyz`, `bulk`, `upsert`, or any slug starting with `ext_` or `r-`, in any case.
 - Links printed or posted with the old address keep working only while the old address does. To move off a vendor domain, replace those links, or run both tools side by side as described below.
 
 ### Branch
 
-The preset reads Branch's bulk link CSV (`campaign`, `channel`, `feature`, `stage`, `tags`, `alias`, `data`, the sample Branch gives in its [Activation Migration Guide](https://help.branch.io/docs/activation-migration-guide)). Link data can also be columns of their own, spelled with or without Branch's `$` and `~`, or the labels of the dashboard's bulk short-link form (**Link Title**, **Link Alias**, **Social Media Title** and so on). `data` is a JSON object; a column wins over the same key inside it.
+The preset reads Branch's bulk link CSV (`campaign`, `channel`, `feature`, `stage`, `tags`, `alias`, `data`, the sample Branch gives in its [Activation Migration Guide](https://help.branch.io/docs/activation-migration-guide)). Link data can also be columns of their own, spelled with or without Branch's `$` and `~`, or the labels of the dashboard's bulk short-link form (**Link Title**, **Link Alias**, **Social Media Title** and so on). `data` is a JSON object whose keys are read as if they were columns. A column wins over `data` whatever the two are called: **iOS Default Redirect** beats `$ios_url` inside `data`, and a `~channel` column beats `~channel` inside it. A text longer than a field takes is cut at the limit (255 characters, 150 for the social preview) without splitting an emoji.
 
 | Branch | Becomes |
 |---|---|
@@ -117,19 +117,21 @@ The preset reads Branch's bulk link CSV (`campaign`, `channel`, `feature`, `stag
 | `channel` | `utm_source` |
 | `feature` | `utm_medium` |
 | `$marketing_title` (also **Link Title**) | `label` |
-| `$ios_url` (**iOS Default Redirect**) | `ios_redirect_url` |
-| `$android_url` (**Android Default Redirect**) | `android_redirect_url` |
-| `$desktop_url` (**Desktop Default Redirect**) | `fallback_url`, the desktop destination |
-| `$fallback_url` (**Original Web URL**) | `target` |
+| `$ios_url` (**iOS Default Redirect**) | `ios_redirect_url`, else the `$fallback_url` below |
+| `$android_url` (**Android Default Redirect**) | `android_redirect_url`, else the `$fallback_url` below |
+| `$desktop_url` (**Desktop Default Redirect**) | `fallback_url`, the desktop destination, else the `$fallback_url` below |
+| `$fallback_url` (**Original Web URL**) | `target`, and the destination of each platform above that has no URL of its own |
 | `$deeplink_path`, `$ios_deeplink_path`, `$android_deeplink_path` | `ios_deep_link_path` and `android_deep_link_path`: the shared path for both, a platform's own path for that platform. A scheme link such as `myapp://item/1` or a web URL is cut to its route (`item/1`). |
 | `$og_title`, `$og_description`, `$og_image_url` (**Social Media Title**, **Description**, **Image URL**) | `og_title`, `og_description` (150 characters each), `og_image_url` |
 | `stage`, `tags`, `$canonical_url`, `$web_only` and any custom key | ignored |
+
+That follows Branch's [fallback order](https://help.branch.io/marketer-hub/deep-link-reference.md#fallback-order): on iOS and Android Branch sends a user without the app to the link's `$ios_url` or `$android_url`, then to `$fallback_url`, and on a computer to `$desktop_url`, then `$fallback_url`. So a link with only `$fallback_url` keeps going there on every platform after the import, instead of to the store page or AdTo's QR page, and a platform URL you gave keeps its own.
 
 The channel, feature and campaign pairs are the ones Branch itself uses when it adds UTM parameters to a web destination (`~channel` to `utm_source`, `~feature` to `utm_medium`, `~campaign` to `utm_campaign`). Branch does not publish the header row of the Links page's **Download**, so a file from there is read by the names above and anything else is listed as ignored.
 
 ### AppsFlyer
 
-The preset reads two files. The Export of **OneLink Custom Links** (see [Export OneLink URLs](https://support.appsflyer.com/hc/en-us/articles/4416027813905)) has `Link name`, `Media source`, `Campaign name`, `Short link`, `Long link`, a modified date and `Modified by`. A **Bulk Links** CSV (see [Perform OneLink bulk actions via CSV](https://support.appsflyer.com/marketers/docs/perform-onelink-bulk-actions-via-csv.md)) has `Custom Link ID` and one column per link parameter. The export keeps a link's other parameters in its long link, so the preset reads the parameters of both: a column wins over the same parameter in the long link.
+The preset reads two files. The Export of **OneLink Custom Links** (see [Export OneLink URLs](https://support.appsflyer.com/hc/en-us/articles/4416027813905)) has `Link name`, `Media source`, `Campaign name`, `Short link`, `Long link`, a modified date and `Modified by`. A **Bulk Links** CSV (see [Perform OneLink bulk actions via CSV](https://support.appsflyer.com/marketers/docs/perform-onelink-bulk-actions-via-csv.md)) has `Custom Link ID` and one column per link parameter. The export keeps a link's other parameters in its long link, so the preset reads the parameters of both: a column wins over the same parameter in the long link, whatever the two are called: **Media source** beats `pid` and **Campaign name** beats `c` in a long link's query. Only the link parameters in the table are read from the query; anything else there, including a `custom_link_id`, is listed as ignored, so the slug comes from the **Custom Link ID** column or the short link and never from a long link.
 
 | AppsFlyer | Becomes |
 |---|---|
@@ -142,7 +144,7 @@ The preset reads two files. The Export of **OneLink Custom Links** (see [Export 
 | `af_ios_url`, `af_android_url` | `ios_redirect_url`, `android_redirect_url` |
 | `af_web_dp` | `fallback_url`, the desktop destination |
 | `af_r` | each of the three destinations above that has no value of its own |
-| `deep_link_value` | `ios_deep_link_path` and `android_deep_link_path`, as written without a leading `/` |
+| `deep_link_value` | `ios_deep_link_path` and `android_deep_link_path`. A path (`/item/1`) loses its leading `/`; a web URL (`https://shop.example/item/1?x=1`) is cut to its path and query (`item/1?x=1`), and a scheme link (`myapp://item/1`) to the part after the scheme (`item/1`). A deep-link path cannot hold a full URL, so the origin is dropped |
 | `af_og_title`, `af_og_description`, `af_og_image` | `og_title`, `og_description` (150 characters each), `og_image_url` |
 | `af_dp`, `af_sub1` to `af_sub5`, `deep_link_sub1` to `deep_link_sub10`, click lookback, cost and `is_retargeting`, dates and `Modified by` | ignored |
 
