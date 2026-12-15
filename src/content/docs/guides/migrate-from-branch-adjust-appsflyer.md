@@ -95,9 +95,9 @@ AppsFlyer separates routing (UDL) from attribution data (GCD). AdTo separates th
 
 ## Importing your links from a CSV
 
-On the Links page, choose **Import CSV** and select your file. The panel tries all four presets on the rows in the file and picks the one that fills the most AdTo fields in total. Empty cells and ignored columns add nothing. If **AdTo columns** ties for the highest count, it wins. One value can fill several fields. For example, Branch can use one fallback URL for all three platforms. Check the preview for your slugs and destinations, then change the preset with the radio buttons if needed.
+On the Links page, choose **Import CSV** and select your file. The panel tries all four presets and picks the one that uses the most of the file's columns: for each row, every column the preset reads into a field counts once if the row has a value in it, however many fields that value fills (one Branch fallback URL fills the target and all three platform destinations), and the keys inside one cell (a Branch `data` object, a OneLink long link's query) count as that one column. Empty cells, columns a preset does not read and rows a preset maps to no field add nothing. If two presets use the same number of columns, the one that fills the most fields wins, and **AdTo columns** wins a full tie. Check the preview for your slugs and destinations, then change the preset with the radio buttons if needed.
 
-The panel previews the first ten links with notes and lists unused columns under **Ignored, not imported**. When you start the import, it creates up to 100 links per request. If the selected preset finds no fields in a row, the panel skips that row and reports its line number. A row's line number is the physical line of the file it starts on, so it still matches your editor when a cell holds line breaks or the file has blank lines. See [Importing links](/dashboard/links/#importing-links) for how the panel works and [Importing an FDL export](/guides/migrate-from-firebase-dynamic-links/#importing-an-fdl-export) for the Firebase preset.
+The panel previews the first ten links with notes and lists unused columns under **Ignored, not imported**. When you start the import, it creates up to 100 links per request. If the selected preset finds no fields in a row, the panel skips that row, leaves it out of the import count and reports its line number; the failures are listed in line order. A row's line number is the physical line of the file it starts on, so it still matches your editor when a cell holds line breaks or the file has blank lines. See [Importing links](/dashboard/links/#importing-links) for how the panel works and [Importing an FDL export](/guides/migrate-from-firebase-dynamic-links/#importing-an-fdl-export) for the Firebase preset.
 
 ### What moves, and what does not
 
@@ -118,7 +118,7 @@ The importer limits tracking fields and labels to 255 UTF-16 code units and soci
 
 | Branch | Becomes |
 |---|---|
-| `alias` (also **Link Alias**) | the slug. Without one, the last path segment of a `short_url` column when the file has one. |
+| `alias` (also **Link Alias**) | the slug, unless the file has a `slug` column of your own (an export you edited). Without either, the last path segment of a `short_url` column when the file has one. |
 | `campaign` | `campaign` and `utm_campaign` |
 | `channel` | `utm_source` |
 | `feature` | `utm_medium` |
@@ -141,7 +141,7 @@ The preset reads two files. The Export of **OneLink Custom Links** (see [Export 
 
 | AppsFlyer | Becomes |
 |---|---|
-| `Custom Link ID`, else the last path segment of `Short link` | the slug |
+| `Custom Link ID`, else the last path segment of `Short link`; a `slug` column of your own (an export you edited) wins over both | the slug |
 | `Link name` | `label` |
 | `pid` (`Media source`) | `utm_source` |
 | `c` (`Campaign name`) | `campaign` and `utm_campaign` |

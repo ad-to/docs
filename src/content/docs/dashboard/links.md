@@ -143,11 +143,11 @@ Empty states: "No permanent links yet.", "No temporary links. Pick an expiry whe
 
 ## Importing links
 
-**Import CSV** opens a panel with four column presets: **AdTo columns** (headers named like the API fields, such as `slug`, `target`, `ios_redirect_url`, `android_redirect_url`, `campaign`, `utm_source`, `external_id`; a `redirect_url` column from an older file fills both platforms' URLs where the row leaves them empty) **Firebase Dynamic Links export** (see [Importing an FDL export](/guides/migrate-from-firebase-dynamic-links/#importing-an-fdl-export)), **Branch link export** and **AppsFlyer OneLink export** (see [Importing your links from a CSV](/guides/migrate-from-branch-adjust-appsflyer/#importing-your-links-from-a-csv), which also says which links cannot move).
+**Import CSV** opens a panel with four column presets: **AdTo columns** (headers named like the API fields, such as `slug`, `target`, `ios_redirect_url`, `android_redirect_url`, `campaign`, `utm_source`, `external_id`; a `redirect_url` column from an older file fills both platforms' URLs where the row leaves them empty), **Firebase Dynamic Links export** (see [Importing an FDL export](/guides/migrate-from-firebase-dynamic-links/#importing-an-fdl-export)), **Branch link export** and **AppsFlyer OneLink export** (see [Importing your links from a CSV](/guides/migrate-from-branch-adjust-appsflyer/#importing-your-links-from-a-csv), which also says which links cannot move).
 
-When you pick a file, the panel tries each preset and selects the one that fills the most AdTo fields across the file. **AdTo columns** wins ties for the highest count. The panel lists ignored columns, counts the links and previews the first ten rows with notes. You can change the preset before importing.
+When you pick a file, the panel tries each preset and selects the one that uses the most of the file's columns: a column the preset reads counts once for each row with a value in it, however many fields that value fills. Ties go to the preset that fills the most fields, then to **AdTo columns**. The panel lists ignored columns, counts the links and previews the first ten rows with notes. You can change the preset before importing.
 
-Press **Import {n} links** to create up to 100 links per request. A row with no matching fields is skipped and reported as a failure. A row with matching fields but no slug gets a generated slug. The result shows "{n} created, {m} failed." and lists each failed row by line number and error.
+Press **Import {n} links** to create up to 100 links per request. {n} leaves out the rows with no matching fields, which are skipped and reported as failures. A row with matching fields but no slug gets a generated slug. The result shows "{n} created, {m} failed." and lists each failed row in line order, with its line number and error.
 
 ## Editing a link
 
