@@ -28,7 +28,7 @@ Every tab opens with the [setup banner](#setup-banner), when there is a step lef
 | Control | What it does |
 |---|---|
 | **Date range**: **7 days**, **30 days**, **90 days** | Selects the time range for every tab. The default is **7 days**. Every range is whole calendar days in UTC, today included: **7 days** starts at midnight UTC 6 days ago, **30 days** 29 days ago and **90 days** 89 days ago. The totals come from the daily rollups, so only today's rows are read row by row (see [Scheduled jobs](/guides/scheduled-jobs-and-retention/#daily-rollups-both-triggers)). |
-| **Window** | The dates the range covers, such as "Nov 20 – Nov 26 UTC · against the 7 days before": the window, and the comparison window every tile's change is measured against. |
+| **Window** | The dates the range covers, such as "Nov 20 – Nov 26 UTC · against Nov 13 – Nov 19, to 14:05": the window, and the [previous period](#how-deltas-work) every tile is compared with. |
 | Live refresh | "Live · updates every minute", at the end of the date bar. Every minute the page reloads the overview numbers, but only while its tab is on screen. A hidden tab does not refresh; coming back to it refreshes at once when the last refresh is a minute old. The recent events load each time the **Activity** tab opens, and the match-confidence read-out when the **Quality** tab opens or the range changes; neither takes part in the minute refresh. |
 | **Set up with your agent** | In the top bar, on wide screens. Copies the prompt `Read https://adto.app/SKILL.md and help me get started with AdTo` to the clipboard. The label reads "Prompt copied — paste it into your agent" for two seconds. If the clipboard is blocked, a browser prompt shows the text instead. See [Automation and agents](/guides/automation-and-agents/). |
 
@@ -55,12 +55,16 @@ Viewers do not see the banner. If loading it fails, the Overview shows without i
 
 ## How deltas work
 
-Under its number, each KPI tile shows the change against the previous window of the same length (for **7 days**, the 7 days before the current 7 days), followed by "vs previous {N} days".
+Each KPI tile shows its change and the previous period's number. For example, a tile might read "+9.4% from 2,325 the previous 7 days". Hover over the comparison for the dates.
 
-- The change is relative, rounded to one decimal: `(current − previous) ÷ previous × 100`.
-- When the previous window is 0, there is no percentage to show: the tile reads "No earlier period to compare" if the current value is above 0, and **0%** if it is 0 too.
-- Green with an up arrow and a `+` means an increase; red with a down arrow and a `−` a decrease; gray **0%** with no arrow means no change.
-- For **Conversion** the change is the relative change of the rate, not a difference in percentage points. A rate that moves from 2.0% to 3.0% shows +50%.
+Both periods include the same number of UTC days, with the last day counted up to the same time. At 14:05 UTC on Nov 26, **7 days** compares Nov 20 at midnight through Nov 26 at 14:05 with Nov 13 at midnight through Nov 19 at 14:05. The rest of Nov 19 falls outside both periods. Counting those extra hours would make steady traffic look like a drop each morning.
+
+- For counts and revenue, the change is `(current − previous) ÷ abs(previous) × 100`, rounded to one decimal. A smaller net loss counts as an increase.
+- When a count or revenue was zero, the tile shows the earlier zero without a percentage change. If both values are zero, it shows **0%**.
+- An up arrow with a green `+` means an increase. A down arrow with a red `−` means a decrease. A gray zero with no arrow means no change.
+- **Conversion** shows the difference between the two displayed rates in percentage points. A rise from 43.3% to 46.4% reads **+3.1 pts**.
+- For the last day of the previous period, AdTo counts raw rows up to the cutoff. Once [retention](/guides/scheduled-jobs-and-retention/) has removed those rows, the tiles use the same fraction of the daily total as the fraction of the day elapsed. At noon they count half the day. AdTo rounds counts to whole numbers and revenue to two decimal places.
+- **Unique visitors** of the previous period need the visitor hashes of the clicks, so they read low once retention has deleted that period's raw clicks.
 
 ## KPI tiles
 
@@ -85,6 +89,8 @@ Counts use the server's own timestamps, so an install counts in the window in wh
 ## The Summary chart
 
 Under the tiles, a chart of one metric per day: one point per calendar day in UTC of the range, today included, so it covers the same days as the tiles. Days with nothing show 0. Labels are short dates such as "Oct 3". It reads the raw rows through [the analytics query](/api/admin-api/#the-analytics-query), as [Breakdown](#breakdown) does.
+
+With **Compare by** set to **Nothing**, a dashed gray line draws the [previous period](#how-deltas-work), each day against the day as many days earlier: on **7 days**, Nov 26 lines up with Nov 19. Its last day stops at the same time of day as today. Hover a day to see both numbers, the previous one as "Previous period (Nov 19)". The legend under the chart reads "Clicks 2,544" for the current line and "Previous period Nov 13 – Nov 19, to 14:05 UTC" for the dashed one. With a comparison dimension there is no dashed line, since five lines of each period would not read.
 
 | Control | What it does |
 |---|---|
@@ -134,7 +140,7 @@ On the **Sources** tab, under the charts, **Breakdown** puts every metric side b
 
 The table shows the 50 largest values by clicks. **Export CSV** downloads it with up to 1,000; **Raw rows…** downloads the clicks, installs, app opens or events of the window that pass the chips; the installs file has every install report, reinstalls and app updates included, and a chip the rows cannot have (clicks by match source) stops the download with a message. A file over 50,000 rows is written in the background when the deployment has an exports bucket: the card says so and turns into a download link, good for 7 days. See [Export raw data](/api/export/).
 
-The numbers read the raw rows, so they reach back as far as the retention window keeps them. They can differ from the KPI cards at the window's edges: for 30 and 90 days the cards cut days in UTC and Breakdown in your time zone, and for 7 days the cards count the last 168 hours and Breakdown seven calendar days, today included. In a browser set to UTC the 30- and 90-day totals agree. The same query is in the [Admin API](/api/admin-api/#the-analytics-query) and in the MCP `analytics` tool.
+Breakdown reads the raw rows that your account keeps. The KPI tiles also use daily totals, which can outlast those rows. For **7**, **30** and **90 days**, both views include today. The tiles start each day at midnight UTC and Breakdown uses midnight in your browser's time zone. The day boundaries agree when your browser uses UTC. The [Admin API](/api/admin-api/#the-analytics-query) and the MCP `analytics` tool use the same query as Breakdown.
 
 ## Audience tab
 
@@ -327,7 +333,7 @@ Installs recorded before match explanations existed show the verdict without the
 These differences are by design. Knowing them saves you from chasing phantom discrepancies.
 
 - **Installs vs the quality panel.** Reinstalls are matched like any other install; only app updates and replayed signals skip the fingerprint. The Installs KPI, the attribution-quality chart and the per-link install counts leave them out, except a [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install), which counts as a new install everywhere; the Reinstalls KPI, the campaign and source charts, Breakdown and the Links screen show the others next to the new installs; the Match confidence panel, Carriers, Connectivity and Apple Search Ads count them in.
-- **Conversion above 100%.** Organic installs count in the numerator.
+- **Conversion above 100%.** A click before the window can lead to an attributed install inside it. Organic installs do not count toward Conversion.
 - **Revenue.** Net of refunds and converted into one currency, here and on the Links and Customers screens. A purchase in a currency whose rate has not arrived yet counts as 0 until the next daily run.
 - **Summary chart and tiles.** The chart reads the raw rows, as Breakdown does, and the tiles the daily rollups, so they can differ the way [Breakdown](#breakdown) and the tiles do.
 - **Campaign and source charts.** They read `utm_campaign` and `utm_source` from the tapped URL, never the link's Tracking fields.
