@@ -64,7 +64,7 @@ AdTo leaves an existing `ct` alone, even when it is empty. For other URLs, AdTo 
 
 For a repeated query key, the first value applies. This also holds when a phone scans a QR code and overrides the desktop campaign. A routing rule can change the destination. Neither the rule nor `forward_query` changes the order above.
 
-AdTo keeps ASCII letters, digits, `_`, `-` and `.` and turns other characters into `_`. It merges repeated `_` and removes `_` at both ends. If nothing remains, as with an Arabic name, AdTo uses the cleaned slug.
+AdTo keeps ASCII letters, digits, `_`, `-` and `.` and turns other characters into `_`. It merges repeated `_` and removes `_` at both ends. If nothing remains, as with an Arabic name or a name that is only `adto-`, AdTo uses the cleaned slug.
 
 AdTo adds `adto-` once. It recognizes the prefix regardless of case, so `ADTO-Summer` becomes `adto-Summer`. The five characters of the prefix count toward the **30-character limit**. AdTo keeps up to 25 characters after the prefix and drops a trailing `_` left by the cut. A slug made entirely of underscores becomes `adto-_`.
 
