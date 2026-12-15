@@ -19,6 +19,8 @@ A link such as `https://acme.adto.app/welcome` is served by the redirect engine.
 
 ## Decision order
 
+In step 5, the [bot check](/links/social-previews-and-qr/#who-gets-the-preview-page) also includes a Cloudflare bot score below 30 when available. On a `GET`, the [named ad reviewers and visitor fetchers](#when-the-click-is-recorded) pass this check and continue to the destination without recording a click.
+
 | # | Check | Result |
 |---|---|---|
 | 1 | The username does not exist | `302` to `UNKNOWN_HOST_REDIRECT` (`https://adto.app/` on the hosted service), or the 404 page when that variable is unset. Applies in path mode too. |
@@ -120,7 +122,7 @@ Instagram, Facebook and the other in-app browsers never open an app from a link 
 
 When the tap qualifies for the [tap-to-store page](#the-ios-tap-to-store-page), the in-app browser page copies the link itself so the visitor sees a single page. It then reads "Open this link in {app name}, or get the app from the App Store.", and the **Open in app** tap also writes `https://acme.adto.app/welcome?adto_click=<id>` to the clipboard, as the tap-to-store page's **Get** would, and changes the mark to `adto_b=2`. The write happens for visitors who have the app too, and replaces whatever they had copied. Otherwise the page copies nothing: the SDK reads the clipboard only after a page that copies.
 
-Without the app, the in-app browser loads the link again. `adto_b=1` and `adto_b=2` never go to the page a second time, and an `adto_click` of the same link from the last hour, tapped from the same network, is the same click, so nothing more is counted. With `adto_b=2` that click's link is already on the clipboard, so a tap that would get the tap-to-store page goes straight to the App Store. Otherwise the tap routes as in the table. When the copy could not start, the link keeps `adto_b=1`, and the tap-to-store page copies the same click, leading with **Get {app name}**, since the visitor has just tried the app. A tap from anyone else is a new tap, with a click of its own. The page answers `404` for an unknown click or one more than an hour old. Taps with `adto_nt=1` or from Meta's ad review (see [When the click is recorded](#when-the-click-is-recorded)), and links on the API host itself, never take it: with no click to come back to, they go where the page would lead without the app. On an iPhone with the app installed, **Open in app** opened it from Instagram, Facebook and Messenger, and those went on to the App Store without it; TikTok, LINE, WeChat, Snapchat and X are not confirmed yet, which is why the setting is marked Beta. Safari and WhatsApp never take this page: a tap there opens the app through its Universal Link before AdTo sees it.
+Without the app, the in-app browser loads the link again. `adto_b=1` and `adto_b=2` never go to the page a second time, and an `adto_click` of the same link from the last hour, tapped from the same network, is the same click, so nothing more is counted. With `adto_b=2` that click's link is already on the clipboard, so a tap that would get the tap-to-store page goes straight to the App Store. Otherwise the tap routes as in the table. When the copy could not start, the link keeps `adto_b=1`, and the tap-to-store page copies the same click, leading with **Get {app name}**, since the visitor has just tried the app. A tap from anyone else is a new tap, with a click of its own. The page answers `404` for an unknown click or one more than an hour old. Links on the API host itself skip this page. So do [requests that record no click](#when-the-click-is-recorded), including ad reviews, visitor fetchers and QA requests. They go where the page would lead without the app. On an iPhone with the app installed, **Open in app** opened it from Instagram, Facebook and Messenger, and those went on to the App Store without it; TikTok, LINE, WeChat, Snapchat and X are not confirmed yet, which is why the setting is marked Beta. Safari and WhatsApp never take this page: a tap there opens the app through its Universal Link before AdTo sees it.
 
 ### The iOS tap-to-store page
 
@@ -215,13 +217,18 @@ DNS records and the certificate of a custom domain are not scored here: the cust
 
 | Path | Click |
 |---|---|
-| `HEAD` or bot user agent | None |
 | 404, 410, unknown username | None |
-| `x-adto-no-track: 1` header or `?adto_nt=1` on the link | None. Routing is exactly that of a real tap; use it for QA taps and uptime monitors. The parameter never reaches the destination. |
-| Meta's ad review: a request from Meta's own network (AS32934), or one whose only `fbclid` is the literal `fbclid=fbclid` | None. Routing is exactly that of a real tap, as for the no-track header, so the review sees what a person sees. Meta reviews each new ad's link from its own servers with ordinary phone and desktop user agents, which the bot list cannot tell from people. A tap with a real `fbclid`, even beside the literal one, is counted. |
+| `HEAD` on a live link | None. The response has the preview headers and no body. |
+| Google and OpenAI ad reviews with `AdsBot-Google` (all variants), `Google-Adwords-Instant`, `Google-AdWords-Express`, `pageburst` or `OAI-AdsBot` in the user agent | None. The reviewer sees the destination a visitor would reach. |
+| Visitor fetchers with `Google-Read-Aloud`, `google-speakr`, `Storebot-Google`, `Google-Safety`, `Chrome-Lighthouse` or `Google-Lighthouse` in the user agent | None. They follow the visitor's route so they can read or check the destination. |
+| Other requests that match the [bot rules](/links/social-previews-and-qr/#who-gets-the-preview-page) | None. They get the preview page. |
+| `x-adto-no-track: 1` header or `?adto_nt=1` on the link | None. Use this for QA taps and uptime checks. The parameter never reaches the destination. |
+| Meta's ad review from AS32934 or with one or more `fbclid` values all equal to the literal `fbclid` | None. Meta uses ordinary browsers to check the destination. Outside Meta's network, a real `fbclid` alongside the literal one still counts as a tap. |
 | Tap-to-store page, interstitial page (also the Facebook and Instagram one), intent bounce | Written before the response is sent |
 | Hint-less Chromium plain redirect | None on the first request; the hinted retry writes it |
 | Every other redirect and the QR page | Written in the background after the response |
 | A verified Universal Link or App Link opening the installed app | The browser never contacts the server. The SDK reports the open as a click with `source: mobile_app` and as an app open. |
+
+A request that follows the visitor's route without recording a click skips the iOS in-app bounce and cannot pass a stored query to a QR scan.
 
 Each tap nets at most one click: when the SDK reports a click that carries a `adto_click` id the server already has, the existing web row is converted to `source: mobile_app` instead of inserting another. A web click that was never written can still be recreated from the store referrer at install time; see [How attribution works](/start/how-attribution-works/).
