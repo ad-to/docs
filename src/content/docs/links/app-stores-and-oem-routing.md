@@ -54,6 +54,8 @@ The same rules apply to custom redirects from the tapped URL, the matching rule 
 
 ### Which campaign App Store Connect shows
 
+Look for `adto-` in **App Store Connect › Analytics › Campaigns**. For example, a link with the slug `invite` and no campaign set appears as `adto-invite`. A tap on `/invite?utm_campaign=summer%20sale` uses `adto-summer_sale` instead. [Link health](/links/how-a-tap-is-routed/#the-app-store-campaign-note) shows the exact name for a tap without overrides.
+
 AdTo leaves an existing `ct` alone, even when it is empty. For other URLs, AdTo uses the [App Store provider token](/dashboard/apps/#app-store-campaign-counts) first, then the URL’s own `pt`. Either must be 1 to 20 digits. With a valid token, AdTo picks the first nonblank name in this order.
 
 1. the tapped URL's `adto_campaign`, then its `utm_campaign` (an ad network fills these with the ad's campaign name, for example `Leads_ios_ksa_ADTO`);
@@ -62,7 +64,11 @@ AdTo leaves an existing `ct` alone, even when it is empty. For other URLs, AdTo 
 
 For a repeated query key, the first value applies. This also holds when a phone scans a QR code and overrides the desktop campaign. A routing rule can change the destination. Neither the rule nor `forward_query` changes the order above.
 
-AdTo keeps ASCII letters, digits, `_`, `-` and `.` and turns other characters into `_`. It merges repeated `_`, drops `_` at both ends, cuts the result to 30 characters and drops a trailing `_` again. If nothing remains, as with an Arabic name, AdTo uses the cleaned slug. A slug made entirely of underscores becomes a single `_`.
+AdTo keeps ASCII letters, digits, `_`, `-` and `.` and turns other characters into `_`. It merges repeated `_` and removes `_` at both ends. If nothing remains, as with an Arabic name, AdTo uses the cleaned slug.
+
+AdTo adds `adto-` once. It recognizes the prefix regardless of case, so `ADTO-Summer` becomes `adto-Summer`. The five characters of the prefix count toward the **30-character limit**. AdTo keeps up to 25 characters after the prefix and drops a trailing `_` left by the cut. A slug made entirely of underscores becomes `adto-_`.
+
+App Store Connect keeps earlier counts under their original names. If you previously saw `invite`, look under `adto-invite` for new taps.
 
 :::note[App Store campaign links]
 A campaign link from App Store Connect (with `pt`, `ct` and `mt`) can still go in the **App Store URL** field or a link's **Custom URL**. A URL with its own `ct` is never changed. Include a valid `pt` on that URL too, or App Store Connect cannot count the campaign. Those numbers stay in App Store Connect: Apple passes nothing from the URL to the app. iOS installs become deterministic in AdTo through [iOS tap-to-store](/links/how-a-tap-is-routed/) and the SDK's pasteboard read, or through Apple Search Ads; otherwise the fingerprint decides. See [How attribution works](/start/how-attribution-works/).
