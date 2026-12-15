@@ -106,7 +106,7 @@ For example, to check a registered phone, pass these arguments to `doctor` with 
 
 The time window is 1–1440 minutes and defaults to 30. On Live, register the phone in [Test devices](/dashboard/settings/#test-devices) and supply the exact SDK device ID. Without it, Live returns `scope: "none"` and leaves recent activity pending. In Test, omitting it checks **all testers**. Their most recent tap, install and open may come from different phones.
 
-Read `steps` in order. Each has a `status` (`pass`, `fail` or `not_yet`), a `reason`, a `next` action and a `docs` link. The [Check setup panel](/dashboard/apps/#check-setup) explains what counts. An install reaching the server and an install getting credit are separate results. Use `setup_status` for lifetime milestones.
+Read `steps` in order. Each has a `status` (`pass`, `fail`, `not_yet`, or `skipped` for the platform an iOS-only or Android-only app does not ship), a `reason`, a `next` action and a `docs` link. The [Check setup panel](/dashboard/apps/#check-setup) explains what counts. An install reaching the server and an install getting credit are separate results. Use `setup_status` for lifetime milestones.
 
 
 ## Signing requests
