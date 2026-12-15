@@ -95,7 +95,9 @@ AppsFlyer separates routing (UDL) from attribution data (GCD). AdTo separates th
 
 ## Importing your links from a CSV
 
-**Import CSV** on the Links page has a preset for a Branch link file and one for an AppsFlyer OneLink file. Pick the file and the panel chooses the preset its header row looks like; the radio buttons above it change that. Each preset scores the columns only its export has, so one column two exports share (`Long link`, `Short link`, `Link name`) never decides: the best score has to beat the others. A file with a `slug` column, or whose header matches none of the presets, goes back to **AdTo columns**, even if you had chosen another preset for the file before. The panel then shows the first ten links with notes, a line **Ignored, not imported:** naming every column it did not use, and creates the links 100 at a time. A row's line number is the physical line of the file it starts on, so it still matches your editor when a cell holds line breaks or the file has blank lines. See [Importing links](/dashboard/links/#importing-links) for how the panel works and [Importing an FDL export](/guides/migrate-from-firebase-dynamic-links/#importing-an-fdl-export) for the Firebase preset.
+On the Links page, choose **Import CSV** and select your file. The panel tries all four presets on the rows in the file and picks the one that fills the most AdTo fields in total. Empty cells and ignored columns add nothing. If **AdTo columns** ties for the highest count, it wins. One value can fill several fields. For example, Branch can use one fallback URL for all three platforms. Check the preview for your slugs and destinations, then change the preset with the radio buttons if needed.
+
+The panel previews the first ten links with notes and lists unused columns under **Ignored, not imported**. When you start the import, it creates up to 100 links per request. If the selected preset finds no fields in a row, the panel skips that row and reports its line number. A row's line number is the physical line of the file it starts on, so it still matches your editor when a cell holds line breaks or the file has blank lines. See [Importing links](/dashboard/links/#importing-links) for how the panel works and [Importing an FDL export](/guides/migrate-from-firebase-dynamic-links/#importing-an-fdl-export) for the Firebase preset.
 
 ### What moves, and what does not
 
@@ -108,7 +110,11 @@ The import creates links on AdTo, with the slug, destinations, campaign fields a
 
 ### Branch
 
-The preset reads Branch's bulk link CSV (`campaign`, `channel`, `feature`, `stage`, `tags`, `alias`, `data`, the sample Branch gives in its [Activation Migration Guide](https://help.branch.io/docs/activation-migration-guide)). Link data can also be columns of their own, spelled with or without Branch's `$` and `~`, or the labels of the dashboard's bulk short-link form (**Link Title**, **Link Alias**, **Social Media Title** and so on). `data` is a JSON object whose keys are read as if they were columns. A column wins over `data` whatever the two are called: **iOS Default Redirect** beats `$ios_url` inside `data`, and a `~channel` column beats `~channel` inside it. A text longer than a field takes is cut at the limit (255 characters, 150 for the social preview) without splitting an emoji.
+The preset reads Branch's bulk link CSV (`campaign`, `channel`, `feature`, `stage`, `tags`, `alias`, `data`, the sample Branch gives in its [Activation Migration Guide](https://help.branch.io/docs/activation-migration-guide)). You can also put link data in separate columns. The preset accepts keys with or without Branch's `$` and `~` prefixes and dashboard labels such as **Link Title**, **Link Alias** and **Social Media Title**.
+
+The preset reads keys in the `data` JSON object the same way it reads column headers. For the same field, a nonempty column takes precedence over JSON. For example, **iOS Default Redirect** in a column overrides `$ios_url` in `data`. A platform-specific path takes precedence over the shared path, even when the platform path is in `data` and the shared path is a column.
+
+The importer limits tracking fields and labels to 255 UTF-16 code units and social preview text to 150. It keeps whole characters (code points). An emoji made of several code points can still be cut short.
 
 | Branch | Becomes |
 |---|---|
@@ -122,10 +128,10 @@ The preset reads Branch's bulk link CSV (`campaign`, `channel`, `feature`, `stag
 | `$desktop_url` (**Desktop Default Redirect**) | `fallback_url`, the desktop destination, else the `$fallback_url` below |
 | `$fallback_url` (**Original Web URL**) | `target`, and the destination of each platform above that has no URL of its own |
 | `$deeplink_path`, `$ios_deeplink_path`, `$android_deeplink_path` | `ios_deep_link_path` and `android_deep_link_path`: the shared path for both, a platform's own path for that platform. A scheme link such as `myapp://item/1` or a web URL is cut to its route (`item/1`). |
-| `$og_title`, `$og_description`, `$og_image_url` (**Social Media Title**, **Description**, **Image URL**) | `og_title`, `og_description` (150 characters each), `og_image_url` |
+| `$og_title`, `$og_description`, `$og_image_url` (**Social Media Title**, **Description**, **Image URL**) | `og_title`, `og_description` (150 UTF-16 code units each), `og_image_url` |
 | `stage`, `tags`, `$canonical_url`, `$web_only` and any custom key | ignored |
 
-That follows Branch's [fallback order](https://help.branch.io/marketer-hub/deep-link-reference.md#fallback-order): on iOS and Android Branch sends a user without the app to the link's `$ios_url` or `$android_url`, then to `$fallback_url`, and on a computer to `$desktop_url`, then `$fallback_url`. So a link with only `$fallback_url` keeps going there on every platform after the import, instead of to the store page or AdTo's QR page, and a platform URL you gave keeps its own.
+The preset follows [Branch's fallback order](https://help.branch.io/marketer-hub/deep-link-reference.md#fallback-order). On iOS and Android, visitors without the app go to the platform URL if present, otherwise to `$fallback_url`. On desktop, the fallback is `$desktop_url` if present, otherwise `$fallback_url`. Desktop visitors go directly to that URL unless the app has the desktop QR page turned on. In that case, the QR page includes a link to the fallback URL.
 
 The channel, feature and campaign pairs are the ones Branch itself uses when it adds UTM parameters to a web destination (`~channel` to `utm_source`, `~feature` to `utm_medium`, `~campaign` to `utm_campaign`). Branch does not publish the header row of the Links page's **Download**, so a file from there is read by the names above and anything else is listed as ignored.
 
@@ -145,7 +151,7 @@ The preset reads two files. The Export of **OneLink Custom Links** (see [Export 
 | `af_web_dp` | `fallback_url`, the desktop destination |
 | `af_r` | each of the three destinations above that has no value of its own |
 | `deep_link_value` | `ios_deep_link_path` and `android_deep_link_path`. A path (`/item/1`) loses its leading `/`; a web URL (`https://shop.example/item/1?x=1`) is cut to its path and query (`item/1?x=1`), and a scheme link (`myapp://item/1`) to the part after the scheme (`item/1`). A deep-link path cannot hold a full URL, so the origin is dropped |
-| `af_og_title`, `af_og_description`, `af_og_image` | `og_title`, `og_description` (150 characters each), `og_image_url` |
+| `af_og_title`, `af_og_description`, `af_og_image` | `og_title`, `og_description` (150 UTF-16 code units each), `og_image_url` |
 | `af_dp`, `af_sub1` to `af_sub5`, `deep_link_sub1` to `deep_link_sub10`, click lookback, cost and `is_retargeting`, dates and `Modified by` | ignored |
 
 The export does not include links made by the SDK, the OneLink API or a bulk upload, and its long links do not show the template's own destinations (the store pages and web fallback set on the template). A row with no destination or deep link of its own is flagged and imports with none, so set them on the link or on the app afterwards. `deep_link_value` names in-app content for your app to read and AdTo has no field for that: it is imported as a path, so check that your app routes it.
