@@ -98,6 +98,12 @@ Start with the [AASA validator](https://adto.app/tools/aasa-validator). It check
 | Nothing works locally | The AASA must be served from a real domain over HTTPS | Path-mode and `localhost` deployments cannot pass; test against a deployed domain. The Simulator does not open Universal Links either. |
 | A redirect to `myapp://` does nothing | iOS never opens a custom scheme from a server redirect | Custom schemes open only from a direct tap: the "Open in app" button of the tap-to-store page or the buttons on the QR page. |
 
+## Check a link in your browser
+
+Add `?adto_debug=1` to the link, for example `https://acme.adto.app/spring?adto_debug=1`. If the link already has a query, append `&adto_debug=1`. Open it in the browser you want to test. AdTo shows where the tap would go, why it chose that route and whether the host's Universal Links and App Links files cover the link. The check records no click and hides tracking parameters.
+
+On Android, Chrome can retry with the phone's model and show a different store. When Safari on an iPad looks like a Mac, the page shows the Mac route first. Append `&_ipad=1` to see the iPad route. If an installed app opens before the request reaches AdTo, paste the URL into the browser's address bar.
+
 ## Links open the browser or the store instead of the app
 
 - The domain is not verified for the installed build: see the two sections above.
