@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Firebase Dynamic Links shuts down on January 11, 2027; [Google's deprecation FAQ](https://firebase.google.com/support/dynamic-links-faq) has the details. New and existing links keep working until then, and after that every link returns a 404. This guide maps what you have in Firebase Dynamic Links (FDL) onto AdTo and ends with a migration checklist. It assumes the hosted service: the API at `https://api.adto.app` and links at `https://{username}.adto.app/{slug}`.
+Firebase Dynamic Links shuts down on January 11, 2027; [Google's deprecation FAQ](https://firebase.google.com/support/dynamic-links-faq) has the details. New and existing links keep working until then. From that day links start returning a 404, gradually at first, until every request fails. This guide maps what you have in Firebase Dynamic Links (FDL) onto AdTo and ends with a migration checklist. It assumes the hosted service: the API at `https://api.adto.app` and links at `https://{username}.adto.app/{slug}`.
 
 Still deciding whether AdTo fits? The [Firebase Dynamic Links alternative](https://adto.app/firebase-dynamic-links-alternative) page compares the two job by job and says when another tool fits better.
 
@@ -94,19 +94,17 @@ import 'package:flutter_adto/flutter_adto.dart';
 final adto = FlutterAdto();
 
 Future<void> start() async {
-  await adto.initialize(AdtoConfig(
-    apiKey: const String.fromEnvironment('ADTO_API_KEY'),
-  ));
-
+  // Subscribe first: the stream also delivers the link that opened the app.
   adto.onLinkClick.listen(_open);
-  final initial = await adto.getInitialLink();
-  if (initial != null) _open(initial);
-
   adto.onAppInstalled.listen((install) {
     final route = install.routing?.deepLink ?? install.deepLink;
     if (route != null) _openRoute(route);         // medium confidence or better
     if (install.matched) _creditInstall(install); // guaranteed or high only
   });
+
+  await adto.initialize(AdtoConfig(
+    apiKey: const String.fromEnvironment('ADTO_API_KEY'),
+  ));
 }
 
 void _open(AdtoLinkClick click) {
@@ -115,7 +113,7 @@ void _open(AdtoLinkClick click) {
 }
 ```
 
-The SDK resolves the link, logs the in-app click and the app open itself. The link that launched the app is delivered once per process, so you do not need the duplicate handling FDL integrations often carried. See [Initialize and handle links](/sdk/initialize-and-handle-links/).
+The SDK resolves the link, logs the in-app click and the app open itself. Route on `onLinkClick` or on `getInitialLink()`, not both: the stream already delivers the link that launched the app, once per process, so you do not need the duplicate handling FDL integrations often carried. See [Initialize and handle links](/sdk/initialize-and-handle-links/).
 
 ## Deferred deep links
 
@@ -173,7 +171,7 @@ The **AdTo columns** preset takes headers named like the [create fields](/api/li
 2. Register the app on the Apps page: package and SHA-256 fingerprints (include the Play App Signing key), bundle ID and Team ID, both store URLs, your custom scheme. Use the Verify buttons.
 3. Add `applinks:{username}.adto.app` to Associated Domains and an `autoVerify` intent filter for `{username}.adto.app`. Reinstall the app. See [Platform setup](/sdk/platform-setup/).
 4. Replace `firebase_dynamic_links` with `flutter_adto` using the table above. Inject the SDK key (`adto_pub_…`) at build time with `--dart-define`.
-5. Recreate your links. Export them from Firebase before January 11, 2027 (the export comes from [Google Takeout](https://firebase.google.com/support/guides/export-dynamic-links), one CSV per domain, and can take up to a day); the quickest way is then to import that file: on the Links page, **Import CSV**, choose **Firebase Dynamic Links export** and pick it (see [Importing an FDL export](#importing-an-fdl-export)). From a script, send up to 100 links per call to `POST /api/v1/links/bulk`. Either way the old suffixes become the slugs, the former `link` destination the `target`, and its path the in-app route.
-6. Replace the `page.link` URLs wherever they are published, before January 11, 2027: those domains belong to Google and cannot be kept, transferred or pointed at AdTo. A subdomain of your own that serves FDL links, such as `links.yourbrand.com`, can move to AdTo as a [custom domain](/links/custom-domains/) on Growth, Scale and custom plans.
+5. Recreate your links. Export them from Firebase before January 11, 2027 (the export comes from [Google Takeout](https://firebase.google.com/support/guides/export-dynamic-links), one CSV per domain, and can take up to a day; links your app or server created with the SDK or REST API are included only if you select them under **Advanced**), then import that file: on the Links page, **Import CSV**, choose **Firebase Dynamic Links export** and pick it (see [Importing an FDL export](#importing-an-fdl-export)). From a script, send up to 100 links per call to `POST /api/v1/links/bulk`. Either way the old suffixes become the slugs, the former `link` destination the `target`, and its path the in-app route.
+6. Replace the `page.link` URLs wherever they are published, before January 11, 2027: those domains belong to Google and cannot be kept, transferred or pointed at AdTo. A subdomain of your own that serves FDL links, such as `links.yourbrand.com`, can move to AdTo as a [custom domain](/links/custom-domains/) on Growth, Scale and custom plans. Only links with a single path segment keep their exact URLs: `links.yourbrand.com/spring` does, but `links.yourbrand.com/promo/spring` imports as `links.yourbrand.com/spring`, and a few slugs are reserved (`healthz`, `readyz`, `bulk`, `upsert`, and any starting with `ext_` or `r-`). Check your paths in the import preview before you move the DNS.
 7. Test on a physical device: tap a link, install from the store, open the app, and check Overview and `onAppInstalled`. See [Testing](/sdk/testing/).
 8. Update your privacy declarations for the device data the SDK collects by default. See [Device data and privacy](/sdk/device-data-and-privacy/).
