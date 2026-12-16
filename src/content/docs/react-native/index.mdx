@@ -53,7 +53,9 @@ On Android the library's own manifest adds what the install-referrer readers nee
 
 ### Bare React Native
 
-Without Expo's prebuild, add the same by hand, as in [Platform setup](/sdk/platform-setup/): the Associated Domains capability with `applinks:<username>.adto.app` (and each custom domain) in Xcode, and on the main activity an `https` intent filter with `android:autoVerify="true"` and one `<data android:host>` per host. Links reach the SDK through React Native's `Linking`, so the iOS app delegate must forward `application(_:continue:restorationHandler:)` and `application(_:open:options:)` to `RCTLinkingManager`, as the React Native template does.
+Without Expo's prebuild, add the same by hand, as in [Platform setup](/sdk/platform-setup/): the Associated Domains capability with `applinks:<username>.adto.app` (and each custom domain) in Xcode, and on the main activity an `https` intent filter with `android:autoVerify="true"` and one `<data android:host>` per host. Links reach the SDK through React Native's [`Linking`](https://reactnative.dev/docs/linking), so native code has to pass them to `RCTLinkingManager`. An app with a `SceneDelegate.swift` does this there; the one in the React Native 0.88 template and the one `npx install-expo-modules` adds for Expo SDK 58 already do. An app without a scene delegate does it in `AppDelegate.swift`, and the React Native 0.86 and 0.87 templates do not. The [Quickstart](/start/quickstart/?sdk=react-native#platform-setup) has the code.
+
+After installing the package, install the iOS pods: `npx pod-install` (or `cd ios && pod install`). `npx expo run:ios` does it for you.
 
 ## Initialize and handle links
 
@@ -87,7 +89,7 @@ On the first launch `initialize` registers the install, once per install, with a
 ```ts
 Adto.onAppInstalled((verdict) => {
   // matched: a link is credited; deepLink: where to send the user.
-  const route = verdict.deepLink ?? verdict.routing?.deepLink;
+  const route = verdict.routing?.deepLink ?? verdict.deepLink;
   if (route) router.push(`/${route}`);
 });
 ```
