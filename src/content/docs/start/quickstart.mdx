@@ -1,13 +1,16 @@
 ---
 title: Quickstart
-description: Create an account, register your app, add the Flutter SDK, create a link and see the first attributed install in the dashboard.
+description: Create an account, register your app, add the Flutter or React Native SDK, create a link and see the first attributed install in the dashboard.
 sidebar:
   order: 1
 ---
 
 import { Steps, Tabs, TabItem, Aside, LinkCard, CardGrid } from '@astrojs/starlight/components';
+import SdkFromUrl from '../../../components/SdkFromUrl.astro';
 
-This page uses the hosted service: the dashboard lives at `https://dashboard.adto.app` and the API at `https://api.adto.app`, links at `https://{username}.adto.app/{slug}`. The examples use the username `acme` and the slug `welcome`.
+<SdkFromUrl />
+
+This page uses the hosted service: the dashboard lives at `https://dashboard.adto.app` and the API at `https://api.adto.app`, links at `https://{username}.adto.app/{slug}`. The examples use the username `acme` and the slug `welcome`. Steps 3, 4 and 6 have a tab for Flutter and one for React Native: pick yours once and the whole page follows.
 
 <Steps>
 
@@ -46,32 +49,116 @@ This page uses the hosted service: the dashboard lives at `https://dashboard.adt
 
    Both files are served per account at `https://acme.adto.app/.well-known/...` as soon as the fields from step 2 are saved. The **Verify** buttons on the Apps page fetch the saved files and summarize what they contain.
 
-   <Tabs>
-     <TabItem label="iOS">
-       Add the Associated Domains capability to the Runner target with the entry for your link host:
+   <Tabs syncKey="sdk">
+     <TabItem label="Flutter">
+       <Tabs>
+         <TabItem label="iOS">
+           Add the Associated Domains capability to the Runner target with the entry for your link host:
 
-       ```xml title="ios/Runner/Runner.entitlements"
-       <key>com.apple.developer.associated-domains</key>
-       <array>
-         <string>applinks:acme.adto.app</string>
-       </array>
-       ```
+           ```xml title="ios/Runner/Runner.entitlements"
+           <key>com.apple.developer.associated-domains</key>
+           <array>
+             <string>applinks:acme.adto.app</string>
+           </array>
+           ```
 
-       iOS downloads `https://acme.adto.app/.well-known/apple-app-site-association` when the app is installed, so rebuild and reinstall after saving the bundle ID and Team ID. Test by tapping a link in Messages or Notes, not by typing it into Safari.
+           iOS downloads `https://acme.adto.app/.well-known/apple-app-site-association` when the app is installed, so rebuild and reinstall after saving the bundle ID and Team ID. Test by tapping a link in Messages or Notes, not by typing it into Safari.
+         </TabItem>
+         <TabItem label="Android">
+           Add a verified `https` intent filter for your link host to the main activity. Intent filters cannot use wildcards, so list the host explicitly:
+
+           ```xml title="android/app/src/main/AndroidManifest.xml"
+           <intent-filter android:autoVerify="true">
+             <action android:name="android.intent.action.VIEW" />
+             <category android:name="android.intent.category.DEFAULT" />
+             <category android:name="android.intent.category.BROWSABLE" />
+             <data android:scheme="https" android:host="acme.adto.app" />
+           </intent-filter>
+           ```
+
+           Android verifies `https://acme.adto.app/.well-known/assetlinks.json` at install time against the package and fingerprints you saved. Until verification passes, taps in Chrome still open the app through an `intent://` redirect, provided the app has both a scheme and a package. If you set an Android app scheme, add a second intent filter for it.
+         </TabItem>
+       </Tabs>
      </TabItem>
-     <TabItem label="Android">
-       Add a verified `https` intent filter for your link host to the main activity. Intent filters cannot use wildcards, so list the host explicitly:
+     <TabItem label="React Native">
+       <Tabs syncKey="react-native-project">
+         <TabItem label="Expo">
+           The config plugin of `react-native-adto` writes the setup for both platforms when `expo prebuild` generates the native projects. Add it to your app config with your AdTo username and the URL scheme from step 2:
 
-       ```xml title="android/app/src/main/AndroidManifest.xml"
-       <intent-filter android:autoVerify="true">
-         <action android:name="android.intent.action.VIEW" />
-         <category android:name="android.intent.category.DEFAULT" />
-         <category android:name="android.intent.category.BROWSABLE" />
-         <data android:scheme="https" android:host="acme.adto.app" />
-       </intent-filter>
-       ```
+           ```json title="app.json"
+           {
+             "expo": {
+               "scheme": "acme",
+               "plugins": [
+                 [
+                   "react-native-adto",
+                   { "username": "acme", "scheme": "acme" }
+                 ]
+               ]
+             }
+           }
+           ```
 
-       Android verifies `https://acme.adto.app/.well-known/assetlinks.json` at install time against the package and fingerprints you saved. Until verification passes, taps in Chrome still open the app through an `intent://` redirect, provided the app has both a scheme and a package. If you set an Android app scheme, add a second intent filter for it.
+           The plugin comes with the package, which you install in step 4, so build after that. It adds `applinks:acme.adto.app` to the Associated Domains, an `android:autoVerify="true"` intent filter for the same host, and the scheme if the app does not declare it already. Custom link domains go in `linkDomains`; every option is listed in [React Native platform setup](/react-native/#platform-setup).
+         </TabItem>
+         <TabItem label="Bare React Native">
+           The SDK needs [Expo modules](https://docs.expo.dev/bare/installing-expo-modules/). Add them first, because this edits `AppDelegate`:
+
+           ```bash
+           npx install-expo-modules
+           ```
+
+           **iOS.** In Xcode, add the Associated Domains capability to the app target with the entry for your link host, and list your iOS app scheme under `CFBundleURLTypes` in `Info.plist`:
+
+           ```xml title="ios/<app>/<app>.entitlements"
+           <key>com.apple.developer.associated-domains</key>
+           <array>
+             <string>applinks:acme.adto.app</string>
+           </array>
+           ```
+
+           Links reach the SDK through React Native's [`Linking`](https://reactnative.dev/docs/linking), so native code has to pass them to `RCTLinkingManager`. An app with a `SceneDelegate.swift` does this there, in `scene(_:openURLContexts:)` and `scene(_:continue:)`; the one in the React Native 0.88 template and the one `npx install-expo-modules` adds for Expo SDK 58 already do. An app without a scene delegate does it in `AppDelegate.swift`. The React Native 0.86 and 0.87 templates do not, so add these inside the `AppDelegate` class if they are missing:
+
+           ```swift title="ios/<app>/AppDelegate.swift"
+           // Custom-scheme links
+           public override func application(
+             _ app: UIApplication,
+             open url: URL,
+             options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+           ) -> Bool {
+             return super.application(app, open: url, options: options)
+               || RCTLinkingManager.application(app, open: url, options: options)
+           }
+
+           // Universal Links
+           public override func application(
+             _ application: UIApplication,
+             continue userActivity: NSUserActivity,
+             restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void
+           ) -> Bool {
+             let result = RCTLinkingManager.application(
+               application, continue: userActivity, restorationHandler: restorationHandler)
+             return super.application(
+               application, continue: userActivity, restorationHandler: restorationHandler) || result
+           }
+           ```
+
+           **Android.** Add a verified `https` intent filter for your link host to the main activity, with no wildcards:
+
+           ```xml title="android/app/src/main/AndroidManifest.xml"
+           <intent-filter android:autoVerify="true">
+             <action android:name="android.intent.action.VIEW" />
+             <category android:name="android.intent.category.DEFAULT" />
+             <category android:name="android.intent.category.BROWSABLE" />
+             <data android:scheme="https" android:host="acme.adto.app" />
+           </intent-filter>
+           ```
+
+           If you set an Android app scheme, add a second intent filter for it.
+         </TabItem>
+       </Tabs>
+
+       iOS downloads `https://acme.adto.app/.well-known/apple-app-site-association` when the app is installed, so rebuild and reinstall after saving the bundle ID and Team ID. Test by tapping a link in Messages or Notes, not by typing it into Safari. Android verifies `https://acme.adto.app/.well-known/assetlinks.json` at install time against the package and fingerprints you saved. Until verification passes, taps in Chrome still open the app through an `intent://` redirect, provided the app has both a scheme and a package.
      </TabItem>
    </Tabs>
 
@@ -79,54 +166,123 @@ This page uses the hosted service: the dashboard lives at `https://dashboard.adt
 
 4. ## Add the SDK
 
-   This guide uses `flutter_adto` 1.4.1. It needs Flutter 3.29 or newer (Dart 3.7), iOS 15 and Android 7 (API 24).
+   <Tabs syncKey="sdk">
+     <TabItem label="Flutter">
+       This guide uses `flutter_adto` 1.4.1. It needs Flutter 3.29 or newer (Dart 3.7), iOS 15 and Android 7 (API 24).
 
-   ```bash
-   flutter pub add flutter_adto
-   ```
+       ```bash
+       flutter pub add flutter_adto
+       ```
 
-   Initialize it once at startup with your SDK key, then listen to links and to the install verdict:
+       Initialize it once at startup with your SDK key, then listen to links and to the install verdict:
 
-   ```dart title="lib/main.dart"
-   import 'package:flutter_adto/flutter_adto.dart';
+       ```dart title="lib/main.dart"
+       import 'package:flutter_adto/flutter_adto.dart';
 
-   final adto = FlutterAdto();
+       final adto = FlutterAdto();
 
-   Future<void> initAdto() async {
-     await adto.initialize(AdtoConfig(
-       apiKey: 'adto_pub_your_sdk_key', // Dashboard > Settings > SDK keys
-     ));
+       Future<void> initAdto() async {
+         await adto.initialize(AdtoConfig(
+           apiKey: 'adto_pub_your_sdk_key', // Dashboard > Settings > SDK keys
+         ));
 
-     // A link opened the running app (Universal Link, App Link or your scheme).
-     adto.onLinkClick.listen((click) {
-       final route = click.clickParams?.deepLink; // adto_deeplink on the URL, if any
-       final target = click.targetUrl;            // the link's fallback URL
-       print('${click.username}/${click.slug} route=$route target=$target');
-     });
+         // A link opened the running app (Universal Link, App Link or your scheme).
+         adto.onLinkClick.listen((click) {
+           final route = click.clickParams?.deepLink; // adto_deeplink on the URL, if any
+           final target = click.targetUrl;            // the link's fallback URL
+           print('${click.username}/${click.slug} route=$route target=$target');
+         });
 
-     // The link that launched the app. Delivered once per process.
-     final initial = await adto.getInitialLink();
-     if (initial != null) {
-       print('Launched by ${initial.originalUrl}');
-     }
+         // The link that launched the app. Delivered once per process.
+         final initial = await adto.getInitialLink();
+         if (initial != null) {
+           print('Launched by ${initial.originalUrl}');
+         }
 
-     // The install verdict: on first launch, and again when a late signal upgrades it.
-     adto.onAppInstalled.listen((install) {
-       final route = install.routing?.deepLink ?? install.deepLink;
-       if (route != null) {
-         // Medium confidence or better: route the new user to the content they tapped.
+         // The install verdict: on first launch, and again when a late signal upgrades it.
+         adto.onAppInstalled.listen((install) {
+           final route = install.routing?.deepLink ?? install.deepLink;
+           if (route != null) {
+             // Medium confidence or better: route the new user to the content they tapped.
+           }
+           if (install.matched) {
+             // Guaranteed or high confidence: credit the install to install.slug.
+           }
+         });
        }
-       if (install.matched) {
-         // Guaranteed or high confidence: credit the install to install.slug.
+       ```
+
+       `onAppInstalled` can emit more than once: a Play referrer that was not ready at first launch, or a pasted link, upgrades the verdict later (`claim == 'upgraded'`). `currentAppInstall` always holds the latest one.
+
+
+       Installation details, the dependency ranges and the Android build notes are in [Installation](/sdk/installation/).
+     </TabItem>
+     <TabItem label="React Native">
+       This guide uses `react-native-adto` 1.1.0. It needs Expo SDK 57 or 58, or React Native 0.86 to 0.88 with Expo modules, iOS 16.4 and Android 7 (API 24). Use a development build: in Expo Go the SDK delivers links but registers no install and keeps nothing between launches.
+
+       <Tabs syncKey="react-native-project">
+         <TabItem label="Expo">
+           ```bash
+           npx expo install react-native-adto@^1.1.0
+           ```
+
+           Then make a development build, on your machine as below or [with EAS](/react-native/expo/#make-a-development-build):
+
+           ```bash
+           npx expo run:ios --device
+           npx expo run:android --device
+           ```
+         </TabItem>
+         <TabItem label="Bare React Native">
+           With Expo modules added in step 3, install the package and then the iOS pods:
+
+           ```bash
+           npx expo install react-native-adto@^1.1.0
+           npx pod-install   # or: cd ios && pod install
+           ```
+         </TabItem>
+       </Tabs>
+
+       Initialize it once at startup with your SDK key. Subscribe to links and to the install verdict first, so the link that launched the app is not missed:
+
+       ```ts title="adto.ts"
+       import { Platform } from 'react-native';
+       import Adto from 'react-native-adto';
+
+       export async function initAdto() {
+         // A link opened the app (Universal Link, App Link or your scheme).
+         Adto.onLinkClick((click) => {
+           const link = click.linkResolution;
+           const path =
+             Platform.OS === 'ios'
+               ? (link?.iosDeepLinkPath ?? link?.androidDeepLinkPath)
+               : (link?.androidDeepLinkPath ?? link?.iosDeepLinkPath);
+           const route = click.clickParams?.deepLink ?? path; // adto_deeplink on the URL, else the link's path
+           console.log(`${click.username}/${click.slug} route=${route}`);
+         });
+
+         // The install verdict: on first launch, and again when a late signal upgrades it.
+         Adto.onAppInstalled((install) => {
+           const route = install.routing?.deepLink ?? install.deepLink;
+           if (route) {
+             // Medium confidence or better: route the new user to the content they tapped.
+           }
+           if (install.matched) {
+             // Guaranteed or high confidence: credit the install to install.slug.
+           }
+         });
+
+         await Adto.initialize({
+           apiKey: 'adto_pub_your_sdk_key', // Dashboard > Settings > SDK keys
+         });
        }
-     });
-   }
-   ```
+       ```
 
-   `onAppInstalled` can emit more than once: a Play referrer that was not ready at first launch, or a pasted link, upgrades the verdict later (`claim == 'upgraded'`). `currentAppInstall` always holds the latest one.
+       `onAppInstalled` can fire more than once: a Play referrer that was not ready at first launch, or a pasted link, upgrades the verdict later (`claim === 'upgraded'`). `Adto.currentAppInstall` always holds the latest one.
 
-
-   Installation details, the dependency ranges and the Android build notes are in [Installation](/sdk/installation/).
+       With Expo Router, also [leave link URLs to AdTo](/react-native/expo/#tell-expo-router-to-leave-link-urls-to-adto). The config plugin options, events and consent are in [React Native and Expo](/react-native/).
+     </TabItem>
+   </Tabs>
 
 5. ## Create a link
 
@@ -141,27 +297,54 @@ This page uses the hosted service: the dashboard lives at `https://dashboard.adt
 
    Click **Create link**. The list now shows `/welcome`; the copy icon next to it copies `https://acme.adto.app/welcome`. **Advanced options** on the same form hold the per-platform deep-link paths, the Tracking defaults and the custom mobile and desktop destinations, all described in [How a tap is routed](/links/how-a-tap-is-routed/).
 
-   You can also create links from code: `adto.createLink(slug: 'welcome', target: 'https://example.com/welcome')` in the SDK, or `POST /api/v1/links` with your account key and the request signature described in [REST API overview](/api/overview/).
+   You can also create links from code: `adto.createLink(slug: 'welcome', target: 'https://example.com/welcome')` in the Flutter SDK, `Adto.createLink({ slug: 'welcome', target: 'https://example.com/welcome' })` in the React Native SDK, or `POST /api/v1/links` with your account key and the request signature described in [REST API overview](/api/overview/).
 
 6. ## Test an install
 
    Use a device that has never had the app installed. Check `countedAs` on the install verdict. The Overview normally counts a reinstall under Reinstalls. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) counts under Installs (`countedAs: 'install'`) even though `isReinstall` stays `true`. On an emulator, wipe its data between runs.
 
-   <Tabs>
-     <TabItem label="Android">
-       1. Open `https://acme.adto.app/welcome` in Chrome on the phone. AdTo sends it to the Play Store with `referrer=adto_click=<id>&adto_l=acme/welcome` on the store URL.
-       2. Install the app from the store and open it.
-       3. `onAppInstalled` emits a verdict with `matched: true`, `matchSource: 'referrer'`, `referrerSource: 'google_play'` and `matchConfidence: 'guaranteed'`.
+   <Tabs syncKey="sdk">
+     <TabItem label="Flutter">
+       <Tabs>
+         <TabItem label="Android">
+           1. Open `https://acme.adto.app/welcome` in Chrome on the phone. AdTo sends it to the Play Store with `referrer=adto_click=<id>&adto_l=acme/welcome` on the store URL.
+           2. Install the app from the store and open it.
+           3. `onAppInstalled` emits a verdict with `matched: true`, `matchSource: 'referrer'`, `referrerSource: 'google_play'` and `matchConfidence: 'guaranteed'`.
 
-       A debug build pushed with `flutter run` never went through the store, so there is no referrer. The server then falls back to the fingerprint, which needs the tap and the first launch to come from the same network within the window (24 hours with a device model, 2 hours otherwise). The deterministic path needs a Play (or internal testing track) install.
+           A debug build pushed with `flutter run` never went through the store, so there is no referrer. The server then falls back to the fingerprint, which needs the tap and the first launch to come from the same network within the window (24 hours with a device model, 2 hours otherwise). The deterministic path needs a Play (or internal testing track) install.
+         </TabItem>
+         <TabItem label="iOS">
+           1. On the Apps page, turn on **iOS tap-to-store** under Advanced and save.
+           2. Open the link in Safari on the iPhone and tap **Get \{app name\}**. The page copies `https://acme.adto.app/welcome?adto_click=<id>` to the pasteboard and opens the App Store.
+           3. Install the app (App Store or TestFlight) and open it. On iOS 16 and later the system asks to allow the paste; accept it.
+           4. `onAppInstalled` emits `matched: true`, `matchSource: 'clipboard'` and `matchConfidence: 'guaranteed'`.
+
+           Without tap-to-store, or when the user declines the paste, iOS installs rely on the fingerprint. Once your iOS build with the SDK has reported an install, taps inside in-app browsers (Instagram, Facebook, TikTok) get the page even with tap-to-store off.
+         </TabItem>
+       </Tabs>
      </TabItem>
-     <TabItem label="iOS">
-       1. On the Apps page, turn on **iOS tap-to-store** under Advanced and save.
-       2. Open the link in Safari on the iPhone and tap **Get \{app name\}**. The page copies `https://acme.adto.app/welcome?adto_click=<id>` to the pasteboard and opens the App Store.
-       3. Install the app (App Store or TestFlight) and open it. On iOS 16 and later the system asks to allow the paste; accept it.
-       4. `onAppInstalled` emits `matched: true`, `matchSource: 'clipboard'` and `matchConfidence: 'guaranteed'`.
+     <TabItem label="React Native">
+       Use a development build, not Expo Go.
 
-       Without tap-to-store, or when the user declines the paste, iOS installs rely on the fingerprint. Once your iOS build with the SDK has reported an install, taps inside in-app browsers (Instagram, Facebook, TikTok) get the page even with tap-to-store off.
+       <Tabs>
+         <TabItem label="Android">
+           1. Open `https://acme.adto.app/welcome` in Chrome on the phone. AdTo sends it to the Play Store with `referrer=adto_click=<id>&adto_l=acme/welcome` on the store URL.
+           2. Install the app from the store and open it.
+           3. `onAppInstalled` fires with `matched: true`, `matchSource: 'referrer'`, `referrerSource: 'google_play'` and `matchConfidence: 'guaranteed'`.
+
+           A development build installed with `npx expo run:android` never went through the store, so there is no referrer. The server then falls back to the fingerprint, which needs the tap and the first launch to come from the same network within the window (24 hours with a device model, 2 hours otherwise). The deterministic path needs a Play (or internal testing track) install.
+         </TabItem>
+         <TabItem label="iOS">
+           1. On the Apps page, turn on **iOS tap-to-store** under Advanced and save.
+           2. Open the link in Safari on the iPhone and tap **Get \{app name\}**. The page copies `https://acme.adto.app/welcome?adto_click=<id>` to the pasteboard and opens the App Store.
+           3. Install the app (a development build, TestFlight or the App Store) and open it. On iOS 16 and later the system asks to allow the paste; accept it.
+           4. `onAppInstalled` fires with `matched: true`, `matchSource: 'clipboard'` and `matchConfidence: 'guaranteed'`.
+
+           Without tap-to-store, or when the user declines the paste, iOS installs rely on the fingerprint. Once your iOS build with the SDK has reported an install, taps inside in-app browsers (Instagram, Facebook, TikTok) get the page even with tap-to-store off.
+         </TabItem>
+       </Tabs>
+
+       If something does not match, `await Adto.diagnostics()` lists what differs from the dashboard's record of the app in `warnings`.
      </TabItem>
    </Tabs>
 
@@ -174,6 +357,7 @@ This page uses the hosted service: the dashboard lives at `https://dashboard.adt
 <CardGrid>
   <LinkCard title="How attribution works" href="/start/how-attribution-works/" description="The signals, the confidence levels and what matched means." />
   <LinkCard title="How a tap is routed" href="/links/how-a-tap-is-routed/" description="Every decision between the tap and the destination." />
-  <LinkCard title="Install attribution in the SDK" href="/sdk/install-attribution/" description="The verdict object, late claims and the install state." />
+  <LinkCard title="Install attribution in the Flutter SDK" href="/sdk/install-attribution/" description="The verdict object, late claims and the install state." />
+  <LinkCard title="React Native and Expo" href="/react-native/" description="Attribution, events, screen views, consent and the API reference." />
   <LinkCard title="Testing" href="/sdk/testing/" description="Local loop, adb and simctl triggers, the end-to-end install test." />
 </CardGrid>
