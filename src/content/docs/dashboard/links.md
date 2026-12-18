@@ -143,7 +143,13 @@ Empty states: "No permanent links yet.", "No temporary links. Pick an expiry whe
 
 ## Importing links
 
-**Import CSV** opens a panel with two column presets: **AdTo columns** (headers named like the API fields, such as `slug`, `target`, `ios_redirect_url`, `android_redirect_url`, `campaign`, `utm_source`, `external_id`; a `redirect_url` column from an older file fills both platforms' URLs where the row leaves them empty) and **Firebase Dynamic Links export** (see [Importing an FDL export](/guides/migrate-from-firebase-dynamic-links/#importing-an-fdl-export)). After you pick a file, the panel shows how many links it found, the first ten with notes (such as a row without a slug, which gets a generated one), and **Import {n} links**. Links are created 100 per request; the result reads "{n} created, {m} failed." with a table of the failed rows by line number and error. Nothing is created until you press the button.
+**Import CSV** opens a panel with four column presets: **AdTo columns** (headers named like the API fields, such as `slug`, `target`, `ios_redirect_url`, `android_redirect_url`, `campaign`, `utm_source`, `external_id`; a `redirect_url` column from an older file fills both platforms' URLs where the row leaves them empty), **Firebase Dynamic Links export** (see [Importing an FDL export](/guides/migrate-from-firebase-dynamic-links/#importing-an-fdl-export)), **Branch link export** and **AppsFlyer OneLink export** (see [Importing your links from a CSV](/guides/migrate-from-branch-adjust-appsflyer/#importing-your-links-from-a-csv), which also says which links cannot move).
+
+The panel chooses a preset from the headers alone. A file with an AdTo column such as `slug` or `target` stays on **AdTo columns**. The panel names any vendor columns it will ignore, and the AdTo columns that vendor's preset would ignore instead. To import them, choose that vendor's preset. The panel recognizes an export from a single vendor, including Branch's complete bulk file with its shared `campaign` column and a Firebase export with its `utm_*` columns. If no export matches or several do, the panel starts on **AdTo columns** and asks you to choose.
+
+Check the first ten rows in the preview. If two headers map to the same name, the panel lists them and uses the first non-empty value in each row, from left to right. Your choice of preset stays in effect until you close the panel.
+
+Press **Import {n} links** to create up to 100 links per request. {n} leaves out the rows with no matching fields, which are skipped and reported as failures. A row with matching fields but no slug gets a generated slug. The result shows "{n} created, {m} failed." and lists each failed row in line order, with its line number and error.
 
 ## Editing a link
 
