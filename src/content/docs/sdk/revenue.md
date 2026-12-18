@@ -129,7 +129,7 @@ The last 20 notifications of the app, with what each did (`recorded`, `updated`,
 
 ## RevenueCat
 
-If the app sells through [RevenueCat](https://www.revenuecat.com/), RevenueCat can report purchases, renewals, cancellations and refunds instead of the stores. Prices then arrive for Google Play too, and the app doesn't need to call `trackConversion`. RevenueCat's webhooks come with its Pro plan.
+If the app sells through [RevenueCat](https://www.revenuecat.com/), RevenueCat can report purchases, renewals, cancellations and refunds instead of the stores. Prices then arrive for Google Play too, and the app doesn't need to call `trackConversion`. It also reports what customers buy on the web ([web purchases](#web-purchases)). RevenueCat's webhooks come with its Pro plan.
 
 An app uses either store notifications or RevenueCat, not both: the two can name a Google Play purchase differently, and it would count twice. In the dashboard, **Apps → your app → Store notifications → Use RevenueCat instead** turns RevenueCat on (and the store notification URLs off). It shows a URL and an authorization value. The value is shown only then, so copy it straight away; **New URL and value** makes new ones and stops the old ones.
 
@@ -153,9 +153,25 @@ RevenueCat's anonymous IDs (`$RCAnonymousID:…`) are never matched. A purchase 
 | `UNCANCELLATION` | the subscription's cancel is removed |
 | `REFUND_REVERSED` | the refund is removed; the purchase counts again |
 | `TEST` | logged only |
-| anything else, and stores other than the App Store and Google Play | logged and ignored |
+| anything else, and stores other than the App Store, Google Play, Stripe, Web Billing and Paddle | logged and ignored |
 
 A RevenueCat row never changes a row the stores verified, and fills in the amount of a row the app reported first. Its `event.conversion` webhook carries `source: "revenuecat"`. RevenueCat retries an event it couldn't deliver for about 80 minutes; a resend changes nothing.
+
+### Web purchases
+
+Purchases, renewals, cancellations and refunds that RevenueCat reports from Stripe, its Web Billing or Paddle are recorded with `store: "web"` and count in revenue like app store purchases. AdTo records them from the day it started accepting these stores: earlier web purchases are not added later, and loading subscription history does not add them.
+
+`web` purchases are **not sent to Meta**: the checkout page's own pixel usually reports them. A web trial or first subscription still counts as the install's first one, so a later App Store or Google Play trial or subscription of that install is not sent to Meta as `StartTrial` or `Subscribe` either.
+
+**Count each checkout once.** If your website or server also reports the checkout, with [`adto.track('purchase')`](/sdk/web/) or [`POST /api/v1/events`](/api/events-and-attribution/) (no `store`, or `web`), pass it the same `transaction_id` that RevenueCat sends for that purchase:
+
+```js
+adto.track('purchase', { revenue: 49.9, currency: 'EUR', order_id: 'A-1001', transaction_id: storeTransactionId });
+```
+
+With the same ID, the purchase counts once, as RevenueCat's row at RevenueCat's amount, whichever report arrives first, and a refund takes that amount back once. A report with another ID, or without one, counts a second time. Reports from installs of different apps are counted separately.
+
+RevenueCat documents this ID only as the store's transaction identifier. Before you rely on it, make a test purchase and compare the ID your code sends with the one listed for RevenueCat's event under **Apps → your app → Store notifications**.
 
 ## One currency
 
@@ -169,7 +185,7 @@ The server fetches the rates once a day. An amount in a currency whose rate it d
 |---|---|
 | `transaction_id`, `original_transaction_id` | `transactionId`, `originalTransactionId`, up to 128 characters |
 | `product_id` | `productId` |
-| `store` | `app_store` or `play` |
+| `store` | `app_store`, `play` or `web` |
 | `purchase_type` | `one_time` or `subscription` |
 | `quantity` | 1 to 10000 |
 | `transaction_type` | `purchase`, `refund` or `cancel` |

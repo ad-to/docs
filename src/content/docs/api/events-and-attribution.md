@@ -31,7 +31,7 @@ Each event:
 | `transaction_id` | string, 128 | no | Conversions: the store transaction. Stored once per `store` and `transaction_type`; a repeat is a duplicate. |
 | `original_transaction_id` | string, 128 | no | Conversions: the subscription's first purchase. A renewal, refund or cancel inherits that purchase's `install_id` and link. |
 | `product_id` | string, 200 | no | Conversions. |
-| `store` | `app_store` or `play` | no | Conversions. |
+| `store` | `app_store`, `play` or `web` | no | Conversions. `web` is a checkout outside the app stores; it is not sent to Meta. |
 | `purchase_type` | `one_time` or `subscription` | no | Conversions. |
 | `quantity` | integer 1 to 10000 | no | Conversions. |
 | `transaction_type` | `purchase`, `refund` or `cancel` | no | Conversions, default `purchase`. A refund subtracts its `revenue`; a cancel counts nothing and needs no `revenue`. |
@@ -73,7 +73,7 @@ The per-event errors in `rejected`:
 | `metadata is not JSON-serializable` |
 | `client_event_id must be 8 to 64 letters, digits, '-' or '_'` |
 | `transaction_type must be one of purchase, refund, cancel` |
-| `store must be one of app_store, play` |
+| `store must be one of app_store, play, web` |
 | `purchase_type must be one of one_time, subscription` |
 | `quantity must be a whole number from 1 to 10000` |
 | `open_at must be an ISO 8601 date` |
@@ -82,6 +82,8 @@ The per-event errors in `rejected`:
 | `app_store_jws names no transaction` |
 | `app_store_jws names an app this account does not have (set its iOS bundle ID)` |
 | `app_store_jws carries no price; send revenue too` |
+
+A web checkout that [RevenueCat](/sdk/revenue/#web-purchases) reports too is counted once when your `conversion` event, sent with no `store` or with `web`, carries the same `transaction_id` as RevenueCat's: RevenueCat's row and amount are kept, in either order, and your event answers as a duplicate when RevenueCat's arrived first. With another ID, or none, the checkout counts twice.
 
 ### What each type does
 
