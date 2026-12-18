@@ -53,11 +53,11 @@ On Live, with no test device selected, the **Link tapped**, **Install received**
 - an app open through a link bound to this app;
 - a new install of its bundle ID or package credited to a link bound to this app. Such an install also passes **Install received**, so an identifier that two apps share still counts for the app of the credited link.
 
-Traffic that comes only from [test devices](/dashboard/settings/#test-devices) does not pass a check. A tap in a browser carries no device ID, so it is left out only when it was credited to a test device's install. Rows removed or anonymised by your [data retention](/guides/scheduled-jobs-and-retention/) do not count.
+Traffic that comes only from [test devices](/dashboard/settings/#test-devices) does not pass a check. Rows removed by your [data retention](/guides/scheduled-jobs-and-retention/) do not count. With no test devices registered, any retained row counts, anonymised ones included. With test devices registered, a row must name a device or an install that is not a test device's. An IP address alone does not tell them apart, so a tap in a browser counts only once an install is credited to it.
 
 A passed check shows a total for the 7 days, counted as the [Overview](/dashboard/overview/) counts it, test devices included: taps, opens and credited installs of this app's links, and new installs of the whole account.
 
-When every check passes this way, the card folds to one line, **Working on customers' devices**, with the totals. **Show checks** opens it again. An SDK behind the latest release shows as a note on that line.
+When every check passes this way, the card folds to one line, **Working on customers' devices**, with the totals; with test devices registered, the line also says they are included. **Show checks** opens it again. An SDK behind the latest release shows as a note on that line.
 
 The same check is available to [coding agents](/guides/automation-and-agents/#set-up-in-one-sitting). Refreshing is read-only.
 
