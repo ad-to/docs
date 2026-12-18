@@ -56,7 +56,7 @@ This second checklist covers lifetime milestones. The server computes it on ever
 | App identifiers saved | An iOS bundle ID and Team ID, or an Android package and at least one SHA-256 fingerprint |
 | Universal Links file passes Apple's rules | The `apple-app-site-association` file served for your account lists this app's `<Team ID>.<bundle ID>`, covers every path, is JSON under 128 KB with no byte-order mark, and is served over https with `application/json` |
 | App Links file passes Google's rules | `assetlinks.json` grants `handle_all_urls` to this app's package with every saved fingerprint, each a real SHA-256 (32 colon-separated hex bytes), over https with `application/json` |
-| The SDK has reported | An install of this app (matched by bundle ID or package) came from an identified SDK build; the version is shown |
+| The SDK has reported | An install of this app (matched by bundle ID or package) came from an identified SDK build. The version is shown, with **Update to** and the newest version when a newer Flutter or React Native SDK is published, or **current** when it is the newest. Either links to that SDK's changelog in a new tab. A version AdTo can't compare is shown alone |
 | A link was tapped | Any link of the account recorded a web tap |
 | First install registered | An install of this app reached the server |
 | First install attributed to a link | One of them was credited to a link; the slug is shown |
