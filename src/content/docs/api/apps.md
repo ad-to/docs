@@ -24,6 +24,7 @@ Deleting an app is not in the API: it unbinds the app's links and drops its webh
 | `name` | Shown on the QR and "Opening the app" pages. |
 | `ios_bundle_id`, `ios_team_id` | `com.company.app` and the 10-character Team ID (Apple Developer → Membership). Both are needed for Universal Links. |
 | `ios_store_url` | An `apps.apple.com` URL. |
+| `ios_provider_token` | Send a string of 1 to 20 digits, a nonnegative safe integer or an HTTP(S) campaign link on `apple.com` or a subdomain with a valid `pt`. Use a string for leading zeros or values above `9007199254740991`. Only the digits are stored as text. On update, omission keeps the token and `""` or `null` clears it. See the [App Store campaign rules](/links/app-stores-and-oem-routing/#which-campaign-app-store-connect-shows). |
 | `android_package` | `com.company.app`. |
 | `android_sha256_fingerprints` | Signing certificate SHA-256s, `AA:BB:…` (32 pairs): the Play App Signing one, plus your upload and debug keys for testing. On `PUT` the list replaces the old one. |
 | `android_store_url` | A `play.google.com` URL. |
@@ -32,6 +33,8 @@ Deleting an app is not in the API: it unbinds the app's links and drops its webh
 | `ios_app_scheme`, `android_app_scheme` | A custom URL scheme without `://`. |
 | `og_title`, `og_description`, `og_image_url` | The default social preview of the app's links. |
 | `mobile_interstitial`, `ios_tap_to_store`, `fb_app_id`, OEM store links, attribution windows, `mmp_handoff`, `mmp_pid`, `fraud_block_rules` | As in the [Apps editor](/dashboard/apps/). |
+| `reinstall_new_after_days` | Days since a device's last counted install before a reinstall counts as a new install: 30 to 365, `0` turns the rule off, `null` the default (90). See [A reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install). |
+| `reinstall_new_inactive_days` | Days the device must have gone without opening the app before that reinstall: 1 to 30, `null` the default (14). |
 
 On `PUT`, a field you leave out keeps its value, and `null` or `""` clears it.
 

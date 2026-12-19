@@ -57,12 +57,6 @@ claude mcp add --transport http adto https://api.adto.app/mcp \
 
 Other clients take the same two values, the URL and the `Authorization` header, in their MCP settings.
 
-The AdTo plugin for Claude Code bundles the same server with four skills: links and the API, the Flutter SDK, the React Native SDK, and troubleshooting. It asks for the account key, which it keeps in the system keychain, and the API base URL:
-
-```text
-/plugin install adto --marketplace ad-to/adto
-```
-
 | Tool | What it does |
 |---|---|
 | `list_links` | One page of links, newest first, with click counts. Takes `limit` (1 to 200) and the `cursor` from the previous page. |
@@ -78,17 +72,44 @@ The AdTo plugin for Claude Code bundles the same server with four skills: links 
 | `create_temp_link` | A link that expires after `ttlSeconds`, 60 to 2,592,000, default 900. Without a slug it gets a generated one. |
 | `resolve_link` | What a link points to, as the public resolve route answers it. |
 | `get_attribution` | The verdict of one install, by `device_id` or `install_id`. |
-| `overview` | The Overview page numbers for the last N days: clicks, visitors, first installs, reinstalls, conversion, revenue, leads and opens with their change, plus campaigns, sources, countries, devices and fraud flags. Account key only. |
+| `overview` | The Overview page numbers for the last N days: clicks, visitors, new installs (first installs and reinstalls after a long absence), the other reinstalls, conversion, revenue, leads, opens and referrals, each with the previous value and relative change up to the same UTC time, plus campaigns, sources, countries, devices and fraud flags. Account key only. |
 | `attribution_quality` | Match sources and confidence per platform, referrer health, click-to-install latency, SDK versions, and how each fingerprint signal compared on installs a deterministic signal decided (`signal_check`). Account key only. |
 | `retention` | Day 1, 7 and 30 retention and weekly cohorts, optionally of one link, campaign or platform. Account key only. |
-| `analytics` | Clicks, first installs, reinstalls, opens, leads and revenue over a window, by day (by hour for `24h`), by one or two dimensions, or as totals, with filters that keep or drop values. The [analytics query](/api/admin-api/#analytics) as a tool. Account key only. |
+| `analytics` | Clicks, new installs, reinstalls, opens, leads and revenue over a window, by day (by hour for `24h`), by one or two dimensions, or as totals, with filters that keep or drop values. The [analytics query](/api/admin-api/#analytics) as a tool. Account key only. |
 | `list_apps` | Your apps with their store and platform identifiers, without secrets. Account key only. |
 | `create_app`, `update_app` | Register an app, or change some of its fields (bundle ids, store links, signing fingerprints, social preview), through [`/api/v1/apps`](/api/apps/); its well-known files are served at once. Account key only. |
+| `doctor` | [Check setup after each step](#set-up-in-one-sitting), including the latest test install and its credit. Read-only. Requires member or owner sign-in or the account key. |
 | `setup_status` | The [setup checklist](/dashboard/apps/) of one app, including the Apple and Google rules for the well-known files. Account key only. |
 | `link_health` | One link's [health score](/links/how-a-tap-is-routed/#link-health), 0 to 100: the app's identifiers and association files on the link's host, where a phone without the app goes, and the shared preview, each failing check with what to fix. Counts no tap. Account key only. |
 | `get_flutter_snippet` | The `pubspec.yaml` line and the `initialize()` call, filled with one of your SDK keys and your base URL. Account key only. |
 
+To compare clicks with the previous week, call `analytics` with `{"event":"clicks","interval":"7d","compare":"previous"}`. Each row includes `previous.clicks`. The [analytics query](/api/admin-api/#the-analytics-query) returns the earlier dates and retention flag in `window.previous`.
+
 The link and attribution tools call the matching `/api/v1` route with your key, so validation, scopes and rate limits are the same as for curl. A failed call comes back as a tool error whose text starts with the API's error code, for example `conflict: Slug already exists`, and carries the full API error body.
+
+## Set up in one sitting
+
+Open your mobile repository in a coding agent connected to AdTo. Sign in as a member or owner, or use the account key in the client's secret store. The app itself takes only its SDK key. For an isolated run, use the [Test environment](/dashboard/settings/#test-environment) account key for MCP and its SDK key and link host for the build. Switching the dashboard leaves an existing MCP connection on its original account.
+
+Give the agent this prompt.
+
+> Read https://adto.app/SKILL.md and follow “Set up in one sitting”. Detect my framework, check the native configuration and run doctor after each step. Tell me which app and environment you're using. Offer to create a test link if needed. Wait for me to test on a physical phone before reporting success.
+
+1. Run `doctor` with `{}`. If the account is empty, register the app with `create_app`. If it has several apps, use `list_apps` and pass the chosen `app_id`. App IDs differ between Live and Test.
+2. Follow the [Flutter](/sdk/installation/), [React Native](/react-native/) or [Expo](/react-native/expo/) instructions. Match the saved identifiers, signing certificates and store URLs to the build. Have the agent inspect the entitlements, `Info.plist` and `AndroidManifest.xml` locally. The server can check its own association files but cannot read those project files.
+3. Reuse `test_link` when present. If `doctor` returns a `create_link` object, pass that object unchanged to the separate `create_link` tool to make one permanent setup link. The dashboard's **Create test link** makes the same link. Run `doctor` again to get the URL.
+4. Follow the [physical phone test](/sdk/testing/#end-to-end-install-attribution). Tap the link before installing, launch the store build, then background it and tap again to test the open. Recheck after each action.
+
+For example, to check a registered phone, pass these arguments to `doctor` with your own values.
+
+```json
+{ "app_id": "your-app-id", "device_id": "registered-sdk-device-id", "minutes": 30 }
+```
+
+The time window is 1–1440 minutes and defaults to 30. On Live, register the phone in [Test devices](/dashboard/settings/#test-devices) and supply the exact SDK device ID. Without it, Live returns `scope: "none"`, and the tap, install, open and credit steps pass from customers' devices over the last 7 days ([what counts](/dashboard/apps/#on-a-live-app-with-no-test-device)). That shows your links work, not that a new build does. In Test, omitting it checks **all testers**. Their most recent tap, install and open may come from different phones.
+
+Read `steps` in order. Each has a `status` (`pass`, `fail`, `not_yet`, or `skipped` for the platform an iOS-only or Android-only app does not ship), a `reason`, a `next` action and a `docs` link. The [Check setup panel](/dashboard/apps/#check-setup) explains what counts. An install reaching the server and an install getting credit are separate results. Use `setup_status` for lifetime milestones.
+
 
 ## Signing requests
 

@@ -26,7 +26,7 @@ A permanent link is sent to `POST /api/admin/links`; a temporary one to `POST /a
 
 ### Advanced options
 
-**Advanced options** appears under the form for permanent links once the account has at least one app. It starts with **Fallback URL** (see the table above) while the selected app has a Fallback URL of its own. Its header shows an orange chip for every section in use: `fallback URL` (a custom fallback chosen here), `deep link`, `redirect`, `desktop fallback`, `tracking`.
+**Advanced options** appears under the form for permanent links once the account has at least one app. It starts with **Fallback URL** (see the table above) while the selected app has a Fallback URL of its own. Its header shows an orange chip for every section in use: `fallback URL` (a custom fallback chosen here), `deep link`, `iOS redirect`, `Android redirect`, `desktop fallback`, `tracking`.
 
 #### Deep link · the route your app opens
 
@@ -54,9 +54,15 @@ Hint: "Saved on every click of this link and returned to your app after install.
 
 These values are stored on every click of the link, can be overridden per tap with `adto_label`, `adto_campaign`, `adto_adgroup` and `adto_creative`, and come back to the app in the install verdict and in the `app.installed` webhook. They do not feed the Overview's campaign and source charts, which read `utm_campaign` and `utm_source`; see [Overview](/dashboard/overview/).
 
-#### If the app isn't installed (mobile)
+#### If the app isn't installed (iOS) and (Android)
 
-**App Store / Play Store (default)** sends a phone without the app to the store configured on the app: the App Store, Google Play, or the OEM store that matches the phone's brand. **Custom URL** (placeholder `https://promo.example.com/offer`) sends it to that address instead. When the custom address is itself a store page on a Google Play, Huawei, Samsung or Xiaomi host, AdTo adds its attribution tag to it; vivo store addresses are not tagged, and an Apple address is used as you typed it. Stored as `redirect_url`; must be http(s).
+Two sections, one per platform, each with a default and **Custom URL** (placeholder `https://promo.example.com/offer`). The default sends a phone without the app to the store configured on the app: **App Store (default)** on iOS, **Play Store (default)** on Android, which reads for example **Play Store, or the phone maker's store on Huawei phones (default)** when the app also names a phone maker's store. When the app has no store URL for that platform, the default says where the phone goes instead, such as **No App Store URL on the app: the app's fallback URL (default)**. **Custom URL** sends that platform's phones to the address instead; the other platform keeps its own choice. Stored as `ios_redirect_url` and `android_redirect_url`; each must be http(s). On create, an empty Custom URL leaves that platform's override unset.
+
+Typing in one section fills the other, the way the two deep link paths do: choosing **Custom URL** on one side, or typing its address, sets the other side to **Custom URL** with the same address, until you change the other side yourself (its choice or its address, emptying it included). From then on the two are independent. Autofill avoids copying recognised store URLs to the wrong platform. An App Store, iTunes or TestFlight address entered for iOS leaves the Android field unfilled. Google Play, AppGallery, Galaxy Store and GetApps addresses entered for Android leave the iOS field unfilled.
+
+A store address for the other platform shows a warning under the field, for example "play.google.com is an Android store. iPhones without the app will still be sent there.", and still saves as typed. Pasting a Play Store URL into the iOS field can also fill an untouched Android field while autofill is active. A vivo store address is not recognised as a store, since vivo's store has no fixed host, so it is copied like any other address and draws no warning.
+
+On iOS, AdTo never adds the click to an App Store address. AdTo uses the app’s [App Store provider token](/dashboard/apps/#app-store-campaign-counts) first, then the URL’s own `pt`. With either, it adds `ct` and supplies `mt=8` if `mt` is absent. AdTo takes the first nonblank value from the tap's `adto_campaign`, the tap's `utm_campaign`, this link's **campaign**, its **UTM campaign** or its slug. The [campaign name](/links/app-stores-and-oem-routing/#which-campaign-app-store-connect-shows) starts with `adto-` followed by up to 25 characters. An address that already has its own `ct` is used as saved. On Android, AdTo adds its attribution tag to a Google Play, Huawei, Samsung or Xiaomi store address. Custom vivo addresses receive no tag.
 
 #### If the app can't open the link (desktop)
 
@@ -76,7 +82,7 @@ Three tabs in the top bar, **Permanent {n}**, **Temporary {n}** and **Referrals 
 |---|---|---|
 | **Link** | The link's name, when it has one; then `/slug`, which opens the live link in a new tab; a copy icon that turns into a check mark for 1.5 seconds; chips for the campaign and the label when set, and **Paused** (amber; hover for your reason), **Expired** (red; hover for where taps go) or **Archived**; underneath, the destination host and path, or `App fallback` when the link inherits the app's Fallback URL, then `· expires in 3d 4h` when an expiry is set. Between them, a chip for each group the link is in. | |
 | **Clicks** | The link's click counter. It increases on every web tap, every click reported by the SDK and every click the server reconstructs from an install referrer, and it never decreases. A green `+{n} 7d` underneath counts the clicks of the last 7 days. | Lifetime; the `7d` line covers a rolling 7 days |
-| **Installs** | First installs matched to one of this link's clicks. Underneath, `+{n} reinstalls` counts the reinstalls a new tap on this link won (a reinstall routed back to its first install's click stays organic), and `{n}% conv.` is first installs ÷ the click counter, rounded to a whole percent, shown only when both are above 0, and `{n} flagged` counts the first installs from a tap on this link that tripped a [fraud rule](/start/fraud-rules/), credited or not: a link whose installs a blocked rule withheld still shows them. | Lifetime Click the number to list those installs; each opens the install detail described on [Overview](/dashboard/overview/#recent-installs), and **Open in Installs, to filter or watch →** opens the [Installs](/dashboard/installs/) screen searched for the link. |
+| **Installs** | New installs matched to one of this link's clicks: first installs and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install). Underneath, `+{n} reinstalls` counts the other reinstalls a new tap on this link won (a reinstall routed back to its first install's click stays organic), and `{n}% conv.` is new installs ÷ the click counter, rounded to a whole percent, shown only when both are above 0, and `{n} flagged` counts the new installs from a tap on this link that tripped a [fraud rule](/start/fraud-rules/), credited or not: a link whose installs a blocked rule withheld still shows them. | Lifetime Click the number to list those installs; each opens the install detail described on [Overview](/dashboard/overview/#recent-installs), and **Open in Installs, to filter or watch →** opens the [Installs](/dashboard/installs/) screen searched for the link. |
 | **Opens** | Times this link opened the already installed app. | Lifetime |
 | **Leads** | Events of type `lead` credited to this link: those from installs it brought, plus those within the re-engagement window after it re-opened the app. | Lifetime |
 | **Revenue** | Net revenue (purchases minus refunds) credited to this link, in your revenue currency; `—` when 0. A second line, `… after re-open`, shows the part credited because the link re-opened the installed app within the app's re-engagement window. | Lifetime |
@@ -123,7 +129,7 @@ Your app makes one referral link per customer with [`createReferralLink`](/guide
 | **Customer** | The customer the link belongs to, which opens their page. Viewers see `—`. | |
 | **Link** | `/slug`, the copy icon, a chip for the campaign when it is not `referral`, and the **Paused**, **Expired** or **Archived** chips. | |
 | **Clicks** | The click counter, with `+{n} 7d` underneath. | Lifetime |
-| **Installs** | First installs credited to the link, with `+{n} reinstalls` underneath when a new tap on it won any. Click the number to list them. | Lifetime |
+| **Installs** | New installs credited to the link, with `+{n} reinstalls` underneath when a new tap on it won any. Click the number to list them. | Lifetime |
 | **Referrals** | New customers who signed up after installing through the link: the referrals recorded for the customer. Underneath, `{n} flagged · {n} rejected` counts the referrals that tripped a [fraud rule](/start/fraud-rules/) and those a referral rule the app blocks rejected; a rejected referral is not in the number above. | Lifetime |
 | **Created** | The creation date. | |
 
@@ -137,7 +143,13 @@ Empty states: "No permanent links yet.", "No temporary links. Pick an expiry whe
 
 ## Importing links
 
-**Import CSV** opens a panel with two column presets: **AdTo columns** (headers named like the API fields, such as `slug`, `target`, `campaign`, `utm_source`, `external_id`) and **Firebase Dynamic Links export** (see [Importing an FDL export](/guides/migrate-from-firebase-dynamic-links/#importing-an-fdl-export)). After you pick a file, the panel shows how many links it found, the first ten with notes (a row without a slug, which gets a generated one; `afl` and `ifl` that differ), and **Import {n} links**. Links are created 100 per request; the result reads "{n} created, {m} failed." with a table of the failed rows by line number and error. Nothing is created until you press the button.
+**Import CSV** opens a panel with four column presets: **AdTo columns** (headers named like the API fields, such as `slug`, `target`, `ios_redirect_url`, `android_redirect_url`, `campaign`, `utm_source`, `external_id`; a `redirect_url` column from an older file fills both platforms' URLs where the row leaves them empty), **Firebase Dynamic Links export** (see [Importing an FDL export](/guides/migrate-from-firebase-dynamic-links/#importing-an-fdl-export)), **Branch link export** and **AppsFlyer OneLink export** (see [Importing your links from a CSV](/guides/migrate-from-branch-adjust-appsflyer/#importing-your-links-from-a-csv), which also says which links cannot move).
+
+The panel chooses a preset from the headers alone. A file with an AdTo column such as `slug` or `target` stays on **AdTo columns**. The panel names any vendor columns it will ignore, and the AdTo columns that vendor's preset would ignore instead. To import them, choose that vendor's preset. The panel recognizes an export from a single vendor, including Branch's complete bulk file with its shared `campaign` column and a Firebase export with its `utm_*` columns. If no export matches or several do, the panel starts on **AdTo columns** and asks you to choose.
+
+Check the first ten rows in the preview. If two headers map to the same name, the panel lists them and uses the first non-empty value in each row, from left to right. Your choice of preset stays in effect until you close the panel.
+
+Press **Import {n} links** to create up to 100 links per request. {n} leaves out the rows with no matching fields, which are skipped and reported as failures. A row with matching fields but no slug gets a generated slug. The result shows "{n} created, {m} failed." and lists each failed row in line order, with its line number and error.
 
 ## Editing a link
 
@@ -159,7 +171,7 @@ Permanent links only. The label, campaign, adgroup and creative from the create 
 
 ### Geo and language routing
 
-Permanent links only (the block is titled **Routing rules**). **Add rule** adds a block with its name in the header (placeholder `Rule 1`; recorded on each click it routes), **Countries** (two-letter codes such as `DE, AT, CH`), **Languages** (such as `de`), **From** and **Until** (scheduled routing, in your browser's time zone), **Share of visitors (%)** (an A/B split, a whole number such as `50` or `50%`; empty for everyone), and the destinations it replaces for a matching tap: **Desktop destination**, **Mobile without the app**, **iOS deep link path**, **Android deep link path** and **Fallback URL**. Empty fields keep the link's own. The first matching rule wins; **Move up** reorders and **Remove** deletes a rule. **Save rules** sends them all; the server's error, such as `routing_rules[0] needs a condition: countries, languages, percent, starts_at or ends_at`, shows next to the button. Taps that match no rule are routed as usual. See [How a tap is routed](/links/how-a-tap-is-routed/#geo-and-language-routing).
+Permanent links only (the block is titled **Routing rules**). **Add rule** adds a block with its name in the header (placeholder `Rule 1`; recorded on each click it routes), **Countries** (two-letter codes such as `DE, AT, CH`), **Languages** (such as `de`), **From** and **Until** (scheduled routing, in your browser's time zone), **Share of visitors (%)** (an A/B split, a whole number such as `50` or `50%`; empty for everyone), and the destinations it replaces for a matching tap: **Desktop destination**, **Fallback URL**, **iOS without the app**, **Android without the app**, **iOS deep link path** and **Android deep link path**. The two "without the app" fields are separate: a rule that sets only one leaves the other platform on the link's own choice (placeholder "The link's own when empty"). Empty fields keep the link's own. The first matching rule wins; **Move up** reorders and **Remove** deletes a rule. **Save rules** sends them all; the server's error, such as `routing_rules[0] needs a condition: countries, languages, percent, starts_at or ends_at`, shows next to the button. Taps that match no rule are routed as usual. See [How a tap is routed](/links/how-a-tap-is-routed/#geo-and-language-routing).
 
 ### Preview
 
@@ -195,7 +207,7 @@ Permanent links only.
 | Field | Options |
 |---|---|
 | **iOS deep link path**, **Android deep link path** | Free text, placeholder `products/42?color=black`, with the same server rules as the create form. Each box is disabled, with the placeholder `no scheme set`, while the link's own app has no scheme for that platform, because a path is only used in a scheme URL. The editor's app preview and fallback default also come from the link's own app. |
-| **If the app isn't installed** | **App stores** (marked **Default**) or **Custom URL** (placeholder `https://promo.example.com/offer`). Sets `redirect_url`. |
+| **If the app isn't installed (iOS)**, **If the app isn't installed (Android)** | The same two sections as the create form, with the store choice marked **Default**; they set `ios_redirect_url` and `android_redirect_url`. They fill each other and warn about the other platform's store the same way, with one difference: on a link that already has a saved custom URL on either side, one side never changes the other. |
 | **Mobile landing pages** | **iOS tap-to-store page** and **Interstitial page**, each **App setting (on)** or **App setting (off)** (the default, following the link's app), **On for this link** or **Off for this link**. See [How a tap is routed](/links/how-a-tap-is-routed/#mobile-delivering-it). |
 | **If the app can't open the link (desktop)** | **Desktop visitors see**: **App setting (Fallback URL)** or **App setting (QR page)** (the default, following the link's app), **QR page for this link** or **Fallback URL for this link**; sets `desktop_qr`. Below it, **Fallback URL**: **None (QR page only)**, or **App fallback URL** when the link's app has one (marked **Default**), or **Custom URL** (placeholder `https://web.example.com/page`); sets `fallback_url`. A line under it says where a desktop click goes, for example "No fallback URL is set, so desktop clicks get the QR page, with a link on to shop.example." |
 
@@ -203,7 +215,7 @@ Permanent links only.
 
 The last row sets the same `fallback_url` field, with the same labels, as the create form. The field is the desktop and no-destination tail: with no custom URL, a desktop visitor gets the app's Fallback URL if there is one, otherwise the branded QR page.
 
-**Save** sends the preview choice and, for permanent links, every routing field at once; an emptied field clears the stored value. Before sending, the editor checks "Enter the custom redirect URL" and "Enter the custom fallback URL" when a Custom URL option is selected with an empty box. Success shows "Saved ✓"; failures show the server's message.
+**Save** sends the preview choice and, for permanent links, every routing field at once; an emptied field clears the stored value. Before sending, the editor checks "Enter the custom URL for iOS without the app", "Enter the custom URL for Android without the app" and "Enter the custom fallback URL" when a Custom URL option is selected with an empty box. Success shows "Saved ✓"; failures show the server's message.
 
 ## Pausing, archiving and deleting
 

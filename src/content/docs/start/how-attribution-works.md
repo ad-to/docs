@@ -14,10 +14,10 @@ A tap on `https://acme.adto.app/welcome` records a click with a 16-character id 
 | Platform | Carrier of the click id |
 |---|---|
 | Android, to Google Play or an OEM store | The store URL's `referrer` parameter: `adto_click=<id>&adto_l=acme/welcome`. The store hands the string back to the app after the install. |
-| iOS, with **iOS tap-to-store** on | The "Get the app" tap copies `https://acme.adto.app/welcome?adto_click=<id>` to the pasteboard, then opens the App Store. |
-| iOS, a tap inside an in-app browser (Instagram, Facebook, TikTok and the like) | The same page and copy as with tap-to-store on, even with the switch off, once an iOS build of the app with the SDK has reported an install and when the link leads to the app's App Store page, so installs from social posts and ads match exactly. The page leads with "Get". With Universal Links the tap gets one page instead, whose "Open in app" button copies the same link, then opens the app, or the App Store without it. Not when the link turns the page off, has a custom redirect, or the app's pasteboard read is Off. |
-| iOS, a tap through iCloud Private Relay | The same page and copy as with tap-to-store on, even with the switch off, when the link leads to the app's App Store page: Safari sends the tap from Apple's relay while the app uses the phone's own address, so the fingerprint can never match it. Not when the link turns the page off, has a custom redirect, or the app's pasteboard read is Off. |
-| iOS, any other tap without tap-to-store | Nothing. The App Store URL goes out as you saved it, and Apple passes nothing from it to the app. |
+| iOS, with **iOS tap-to-store** on | For the app's App Store URL or a custom iOS URL on `apple.com` or a subdomain, the "Get the app" tap copies `https://acme.adto.app/welcome?adto_click=<id>` to the pasteboard, then opens that URL. |
+| iOS, an in-app browser tap with the app's switch off | Instagram, Facebook, TikTok and the like can still get the page when the link follows the app's setting, the tap uses the app's own App Store URL without an iOS override, pasteboard reading is enabled and an iOS build with the SDK has reported an install. With Universal Links the [in-app browser page](/links/how-a-tap-is-routed/#the-in-app-browser-page-ios) copies the same link when the user taps "Open in app". |
+| iOS, an iCloud Private Relay tap with the app's switch off | The hosted service applies the same automatic path and conditions. Safari sends the tap from Apple's relay while the app uses the phone's own address, so the copied link lets AdTo match the install. |
+| iOS, any other tap without tap-to-store | Nothing. Apple passes nothing from the URL to the app. [Campaign parameters](/links/app-stores-and-oem-routing/#which-campaign-app-store-connect-shows) give totals in App Store Connect. |
 | Any mobile tap, through the interstitial or tap-to-store page | The page also beacons the screen profile onto the click, which sharpens the fingerprint, and a few device settings, which are recorded for no points (see [Signals recorded for no points](#signals-recorded-for-no-points)). |
 
 If the app is already installed and the OS opens it directly, there is no install to attribute; the SDK reports an app open instead.
@@ -93,9 +93,40 @@ The per-app window is the install's own app's: the app whose package or bundle I
 | Case | How it is detected | What happens |
 |---|---|---|
 | App update | The SDK sees that the app was installed before this build (`install_state: update`) | Registered, never fingerprint-matched. The Overview's quality panel counts these as "kept out of matching". A deterministic signal still applies. |
-| Reinstall | The server has seen the device id before, or the SDK classifies it from the iOS Keychain dates (`install_state: reinstall`) | Registered with `is_reinstall: true`. It still runs the ladder, and the dashboard counts it under Reinstalls, next to the first installs, on the Overview and per link. The quality panel includes it. When nothing else matches, it is routed (not credited) to the link its earlier install on the same device came from, if that tap is within the pasted-link window (7 days by default), so the user lands on the same content again. It is not routed back when two taps on its network made since the first install tied, since one of them more likely brought the user back. |
+| Reinstall | The server has seen the device id before, or the SDK classifies it from the iOS Keychain dates (`install_state: reinstall`) | Registered with `is_reinstall: true`. It still runs the ladder, and the dashboard counts it under Reinstalls, next to the installs, on the Overview and per link, unless it comes after a long absence (below). The quality panel includes it. When nothing else matches, it is routed (not credited) to the link its earlier install on the same device came from, if that tap is within the pasted-link window (7 days by default), so the user lands on the same content again. It is not routed back when two taps on its network made since the first install tied, since one of them more likely brought the user back. |
 
 The device id survives a reinstall by default (`ANDROID_ID` on Android, the first IDFV kept in the Keychain on iOS with `persistDeviceId`). Repeated test installs on one device therefore show as reinstalls.
+
+### A reinstall after a long absence counts as a new install
+
+A user who deletes the app and installs it again a week later was already won; that install is a reinstall. A device that comes back after months is different: whatever brought it back won it again. Such a reinstall counts as a new install when both of these hold:
+
+- at least **90 days** have passed since the device's last counted install, and
+- the device did not open the app for at least **14 days** before this install.
+
+Each app sets the two periods (Apps, Advanced: 30 to 365 days and 1 to 30 days), and an app can turn the rule off. Other attribution services count a returning device as a new install on similar rules (Adjust's defaults are the same two periods), so install counts compare like for like.
+
+| Detail | Rule |
+|---|---|
+| The last counted install | The device's first install, the install an app update stands for, or an earlier reinstall that counted as new. A reinstall that did not count starts nothing. |
+| Its date | The device's own install time when it is earlier than the day the server first heard of the install. An existing user's install is reported with your first build with AdTo, long after it happened, and still counts from its real date. |
+| Days without opening the app | Whole UTC days since the device's last app start or earlier install, up to the day of this launch. The launch's own app start is not counted, and an install that reaches the server days late is judged at its launch. |
+| A device the server has no install of | When the SDK reports a reinstall the server never saw, the first-install date it sends (from the iOS Keychain) dates the install. The device must still have app starts on file from before: with no earlier install and no app start, nothing shows it was away rather than new under another device id, so it stays a reinstall. |
+| Short data retention | An account that keeps its installs for less time than the days since the last install, or its app starts for less than the days without opening the app, cannot tell an absence from rows it deleted. Its reinstalls stay reinstalls. An install the phone sent days late is judged at its launch, so those days count against what the account keeps. |
+| Never counted as new | A launch the SDK reports as an update (the app was not deleted), a registration that replaces a lost install id, and an install without a device id. |
+
+What changes for an install that counts as new:
+
+- It is in **Installs**, conversion, the retention cohorts and its link's installs, not in Reinstalls. The link a new tap credits gets an install.
+- The verdict keeps `is_reinstall: true` and says `counted_as: "install"`. Every verdict carries `counted_as`: `install`, `reinstall` or `update`.
+- The device starts over. An event that names no install, a subscription whose install came from no link, and an attribution read by device id go to the link credited at or after this install, never to a link credited before it.
+- Signup leads and referral rewards do not change: the device had the app before, so it earns neither again.
+
+The decision is made once, when the install arrives, and is kept with it. Changing an app's periods changes the installs that arrive afterwards, never the ones already counted. The install's page in the dashboard says which case applied and the days it found.
+
+### Uninstalls
+
+AdTo does not see an app leave a phone: nothing runs in a removed app. On Android your own server can report it, from Firebase's `app_remove` event; see [Uninstall tracking](/guides/uninstall-tracking/). The removal is stored on the install and counted as an uninstall on the day it happened. The reinstall rules above read install and app-start times only, not removals. One thing does change: a reinstall is never registered as the removed install again, so when the store hands a reinstall the referrer of the removed install, the reinstall is a new install row, judged by the rules above, where without the report it would have been answered with the old install.
 
 ## Late claims
 

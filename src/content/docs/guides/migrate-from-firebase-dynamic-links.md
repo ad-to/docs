@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Google shut down Firebase Dynamic Links on August 25, 2025. This guide maps what you had in Firebase Dynamic Links (FDL) onto AdTo and ends with a migration checklist. It assumes the hosted service: the API at `https://api.adto.app` and links at `https://{username}.adto.app/{slug}`.
+Firebase Dynamic Links shuts down on January 11, 2027; [Google's deprecation FAQ](https://firebase.google.com/support/dynamic-links-faq) has the details. New and existing links keep working until then. From that day links start returning a 404, gradually at first, until every request fails. This guide maps what you have in Firebase Dynamic Links (FDL) onto AdTo and ends with a migration checklist. It assumes the hosted service: the API at `https://api.adto.app` and links at `https://{username}.adto.app/{slug}`.
 
 Still deciding whether AdTo fits? The [Firebase Dynamic Links alternative](https://adto.app/firebase-dynamic-links-alternative) page compares the two job by job and says when another tool fits better.
 
@@ -32,19 +32,19 @@ FDL encoded routing in the URL. AdTo stores routing on the link and on the app a
 |---|---|---|
 | `link` (the deep link and the web fallback) | Two things. In the app the SDK hands you the `slug`, the link's `metadata` and the `deep_link` route, not a URL. On the web the link's `target` is the last mobile fallback and the "Continue to" destination on the desktop QR page. | Link `target`, `metadata`, `ios_deep_link_path`, `android_deep_link_path` |
 | `apn` | `android_package`, plus the SHA-256 fingerprints for App Links | App |
-| `afl` (Android fallback) | `adto_redirect_android` on the shared URL, or the link's `redirect_url` for both platforms | URL, link |
+| `afl` (Android fallback) | `adto_redirect_android` on the shared URL, or the link's `android_redirect_url` | URL, link |
 | `amv` (minimum Android version) | No equivalent | |
 | `ibi` | `ios_bundle_id` and `ios_team_id` (both are needed for Universal Links) | App |
-| `ifl` (iOS fallback) | `adto_redirect_ios` on the shared URL, or the link's `redirect_url` | URL, link |
+| `ifl` (iOS fallback) | `adto_redirect_ios` on the shared URL, or the link's `ios_redirect_url` | URL, link |
 | `ius` (iOS custom scheme) | `ios_app_scheme` | App |
-| `ipfl`, `ipbi` (iPad fallback and bundle) | No equivalent. An iPad with a mobile user agent is routed as iOS. iPadOS Safari in desktop mode is routed as desktop. | |
+| `ipfl`, `ipbi` (iPad fallback and bundle) | No equivalent. An iPad with a mobile user agent is routed as iOS. iPadOS Safari in desktop mode uses a touch check when the app is set up for iOS or an iOS URL is set on the link, on any rule, or via `adto_redirect_ios` on the tapped URL. After the check identifies an iPad, normal iOS routing and rule matching apply. | |
 | `isi` (App Store ID) | `ios_store_url`, for example `https://apps.apple.com/app/id<isi>` | App |
 | `imv` (minimum iOS version) | No equivalent | |
-| `efr` (skip the app preview page) | Nothing to skip. Mobile taps get a plain 302 unless you turn on the mobile interstitial or the iOS tap-to-store page (iPhone taps inside in-app browsers get the tap-to-store page either way, once the app's iOS SDK has reported an install). | App, Advanced |
+| `efr` (skip the app preview page) | AdTo has no URL parameter for skipping the preview page. Its [mobile delivery rules](/links/how-a-tap-is-routed/#mobile-delivering-it) determine when a tap gets a redirect, the interstitial or the iOS tap-to-store page. | App, Advanced |
 | `ofl` (other platforms fallback) | The link's `fallback_url`, or `adto_fallback` on the shared URL. Without either, desktop visitors get the branded QR page. | Link, URL |
 | `st`, `sd`, `si` (social meta tags) | `og_title`, `og_description`, `og_image_url` on the link; the app's values are the defaults. Titles and descriptions are limited to 150 characters. | Link, app |
 | `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` | Same names. Stored on every click as given. `utm_campaign` and `utm_source` feed the Overview campaign and source charts. | URL |
-| `at`, `ct`, `mt`, `pt` (App Store analytics) | Put them on the App Store URL itself (`ios_store_url`, or the link's `redirect_url`). AdTo sends it as saved. | App, link |
+| `at`, `ct`, `mt`, `pt` (App Store analytics) | Put them on the App Store URL itself (`ios_store_url`, or the link's `ios_redirect_url`). AdTo keeps an existing `ct`. To name campaigns automatically, save the [App Store provider token](/dashboard/apps/#app-store-campaign-counts) and omit `ct`. | App, link |
 | `d=1` (debug view) | `GET /api/v1/resolve/{username}/{slug}`, public, no key | API |
 
 Two routing differences to plan for:
@@ -60,7 +60,7 @@ Two routing differences to plan for:
 | `dynamicLinkInfo.domainUriPrefix` | Implicit: `https://{username}.adto.app` |
 | `dynamicLinkInfo.link` | `target` (web fallback) plus `ios_deep_link_path` and `android_deep_link_path` (in-app route) |
 | `androidInfo.androidPackageName`, `iosInfo.iosBundleId`, `iosInfo.iosAppStoreId` | Set once on the app, not per link |
-| `androidInfo.androidFallbackLink`, `iosInfo.iosFallbackLink` | `redirect_url` on the link, or `adto_redirect_android` and `adto_redirect_ios` per tap |
+| `androidInfo.androidFallbackLink`, `iosInfo.iosFallbackLink` | `android_redirect_url` and `ios_redirect_url` on the link, or `adto_redirect_android` and `adto_redirect_ios` per tap |
 | `socialMetaTagInfo` | `og_title`, `og_description`, `og_image_url` |
 | `analyticsInfo.googlePlayAnalytics` | The link's own `utm_*` fields (added to its web destinations), or `utm_*` on the URL you share |
 | `suffix.option` | Your own `slug`, or none for a generated one of 5 random letters and digits (`SHORT`); a long random slug of your own for `UNGUESSABLE` |
@@ -94,19 +94,17 @@ import 'package:flutter_adto/flutter_adto.dart';
 final adto = FlutterAdto();
 
 Future<void> start() async {
-  await adto.initialize(AdtoConfig(
-    apiKey: const String.fromEnvironment('ADTO_API_KEY'),
-  ));
-
+  // Subscribe first: the stream also delivers the link that opened the app.
   adto.onLinkClick.listen(_open);
-  final initial = await adto.getInitialLink();
-  if (initial != null) _open(initial);
-
   adto.onAppInstalled.listen((install) {
     final route = install.routing?.deepLink ?? install.deepLink;
     if (route != null) _openRoute(route);         // medium confidence or better
     if (install.matched) _creditInstall(install); // guaranteed or high only
   });
+
+  await adto.initialize(AdtoConfig(
+    apiKey: const String.fromEnvironment('ADTO_API_KEY'),
+  ));
 }
 
 void _open(AdtoLinkClick click) {
@@ -115,7 +113,7 @@ void _open(AdtoLinkClick click) {
 }
 ```
 
-The SDK resolves the link, logs the in-app click and the app open itself. The link that launched the app is delivered once per process, so you do not need the duplicate handling FDL integrations often carried. See [Initialize and handle links](/sdk/initialize-and-handle-links/).
+The SDK resolves the link, logs the in-app click and the app open itself. Route on `onLinkClick` or on `getInitialLink()`, not both: the stream already delivers the link that launched the app, once per process, so you do not need the duplicate handling FDL integrations often carried. See [Initialize and handle links](/sdk/initialize-and-handle-links/).
 
 ## Deferred deep links
 
@@ -136,7 +134,7 @@ The link's `metadata` comes back as `customParameters`, the `adto_deeplink` of t
 | `CLICK` | Clicks on the Overview and per link. Bots and link unfurlers never count. A desktop visitor who lands on the QR page counts. |
 | `REDIRECT` | Not counted separately |
 | `APP_INSTALL` | Not observable; AdTo counts the SDK's first launch as the install |
-| `APP_FIRST_OPEN` | Installs, split into attributed and organic. Reinstalls are excluded from the KPI. |
+| `APP_FIRST_OPEN` | Installs, split into attributed and organic. Reinstalls are counted apart, except a [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install), which counts as a new install. |
 | `APP_RE_OPEN` | Opens: an AdTo link opened the installed app |
 
 Per-link numbers on the Links page are lifetime totals. See [Links](/dashboard/links/).
@@ -158,7 +156,8 @@ Per-link numbers on the Links page are lifetime totals. See [Links](/dashboard/l
 | `short link` (also `shortlink`, `short dynamic link`) | the slug: the URL's last path segment, `abc` for `https://acme.page.link/abc` |
 | `link` (also `deep link`) | `target`, and its path and query (without the leading `/`) as the iOS and Android deep-link path |
 | `ofl` | `fallback_url`, the desktop destination |
-| `afl`, `ifl` | `redirect_url`, where mobile visitors without the app go. When both are set and differ, `afl` is kept and the row says so; give iOS its own with a [geo or language rule](/links/how-a-tap-is-routed/#geo-and-language-routing) or a second link. |
+| `ifl` | `ios_redirect_url`, the link's custom URL for iOS visitors without the app. A saved iOS URL on the link or a rule, or `adto_redirect_ios` on the tapped URL, also triggers the Safari touch check for iPads in desktop mode. |
+| `afl` | `android_redirect_url`, where an Android phone without the app goes |
 | `st`, `sd`, `si` | `og_title`, `og_description` (150 characters each), `og_image_url` |
 | `name` (also `link name`) | `label` |
 | `utm_source` … `utm_content` | the link's UTM values |
@@ -172,7 +171,7 @@ The **AdTo columns** preset takes headers named like the [create fields](/api/li
 2. Register the app on the Apps page: package and SHA-256 fingerprints (include the Play App Signing key), bundle ID and Team ID, both store URLs, your custom scheme. Use the Verify buttons.
 3. Add `applinks:{username}.adto.app` to Associated Domains and an `autoVerify` intent filter for `{username}.adto.app`. Reinstall the app. See [Platform setup](/sdk/platform-setup/).
 4. Replace `firebase_dynamic_links` with `flutter_adto` using the table above. Inject the SDK key (`adto_pub_…`) at build time with `--dart-define`.
-5. Recreate your links. If you exported them before the shutdown (Firebase's export came from [Google Takeout](https://firebase.google.com/support/guides/export-dynamic-links), one CSV per domain), the quickest way is to import that file: on the Links page, **Import CSV**, choose **Firebase Dynamic Links export** and pick it (see [Importing an FDL export](#importing-an-fdl-export)). From a script, send up to 100 links per call to `POST /api/v1/links/bulk`. Either way the old suffixes become the slugs, the former `link` destination the `target`, and its path the in-app route.
-6. Replace the old `page.link` URLs wherever they are published: those domains belong to Google and cannot be pointed at AdTo. A subdomain of your own that served FDL links, such as `links.yourbrand.com`, can move to AdTo as a [custom domain](/links/custom-domains/) on Growth, Scale and custom plans.
+5. Recreate your links. Export them from Firebase before January 11, 2027 (the export comes from [Google Takeout](https://firebase.google.com/support/guides/export-dynamic-links), one CSV per domain, and can take up to a day; links your app or server created with the SDK or REST API are included only if you select them under **Advanced**), then import that file: on the Links page, **Import CSV**, choose **Firebase Dynamic Links export** and pick it (see [Importing an FDL export](#importing-an-fdl-export)). From a script, send up to 100 links per call to `POST /api/v1/links/bulk`. Either way the old suffixes become the slugs, the former `link` destination the `target`, and its path the in-app route.
+6. Replace the `page.link` URLs wherever they are published, before January 11, 2027: those domains belong to Google and cannot be kept, transferred or pointed at AdTo. A subdomain of your own that serves FDL links, such as `links.yourbrand.com`, can move to AdTo as a [custom domain](/links/custom-domains/) on Growth, Scale and custom plans. Only links with a single path segment keep their exact URLs: `links.yourbrand.com/spring` does, but `links.yourbrand.com/promo/spring` imports as `links.yourbrand.com/spring`, and a few slugs are reserved (`healthz`, `readyz`, `bulk`, `upsert`, and any starting with `ext_` or `r-`). Check every path in your export, and any rows the import refuses, before you move the DNS: the preview shows only the first rows.
 7. Test on a physical device: tap a link, install from the store, open the app, and check Overview and `onAppInstalled`. See [Testing](/sdk/testing/).
 8. Update your privacy declarations for the device data the SDK collects by default. See [Device data and privacy](/sdk/device-data-and-privacy/).

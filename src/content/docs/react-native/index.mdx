@@ -17,8 +17,10 @@ sidebar:
 ## Install
 
 ```sh
-npx expo install react-native-adto
+npx expo install react-native-adto@^1.1.0
 ```
+
+`react-native-adto` 1.1.0 adds `iosRedirectUrl` and `androidRedirectUrl` to `AdtoLinkFields`, `AdtoLink` and `AdtoRoutingRule`. Use them for [phones without the app](/api/links/#without-the-app). The deprecated `redirectUrl` still sends `redirect_url` for any platform you omit. AdTo always returns `null` for `redirectUrl` on links and rules. The next major SDK version will remove it.
 
 Setting up an Expo app from scratch? The [Expo setup guide](/react-native/expo/) goes from this command to the first attributed install, with the common errors.
 
@@ -51,7 +53,9 @@ On Android the library's own manifest adds what the install-referrer readers nee
 
 ### Bare React Native
 
-Without Expo's prebuild, add the same by hand, as in [Platform setup](/sdk/platform-setup/): the Associated Domains capability with `applinks:<username>.adto.app` (and each custom domain) in Xcode, and on the main activity an `https` intent filter with `android:autoVerify="true"` and one `<data android:host>` per host. Links reach the SDK through React Native's `Linking`, so the iOS app delegate must forward `application(_:continue:restorationHandler:)` and `application(_:open:options:)` to `RCTLinkingManager`, as the React Native template does.
+Without Expo's prebuild, add the same by hand, as in [Platform setup](/sdk/platform-setup/): the Associated Domains capability with `applinks:<username>.adto.app` (and each custom domain) in Xcode, and on the main activity an `https` intent filter with `android:autoVerify="true"` and one `<data android:host>` per host. Links reach the SDK through React Native's [`Linking`](https://reactnative.dev/docs/linking), so native code has to pass them to `RCTLinkingManager`. An app with a `SceneDelegate.swift` does this there; the one in the React Native 0.88 template and the one `npx install-expo-modules` adds for Expo SDK 58 already do. An app without a scene delegate does it in `AppDelegate.swift`, and the React Native 0.86 and 0.87 templates do not. The [Quickstart](/start/quickstart/?sdk=react-native#platform-setup) has the code.
+
+After installing the package, install the iOS pods: `npx pod-install` (or `cd ios && pod install`). `npx expo run:ios` does it for you.
 
 ## Initialize and handle links
 
@@ -85,12 +89,14 @@ On the first launch `initialize` registers the install, once per install, with a
 ```ts
 Adto.onAppInstalled((verdict) => {
   // matched: a link is credited; deepLink: where to send the user.
-  const route = verdict.deepLink ?? verdict.routing?.deepLink;
+  const route = verdict.routing?.deepLink ?? verdict.deepLink;
   if (route) router.push(`/${route}`);
 });
 ```
 
 `matchSource` and `matchConfidence` say how the install was matched; at medium confidence `routing` names a link to route to without credit. A signal that arrives after the registration (a store referrer that answered late, a link pasted with the paste button) is sent as a late claim, and an upgraded verdict fires `onAppInstalled` again. `getAttributionData()` returns the verdict later. How the server decides is on [How attribution works](/start/how-attribution-works/).
+
+`verdict.countedAs` (since 1.1.0) tells you how AdTo reports the registration (`install`, `reinstall` or `update`). It is `null` if the server omits it. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) has `countedAs: 'install'` and `isReinstall: true`.
 
 ## Events
 

@@ -41,7 +41,7 @@ Temporary links are listed too. **Show deleted links** adds deleted ones, which 
 
 A preset is counted from the day the report runs, so a saved **Last 30 days** always shows the latest 30 days. The days follow the report's time zone, which is the zone of the person who made it (shown under its name), so everyone on the team sees the same numbers.
 
-**Metrics:** **Clicks**, **Installs** (first installs), **Reinstalls**, **App opens**, **Leads**, **Purchases** (a refund comes off the revenue, not the count), **Revenue** and **LTV** (net revenue to date per first install of the period). Click one to show or hide it; at least one stays on.
+**Metrics:** **Clicks**, **Installs** (new installs: first installs and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install)), **Reinstalls**, **App opens**, **Leads**, **Purchases** (a refund comes off the revenue, not the count), **Revenue** and **LTV** (net revenue to date per new install of the period). Click one to show or hide it; at least one stays on.
 
 **Filters:** **Add filter** opens two pickers.
 - **The first picks what to filter:** platform, country, campaign, a UTM, city, OS version, channel, install store, or any other of [the analytics dimensions](/api/admin-api/#the-analytics-query). Type to search.
@@ -58,7 +58,7 @@ A filter keeps only the values chosen. Click its chip to change it; × removes i
 
 ### What it shows
 
-- **Totals:** each metric over all the report's links, and **Conversion** (first installs ÷ clicks) when both are shown.
+- **Totals** show each metric over all the report's links. When you choose both clicks and installs, **Conversion** shows attributed new installs divided by clicks.
 - **The chart:** one line per link for one metric; the tabs above it switch the metric. It draws the 10 links with the most of that metric; the others are grey on the chips and the table, and a note gives their sum.
 - **The table:** one row per link with each metric, **Conv.** and **Share** (the link's part of the first metric that adds up across links; LTV, an average per install, has none, so a report of LTV alone has no Share).
   - A column header sorts by it.
@@ -68,6 +68,17 @@ A filter keeps only the values chosen. Click its chip to change it; × removes i
 - **By {dimension}:** the split, each link's rows together. It draws the first 1,000 rows; **Show all** draws the rest, and its own **CSV** downloads every row.
 
 **CSV** downloads the table.
+
+### The previous period
+
+The totals, chart and table compare your dates with the same number of days immediately before them, in the report's time zone.
+
+- **Running periods** stop the comparison at the same local time. At 14:05, **Today** compares with yesterday up to 14:05. On the 14th, **This month** compares with the 14 days before the start of the month, up to 14:05 on the last day. **Yesterday**, **Last month** and other finished periods compare whole days.
+- **Totals** show the change and the earlier value, such as "+43.2% from 6,985". **Conversion** uses [percentage points](/dashboard/overview/#how-deltas-work). **LTV** compares two groups of new installs. The earlier group has had longer to earn revenue.
+- **The chart** draws a lighter dashed line for each of the current period's top links. The lines pair matching days or hours. Select **Previous period** to hide or show them. The caption gives the dates. Hover over the chart to see both numbers.
+- **The table** shows changes under each metric and in the totals row. Hover over a change for the previous value. A metric that went from zero to a nonzero value reads **new**. Two zeros show no change label. **Conv.** and **Share** show percentage points when both rates are available. A missing denominator gives no rate. The split by dimension has no comparison.
+
+If the previous period starts before the data your account keeps, a note above the totals warns that the comparison may be incomplete.
 
 ### Saving and sharing
 

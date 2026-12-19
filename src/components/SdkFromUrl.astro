@@ -1,0 +1,18 @@
+---
+// Picks the Flutter or React Native tabs from `?sdk=`, which the home page buttons use.
+// Starlight keeps the tab chosen for a `syncKey` in localStorage and restores it while the
+// tabs render, so this has to come before the first `<Tabs syncKey="sdk">` on the page.
+---
+
+<script is:inline>
+	(() => {
+		const sdk = new URLSearchParams(location.search).get('sdk');
+		const label = new Map([['flutter', 'Flutter'], ['react-native', 'React Native']]).get(sdk);
+		if (!label) return;
+		try {
+			localStorage.setItem('starlight-synced-tabs__sdk', label);
+		} catch {
+			// Storage blocked: the first tab stays selected.
+		}
+	})();
+</script>

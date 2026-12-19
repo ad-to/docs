@@ -31,7 +31,7 @@ Each event:
 | `transaction_id` | string, 128 | no | Conversions: the store transaction. Stored once per `store` and `transaction_type`; a repeat is a duplicate. |
 | `original_transaction_id` | string, 128 | no | Conversions: the subscription's first purchase. A renewal, refund or cancel inherits that purchase's `install_id` and link. |
 | `product_id` | string, 200 | no | Conversions. |
-| `store` | `app_store` or `play` | no | Conversions. |
+| `store` | `app_store`, `play` or `web` | no | Conversions. `web` is a checkout outside the app stores; it is not sent to Meta. |
 | `purchase_type` | `one_time` or `subscription` | no | Conversions. |
 | `quantity` | integer 1 to 10000 | no | Conversions. |
 | `transaction_type` | `purchase`, `refund` or `cancel` | no | Conversions, default `purchase`. A refund subtracts its `revenue`; a cancel counts nothing and needs no `revenue`. |
@@ -73,7 +73,7 @@ The per-event errors in `rejected`:
 | `metadata is not JSON-serializable` |
 | `client_event_id must be 8 to 64 letters, digits, '-' or '_'` |
 | `transaction_type must be one of purchase, refund, cancel` |
-| `store must be one of app_store, play` |
+| `store must be one of app_store, play, web` |
 | `purchase_type must be one of one_time, subscription` |
 | `quantity must be a whole number from 1 to 10000` |
 | `open_at must be an ISO 8601 date` |
@@ -83,14 +83,20 @@ The per-event errors in `rejected`:
 | `app_store_jws names an app this account does not have (set its iOS bundle ID)` |
 | `app_store_jws carries no price; send revenue too` |
 
+A web checkout that [RevenueCat](/sdk/revenue/#web-purchases) reports too is counted once when your `conversion` event, sent with no `store` or with `web`, carries the same `transaction_id` as RevenueCat's: RevenueCat's row and amount are kept, in either order, and your event answers as a duplicate when RevenueCat's arrived first. With another ID, or none, the checkout counts twice.
+
 ### What each type does
 
-- **`identify`** upserts the customer row keyed by (`account`, `customer_id`). `name`, `email` and `phone` are stored **in plain text**. On a repeat `identify`, a non-null value in the new call overwrites the stored one and an omitted field keeps its stored value; `first_install_id` is set once, from the first `identify` that carried an `install_id`, and never replaced. The `identify` is also stored as an event row of type `identify`. See [Dashboard: Customers](/dashboard/customers/).
-- **Automatic signup lead.** The first `identify` of a customer the account has not seen before, sent from a fresh install (the batch's `install_id`, else the device's latest install, created within the last 30 days, and neither a reinstall nor an app update, `install_state: "update"`), also stores a `lead` event with `event_name: "signup"` and `metadata: {"auto": true, "source": "identify"}`. A `lead` with `event_name: "signup"` that you post for a customer who already has one is counted in `duplicates` and not stored.
+- **`identify`** upserts the customer row keyed by (`account`, `customer_id`). `name`, `email` and `phone` are stored **in plain text**. On a repeat `identify`, a non-null contact value in the new call overwrites the stored one and an omitted field keeps its stored value. The `identify` is also stored as an event row of type `identify`. See [Dashboard: Customers](/dashboard/customers/).
+
+  The first `identify` that names an existing `install_id` sets `first_install_id` and replaces any guess. Until then, the server may fill `first_install_id` with a guess by pairing an `identify` with an install from the same device around registration. Once an `identify` has confirmed the install, the server keeps it as long as the install still exists. An ID that no longer points to an install counts as empty and can be filled again.
+
+  After a device erasure, only identifies and pairings based on activity after the erasure count. If an erased customer is created again under the same ID, identifies from before the new customer record was created are ignored when choosing its first install. An `identify` counted in `duplicates` changes nothing.
+- **Automatic signup lead.** The first `identify` of a customer the account has not seen before, sent from a fresh install (the batch's `install_id`, else the device's latest install, created within the last 30 days, and neither a reinstall nor an app update, `install_state: "update"`; a reinstall that counts as a new install is still a reinstall here), also stores a `lead` event with `event_name: "signup"` and `metadata: {"auto": true, "source": "identify"}`. A `lead` with `event_name: "signup"` that you post for a customer who already has one is counted in `duplicates` and not stored.
 - **`screen_view`** is a screen the app showed. It needs `event_name` and refuses `revenue`. It is never stored as an event: the batch's screen views go, once per flush, onto the row of their app session (`session_id`), which keeps the device, install, customer and link open (`open_slug`, `open_click_id`, `open_at`) the session is first known by, the device time of its first screen, the screen count and the first 50 screens with their times, in the order shown. A session that starts before sign-in becomes the customer's at the `identify`, screens before it included; a session keeps the link open that started it. A screen view without a `session_id` is accepted and not stored. Screen views count in no event total or list, and are not in the raw events export; the per-subject export, erasure and retention carry the session rows. Per link, the dashboard lists the screens reached in the 30 minutes after the link opened the app (`GET /api/admin/links/:slug/screens`, on [Admin API](/api/admin-api/#links)); per customer and per install, the 20 newest sessions with the first 50 screens of each (`screen_sessions` on `GET /api/admin/customers/:customerId` and `/installs/:id`).
 - **`lead`**, **`conversion`**, **`custom`** are stored as sent. `conversion` requires `revenue` unless it is a `cancel`. A conversion whose `store` + `transaction_id` + `transaction_type` the account already has is a duplicate. Net revenue, the figure every dashboard total shows, adds purchases and subtracts refunds, in the account's revenue currency. See [Revenue](/sdk/revenue/).
 
-Every stored event carries `matched_slug`, the slug of the link that brought the install, so per-link leads and revenue need no join at read time. Per-link numbers credit an event to `open_slug` instead when it happened within the re-engagement window after that open: the window of the re-opening link's app (`reengagement_window_hours`, the default app's for a link bound to none), else `REENGAGEMENT_WINDOW_HOURS` (default 168 hours). It is resolved per event: through `install_id` when the batch names one (only if that install is matched; there is no fallback to the device for an organic `install_id`), else through the device's latest matched install. The request's raw IP is stored on the event row unless the deployment sets `STORE_RAW_IP=0`.
+Every stored event carries `matched_slug`, the slug of the link that brought the install, so per-link leads and revenue need no join at read time. Per-link numbers credit an event to `open_slug` instead when it happened within the re-engagement window after that open: the window of the re-opening link's app (`reengagement_window_hours`, the default app's for a link bound to none), else `REENGAGEMENT_WINDOW_HOURS` (default 168 hours). It is resolved per event: through `install_id` when the batch names one (only if that install is matched; there is no fallback to the device for an organic `install_id`), else through the device's latest matched install. A [reinstall that counted as a new install](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) starts the device over: a link credited before it no longer has the device's events. The request's raw IP is stored on the event row unless the deployment sets `STORE_RAW_IP=0`.
 
 ```bash title="Identify a user and record a purchase"
 adto POST /api/v1/events '{
@@ -137,7 +143,7 @@ Returns the stored verdict for a device or an install, so an app can recover it 
 | Query parameter | Meaning |
 |---|---|
 | `install_id` | The install to return. Wins when both parameters are given. |
-| `device_id` | The device's latest **matched** install, else its latest install. Also keys the per-device rate limit. |
+| `device_id` | The device's latest **matched** install, else its latest install. A matched install from before the device [counted as a new install](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) again is not looked at. Also keys the per-device rate limit. |
 
 | Status | Body |
 |---|---|

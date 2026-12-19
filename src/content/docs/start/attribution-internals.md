@@ -28,7 +28,7 @@ The body can carry three signals. They are tried in this order:
 For each signal that names a click id:
 
 1. Look the click up within the tenant. If it exists and no install holds it (`matched_click_id`), it wins.
-2. If another install already holds it and that install has the same `device_id`, the SDK lost its state: the holder's verdict is returned with `replayed: true` and no new row is written.
+2. If another install already holds it and that install has the same `device_id`, the SDK lost its state: the holder's verdict is returned with `replayed: true` and no new row is written. A holder [reported removed](/guides/uninstall-tracking/) is passed over: the app was removed and installed again, so this is a new install.
 3. If another install on a different device holds it, the signal is a replay. The ladder notes it and **moves on to the next signal**.
 4. If the click row does not exist, the server synthesizes one from `adto_l=<username>/<slug>` (the clipboard form names its slug directly). The username must be the caller's own and the slug must exist as a permanent or temporary link. The new row keeps the store's click id when it matches `^[A-Za-z0-9_-]{8,64}$`, gets `origin = 'synthesized_referrer'`, `source = 'web'`, `device_type` = the install's OS family (or `android` for a store referrer with unknown OS), `ip_hash` = the install's hash, `clicked_at` = the store's server-side click time (`referrer_click_server_ts`, else `meta_referrer_ts`, else now) and `metadata = {"synthesized_from": "<referrer|clipboard|meta>"}`. A permanent link's `click_count` goes up by one. If the slug is unknown the signal is skipped.
 
@@ -42,7 +42,7 @@ A win sets `match_source` to `referrer` (store and Meta) or `clipboard`, `referr
 
 Runs when the ladder found nothing, and also (as a shadow, see below) when it did. It is skipped in exactly five cases (`api_installs.ts`, `canFingerprint`): the install has no IP hash, `install_state` is `update` (an existing user updating into an SDK build must never take a click from the pool), the ladder ended in `click_reuse`, the install's own app has `probabilistic_match = 0` (then not even the shadow runs), or the registration carries `recovered_from` (the SDK re-registering an install the server lost). A registration with `recovered_from` also ignores `clipboard_url`.
 
-Reinstalls are not one of those cases. An install with `install_state: 'reinstall'`, or one the server classifies as a reinstall because the same tenant already has a non-reinstall install with the same `device_id`, runs the full ladder and the fingerprint like a fresh install and can be credited. It is stored with `is_reinstall = 1`, which only moves it from the dashboard's Installs (first installs) to its Reinstalls: the Overview's Reinstalls card, the reinstall part of the campaign and source charts, the `reinstalls` analytics metric and each link's `+{n} reinstalls`. App updates never fingerprint; reinstalls are matched but counted separately.
+Reinstalls are not one of those cases. An install with `install_state: 'reinstall'`, or one the server classifies as a reinstall because the same tenant already has a non-reinstall install with the same `device_id`, runs the full ladder and the fingerprint like a fresh install and can be credited. It is stored with `is_reinstall = 1`, which only moves it from the dashboard's Installs to its Reinstalls (unless it comes [after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install), when it counts as a new install): the Overview's Reinstalls card, the reinstall part of the campaign and source charts, the `reinstalls` analytics metric and each link's `+{n} reinstalls`. App updates never fingerprint; reinstalls are matched but counted separately.
 
 **Candidate pool.** One query in `runFingerprint`:
 
@@ -229,7 +229,7 @@ Then, in order:
 
 1. Already deterministic (`matched_click_id` set and `match_source` `referrer` or `clipboard`, which includes rows whose credit a blocked rule withheld): `claim: "unchanged"`, `claim_reason: "already_deterministic"`. A fingerprint match, credited or withheld, goes on.
 2. The ladder runs again with the row's own id excluded as a holder. The fingerprint **never** runs on a claim.
-3. `replay` (another row of the same device holds the click): the holder's verdict with `replayed: true`, `claim: "unchanged"`; the SDK adopts that install id.
+3. `replay` (another row of the same device holds the click, not reported removed): the holder's verdict with `replayed: true`, `claim: "unchanged"`; the SDK adopts that install id.
 4. `reuse`: `click_reuse` is merged into the flags, `claim: "rejected"`, `claim_reason: "click_reuse"`.
 5. `not_found` / `none`: `claim: "rejected"` with `click_not_found` / `no_signal`.
 6. A pasted link or Meta referrer older than the deterministic window: its flag (`stale_clipboard` / `stale_meta`) is merged, `claim: "rejected"`, `claim_reason: "stale_click"`.
