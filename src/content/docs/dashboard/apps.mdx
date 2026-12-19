@@ -35,14 +35,35 @@ The editor replaces the table while it is open. Its top bar reads **Apps /** and
 
 ### Check setup
 
-Members and owners can check the first registration form or open a saved app's **Setup** tab. Save your changes first. Choose a [test device](/dashboard/settings/#test-devices) and a time window, then click **Refresh** after each action on your phone. The default is 30 minutes. On Live the recent checks wait for a device. In [Test](/dashboard/settings/#test-environment) you can also check all testers together.
+Members and owners can check the first registration form or open a saved app's **Setup** tab. Save your changes first. Choose a [test device](/dashboard/settings/#test-devices) and a time window, then click **Refresh** after each action on your phone. The default is 30 minutes. On Live with no device selected, the tap, install, open and credit checks pass from [customers' devices](#on-a-live-app-with-no-test-device). In [Test](/dashboard/settings/#test-environment) you can also check all testers together.
 
 - **Registration and identifiers** check the app registration, iOS bundle and Team IDs, Android package and signing fingerprints. The two platforms have separate checks. A platform with nothing saved, while the other platform has identifiers, is **Skipped** with its association file and left out of the count, so an iOS-only or Android-only app can pass.
 - **Universal Links and App Links** check the account's generated files for this app, including path coverage and fingerprints. Use the live domain check below for reachability and [platform setup](/sdk/platform-setup/) for the native files.
-- **Test link** checks one permanent link bound to this app, with external ID `adto-setup-<app_id>`. **Create test link** makes it through the usual link form's API. **Copy test link** copies the URL without recording a tap. If the link is paused, expired or in Trash, fix it in [Links](/dashboard/links/).
+- **Test link** checks one permanent link bound to this app, with external ID `adto-setup-<app_id>`. **Create test link** makes it through the usual link form's API. **Copy test link** copies the URL without recording a tap. If the link is paused, expired or in Trash, fix it in [Links](/dashboard/links/). Once customers' devices pass all four checks, a missing, deleted, paused or expired test link is **Skipped**: you only need it to test a new build. A link with that external ID on another app still needs attention.
 - **Mobile SDK** shows the latest identified build reported in the last 7 days across this app's installs, events tied to those installs and clicks on its links. It compares stable versions with Flutter 1.4.1 or React Native 1.1.0. This check covers the whole app, independent of the device and time window.
-- **Tap, install and open** show the latest server times in the window. The latest tap and open on links bound to this app each pass if they used the setup link. A different link is flagged. A browser tap without a device ID can appear for a selected phone once the server credits that tap to its install. An install must match the saved bundle or package for the platform, including any build suffix. Reinstalls are labeled and app updates are excluded. Tap the link again with the app in the background to get a link open.
-- **Attribution** checks the latest qualifying install's saved credit against the setup link. A route alone or an older credited install cannot pass it. The confidence comes from the recorded verdict.
+- **Tap, install and open**, with a test device selected or in Test, show the latest server times in the window. The latest tap and open on links bound to this app each pass if they used the setup link. A different link is flagged. A browser tap without a device ID can appear for a selected phone once the server credits that tap to its install. An install must match the saved bundle or package for the platform, including any build suffix. Reinstalls are labeled and app updates are excluded. Tap the link again with the app in the background to get a link open.
+- **Attribution**, with a test device selected or in Test, checks the latest qualifying install's saved credit against the setup link. A route alone or an older credited install cannot pass it. The confidence comes from the recorded verdict.
+
+#### On a live app with no test device
+
+On Live, with no test device selected, the **Link tapped**, **Install received**, **App opened by link** and **Install attributed** checks pass from the last 7 UTC days, today included, whatever the time window says. Each passes when this app has at least one of:
+
+- a tap on a link bound to this app;
+- a new install of its bundle ID or package;
+- an app open through a link bound to this app, from an install that is still retained: one of this app's installs, credited or with no tap to credit;
+- a new install of its bundle ID or package credited to a link bound to this app. Such an install also passes **Install received**, so an identifier that two apps share still counts for the app of the credited link.
+
+An install that the [fraud rules](/start/fraud-rules/) refused credit for a tap it named (a blocked rule, or a reused or stale tap) passes no check, and neither do its app opens. A tap that only its referrer reported counts when the install holding it was credited. An install with no tap to credit still passes **Install received**. An app open does not pass once your [data retention](/guides/scheduled-jobs-and-retention/) has deleted its install, or once anonymisation has cleared the open's own install ID.
+
+No install from before the app was registered counts. By its bundle ID or package alone, a credited install counts only while the link it was credited to is bound to an app: deleting an app unbinds its links, so an install credited to a link with no app does not pass a check.
+
+A check can miss traffic that would count. Each one looks among the account's newest 1,000 taps, opens or installs of those days (a tap also among the taps credited to the newest 1,000 installs). So one app may not pass when 1,000 or more newer rows prove nothing, such as traffic from test devices or refused installs, and an app far quieter than another on the same account may not pass either.
+
+Traffic that comes only from [test devices](/dashboard/settings/#test-devices) does not pass a check. Rows removed by your [data retention](/guides/scheduled-jobs-and-retention/) do not count. With no test devices registered, any other retained tap or install counts, anonymised ones included. With test devices registered, a row must name a device or an install that is not a test device's. An IP address alone does not tell them apart, so a tap in a browser counts only once an install is credited to it, and an app open counts only when its install is not a test device's. Check setup compares the first 128 characters of a device ID, which is all the SDK endpoints keep.
+
+A passed check shows a total for the 7 days, counted as the [Overview](/dashboard/overview/) counts it, test devices included: taps, opens and credited installs of this app's links, and new installs of the whole account. The totals do not decide what passes. A tap that a referrer reported for an earlier day can be missing from them, and a passed check with a total of zero shows none.
+
+When every check passes this way, the card folds to one line, **Working on customers' devices**, with the totals; with test devices registered, the line also says they are included. **Show checks** opens it again. An SDK behind the latest release shows as a note on that line.
 
 The same check is available to [coding agents](/guides/automation-and-agents/#set-up-in-one-sitting). Refreshing is read-only.
 
