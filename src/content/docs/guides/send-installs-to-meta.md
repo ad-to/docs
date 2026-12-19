@@ -1,6 +1,6 @@
 ---
 title: Send installs to Meta
-description: Connect an app to Meta's Conversions API with Connect with Facebook, so each new install that came from a Facebook or Instagram ad is reported back to Meta; what exactly is sent, what is held back and why, how to test it, and how to disconnect.
+description: Connect an app to Meta's Conversions API with Connect to Meta, so each new install that came from a Facebook or Instagram ad is reported back to Meta; what exactly is sent, what is held back and why, how to test it, and how to disconnect.
 sidebar:
   order: 5
 ---
@@ -21,17 +21,17 @@ Only installs AdTo credited to a tap are sent. An organic install, or one whose 
 
 You need a Meta dataset (the pixel your ad account already uses is one) in a business portfolio you have full control of.
 
-An app is connected in one way: **Connect with Facebook**, a login in the dashboard. You copy no dataset ID and no access token, and AdTo takes none: the token is one Meta gives AdTo for your business, and you never see it. A person has to do it in the dashboard; an API key or an MCP client cannot log in to Facebook, so the [Admin API](/api/admin-api/) connects nothing. Once the app is connected, the API reads the connection and changes its settings.
+An app is connected in one way: **Connect to Meta**, a login in the dashboard. You copy no dataset ID and no access token, and AdTo takes none: the token is one Meta gives AdTo for your business, and you never see it. A person has to do it in the dashboard; an API key or an MCP client cannot log in to Facebook, so the [Admin API](/api/admin-api/) connects nothing. Once the app is connected, the API reads the connection and changes its settings.
 
 A test environment cannot be connected: its installs are debug builds, and Meta would count them. It has no Meta Conversions API card.
 
-### Connect with Facebook
+### Connect to Meta
 
 In the AdTo dashboard open **Apps**, the app, **Integrations → Meta Conversions API**.
 
-1. Press **Connect with Facebook**. Meta's dialog opens.
+1. Press **Connect to Meta**. Meta's dialog opens.
 2. In Meta's dialog choose your business portfolio and the dataset AdTo may send to, and confirm. AdTo asks for two permissions, `ads_read` and `business_management`. It asks for no ad account and no Page, and cannot create or change ads.
-3. Back on the card, AdTo shows the business by name and its datasets. Pick the dataset and press **Connect**. AdTo first reads that dataset with the login: if the business lists a dataset the login may not use, the card says so and you pick another. You have 15 minutes; after that AdTo deletes the login and asks Meta to end its token, and you press **Connect with Facebook** again.
+3. Back on the card, AdTo shows the business by name and its datasets. Pick the dataset and press **Connect**. AdTo first reads that dataset with the login: if the business lists a dataset the login may not use, the card says so and you pick another. You have 15 minutes; after that AdTo deletes the login and asks Meta to end its token, and you press **Connect to Meta** again.
 
 The card then reads **Connected to Meta**, with the business, the dataset and who connected it. Installs are sent as `Lead` until you choose [another event name](#choose-the-event-name).
 
@@ -39,7 +39,7 @@ What AdTo receives from Meta and keeps: the business's ID and name, the dataset'
 
 Things that can happen on the way:
 
-- **The business has no dataset.** The card says so. Create one in [Events Manager](https://business.facebook.com/events_manager2) (**Connect data**), then press **Connect with Facebook** again.
+- **The business has no dataset.** The card says so. Create one in [Events Manager](https://business.facebook.com/events_manager2) (**Connect data**), then press **Connect to Meta** again.
 - **Meta refuses to list the datasets.** This is the one case where you type a dataset ID. Until Meta has reviewed AdTo's app, Meta may refuse to let it list a business's datasets. The card then asks for the dataset ID; copy it from Events Manager → the dataset → **Settings**. AdTo reads that dataset with your login before it connects, and refuses an ID the login may not use. Where Meta lists the datasets, the card shows the list and takes no typed ID.
 - **Meta doesn't answer.** If Meta is unreachable, slow or rate limiting when AdTo asks for the datasets, the card says **Meta didn't answer** and offers **Try again**. It does not ask for a dataset ID. Your login stays good for its 15 minutes.
 - **You press Cancel.** AdTo deletes the login and asks Meta to end its token.
@@ -47,7 +47,7 @@ Things that can happen on the way:
 
 ### When there is no card
 
-The **Meta Conversions API** card is on an app's page only for an account that Connect with Facebook is offered to.
+The **Meta Conversions API** card is on an app's page only for an account that Connect to Meta is offered to.
 
 - **Hosted AdTo:** the login is being opened account by account while Meta reviews AdTo's app. Until your account has it, the app page has no Meta Conversions API card.
 - **Self-hosted:** the login needs your own Meta app. Set `META_APP_ID`, `META_APP_SECRET` and `META_LOGIN_CONFIG_ID` (the ID of a Facebook Login for Business configuration made from Meta's "Conversions API partner integration" template), and name the accounts that get it in `META_LOGIN_ACCOUNTS` (usernames or account IDs, comma-separated, or `*` for every account). With any of the first three unset, or for an account that is not named, there is no card. Apps that are already connected need only the first two: with `META_APP_ID` and `META_APP_SECRET` set their installs are sent, their logins are checked and renewed, and a token AdTo lets go of is ended at Meta. Keep those two set while any app is connected; unsetting `META_LOGIN_CONFIG_ID` alone only stops new logins.
@@ -139,15 +139,12 @@ Meta's Business Tools Terms make you responsible for having a lawful basis, whic
 
 ## Test the connection
 
-1. In Events Manager open the dataset's **Test events** tab and copy the code shown there (for example `TEST12345`).
-2. Paste it into **Test event code** on the card and save.
-3. Press **Send test event**. The card shows Meta's answer, and the event appears under **Test events** within a minute.
-4. Remove the code and save.
+1. Open the dataset's **Test events** tab in Events Manager, where the card's **Open Test events** link goes, and copy the code shown there (for example `TEST12345`).
+2. Paste it into **Test event code** on the card and press **Send test event**. The card shows Meta's answer, and the event appears under **Test events** within a minute.
 
-A test event code does not turn counting off. Meta's documentation says events sent with a code "are not dropped": they show under Test events **and** are processed like any other event. So:
+The code is used for that one test event only. AdTo stores it nowhere, so there is nothing to remove afterwards, and no real install is ever sent with a code.
 
-- While a code is saved, **every** real install is sent with it and still counts. The card says so in an amber note. Remove the code once the connection is checked.
-- The test event itself is one real event of the name you chose, in your dataset. It carries no click id, so it is credited to no ad.
+Meta's documentation says events sent with a code "are not dropped": they show under Test events **and** are processed like any other event. So the test event is one real event of the name you chose, in your dataset. It carries no click id, so it is credited to no ad.
 
 The test event names no install and no tap. The only user agent in it is the browser you pressed the button in. It is never sent a second time. If Meta answers it by refusing the login itself, the connection pauses as it does after any send (see below), and the card shows it.
 
