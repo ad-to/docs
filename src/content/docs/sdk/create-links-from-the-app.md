@@ -15,6 +15,8 @@ final link = await adto.createLink(
   target: 'https://example.com/spring',   // optional: null inherits the app's fallback URL
   iosDeepLinkPath: 'products/42',
   androidDeepLinkPath: 'products/42',
+  iosRedirectUrl: 'https://example.com/spring/ios',
+  androidRedirectUrl: 'https://example.com/spring/android',
   ogTitle: 'Spring sale',
   campaign: 'spring',
   metadata: {'promo': 'spring-2026'},
@@ -30,7 +32,7 @@ Only `slug` is required; pass `''` and the server generates one, 5 random letter
 | `target` | An `http(s)` URL. `null` or `''` means the link inherits the app's fallback URL (or the QR page when that is unset). |
 | `appId` | The id of one of your apps. Omit it to bind the link to your oldest app. App ids come from the dashboard's admin API, see [Admin API](/api/admin-api/). |
 | `iosDeepLinkPath`, `androidDeepLinkPath` | A relative route such as `products/42?color=black`: at most 512 characters, no `:`, whitespace, `#` or `;`; a leading `/` is stripped. The link opens `{scheme}://{path}` on that platform. |
-| `redirectUrl` | `http(s)` URL used instead of the stores when the app is not installed on a mobile device. |
+| `iosRedirectUrl`, `androidRedirectUrl` | Since `flutter_adto` 1.4.0. Each `http(s)` URL replaces the store for visitors without the app on that platform. Omit it to leave that platform’s override unset. |
 | `fallbackUrl` | `http(s)` URL for desktop visitors. |
 | `ogTitle`, `ogDescription` | At most 150 characters. |
 | `ogImageUrl` | An `http(s)` URL. |
@@ -39,13 +41,17 @@ Only `slug` is required; pass `''` and the server generates one, 5 random letter
 
 The call returns the created `AdtoLink` (HTTP 201). Its `url` is the link to share, `clickCount` starts at 0.
 
+`AdtoLink` and `AdtoRoutingRule` expose both URLs. A matching rule uses the link’s URL for each platform the rule leaves unset.
+
+The deprecated `redirectUrl` argument still sends `redirect_url` on create and update. It supplies the URL for each platform you omit. An explicit platform value wins, including `''` to clear it. AdTo always returns `null` for `redirectUrl` on links and rules. The next major SDK version will remove it.
+
 ### Update
 
 ```dart
-await adto.updateLink('spring-sale', campaign: 'summer', ogTitle: '');
+await adto.updateLink('spring-sale', iosRedirectUrl: ''); // Clear iOS and keep Android.
 ```
 
-A `null` argument keeps the stored value; `''` clears a field (for `target`, clearing means "inherit the app's fallback URL"). `updateLink` takes every `createLink` parameter except `slug` and `appId`. `metadata` is sent only when you pass a map; to replace it pass the full map, there is no way to clear it to `null` from the SDK.
+Unless `redirectUrl` supplies a platform URL, a `null` argument keeps the stored value. `''` clears a field (for `target`, clearing means "inherit the app's fallback URL"). `updateLink` takes every `createLink` parameter except `slug` and `appId`. `metadata` is sent only when you pass a map; to replace it pass the full map, there is no way to clear it to `null` from the SDK.
 
 ### Read and delete
 
