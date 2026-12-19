@@ -33,16 +33,51 @@ The oldest app is the account's default app. It serves links created with **Defa
 
 The editor replaces the table while it is open. Its top bar reads **Apps /** and the app's name for a saved app (the **Apps** link goes back to the table), or **Register your first app** or **New app** with the line "Only the name is required. Fill in each platform as you set it up." The top bar holds **Delete** (saved apps), **Close** (**Discard** once something changed) and **Save changes** (**Add app** for a new app). The sections are in tabs under the top bar: **Setup** (saved apps only), **General** (name, fallback URL, desktop, social preview), **Platforms** (iOS, Android, React Native), **Integrations** (webhooks, store notifications, Meta ads), **Fraud rules** and **Advanced**. A saved app opens on Setup, a new one on General. **Save changes** saves every tab at once. A link to a section, such as the checklist's **Open iOS settings** or `/dashboard/apps?app=<id>#app-ios`, opens its tab. The editor is always open while the account has no app.
 
+### Check setup
+
+Members and owners can check the first registration form or open a saved app's **Setup** tab. Save your changes first. Choose a [test device](/dashboard/settings/#test-devices) and a time window, then click **Refresh** after each action on your phone. The default is 30 minutes. On Live with no device selected, the tap, install, open and credit checks pass from [customers' devices](#on-a-live-app-with-no-test-device). In [Test](/dashboard/settings/#test-environment) you can also check all testers together.
+
+- **Registration and identifiers** check the app registration, iOS bundle and Team IDs, Android package and signing fingerprints. The two platforms have separate checks. A platform with nothing saved, while the other platform has identifiers, is **Skipped** with its association file and left out of the count, so an iOS-only or Android-only app can pass.
+- **Universal Links and App Links** check the account's generated files for this app, including path coverage and fingerprints. Use the live domain check below for reachability and [platform setup](/sdk/platform-setup/) for the native files.
+- **Test link** checks one permanent link bound to this app, with external ID `adto-setup-<app_id>`. **Create test link** makes it through the usual link form's API. **Copy test link** copies the URL without recording a tap. If the link is paused, expired or in Trash, fix it in [Links](/dashboard/links/). Once customers' devices pass all four checks, a missing, deleted, paused or expired test link is **Skipped**: you only need it to test a new build. A link with that external ID on another app still needs attention.
+- **Mobile SDK** shows the latest identified build reported in the last 7 days across this app's installs, events tied to those installs and clicks on its links. It compares stable versions with Flutter 1.4.1 or React Native 1.1.0. This check covers the whole app, independent of the device and time window.
+- **Tap, install and open**, with a test device selected or in Test, show the latest server times in the window. The latest tap and open on links bound to this app each pass if they used the setup link. A different link is flagged. A browser tap without a device ID can appear for a selected phone once the server credits that tap to its install. An install must match the saved bundle or package for the platform, including any build suffix. Reinstalls are labeled and app updates are excluded. Tap the link again with the app in the background to get a link open.
+- **Attribution**, with a test device selected or in Test, checks the latest qualifying install's saved credit against the setup link. A route alone or an older credited install cannot pass it. The confidence comes from the recorded verdict.
+
+#### On a live app with no test device
+
+On Live, with no test device selected, the **Link tapped**, **Install received**, **App opened by link** and **Install attributed** checks pass from the last 7 UTC days, today included, whatever the time window says. Each passes when this app has at least one of:
+
+- a tap on a link bound to this app;
+- a new install of its bundle ID or package;
+- an app open through a link bound to this app, from an install that is still retained: one of this app's installs, credited or with no tap to credit;
+- a new install of its bundle ID or package credited to a link bound to this app. Such an install also passes **Install received**, so an identifier that two apps share still counts for the app of the credited link.
+
+An install that the [fraud rules](/start/fraud-rules/) refused credit for a tap it named (a blocked rule, or a reused or stale tap) passes no check, and neither do its app opens. A tap that only its referrer reported counts when the install holding it was credited. An install with no tap to credit still passes **Install received**. An app open does not pass once your [data retention](/guides/scheduled-jobs-and-retention/) has deleted its install, or once anonymisation has cleared the open's own install ID.
+
+No install from before the app was registered counts. By its bundle ID or package alone, a credited install counts only while the link it was credited to is bound to an app: deleting an app unbinds its links, so an install credited to a link with no app does not pass a check.
+
+A check can miss traffic that would count. Each one looks among the account's newest 1,000 taps, opens or installs of those days (a tap also among the taps credited to the newest 1,000 installs). So one app may not pass when 1,000 or more newer rows prove nothing, such as traffic from test devices or refused installs, and an app far quieter than another on the same account may not pass either.
+
+Traffic that comes only from [test devices](/dashboard/settings/#test-devices) does not pass a check. Rows removed by your [data retention](/guides/scheduled-jobs-and-retention/) do not count. With no test devices registered, any other retained tap or install counts, anonymised ones included. With test devices registered, a row must name a device or an install that is not a test device's. An IP address alone does not tell them apart, so a tap in a browser counts only once an install is credited to it, and an app open counts only when its install is not a test device's. Check setup compares the first 128 characters of a device ID, which is all the SDK endpoints keep.
+
+A passed check shows a total for the 7 days, counted as the [Overview](/dashboard/overview/) counts it, test devices included: taps, opens and credited installs of this app's links, and new installs of the whole account. The totals do not decide what passes. A tap that a referrer reported for an earlier day can be missing from them, and a passed check with a total of zero shows none.
+
+When every check passes this way, the card folds to one line, **Working on customers' devices**, with the totals; with test devices registered, the line also says they are included. **Show checks** opens it again. An SDK behind the latest release shows as a note on that line.
+
+The same check is available to [coding agents](/guides/automation-and-agents/#set-up-in-one-sitting). Refreshing is read-only.
+
+
 ### Are we live yet?
 
-Editing a saved app opens with a checklist the server computes on every visit; nothing in it is stored.
+This second checklist covers lifetime milestones. The server computes it on every visit.
 
 | Step | Done when |
 |---|---|
 | App identifiers saved | An iOS bundle ID and Team ID, or an Android package and at least one SHA-256 fingerprint |
 | Universal Links file passes Apple's rules | The `apple-app-site-association` file served for your account lists this app's `<Team ID>.<bundle ID>`, covers every path, is JSON under 128 KB with no byte-order mark, and is served over https with `application/json` |
 | App Links file passes Google's rules | `assetlinks.json` grants `handle_all_urls` to this app's package with every saved fingerprint, each a real SHA-256 (32 colon-separated hex bytes), over https with `application/json` |
-| The SDK has reported | An install of this app (matched by bundle ID or package) came from an identified SDK build; the version is shown |
+| The SDK has reported | An install of this app (matched by bundle ID or package) came from an identified SDK build. The version is shown, with **Update to** and the newest version when a newer Flutter or React Native SDK is published, or **current** when it is the newest. Either links to that SDK's changelog in a new tab. A version AdTo can't compare is shown alone |
 | A link was tapped | Any link of the account recorded a web tap |
 | First install registered | An install of this app reached the server |
 | First install attributed to a link | One of them was credited to a link; the slug is shown |
@@ -84,9 +119,29 @@ Section text: "Bundle ID and Team ID generate your Universal Links file, and let
 | **iOS bundle ID** | Placeholder `com.example.myapp`. | Must look like `com.company.app`: at least two dot-separated parts of letters, digits and underscores, each starting with a letter. Error: `ios_bundle_id must look like com.company.app`. |
 | **Apple Team ID** | Placeholder `10-char team id`. Hint: "Required for Universal Links". | Exactly 10 uppercase letters or digits. Error: `ios_team_id must be a 10-character Apple Team ID (e.g. 8H7C9JL2K3)`. |
 | **App Store URL** | Placeholder `https://apps.apple.com/app/id123`. Where iPhone taps go when the app is not installed. | The host must be exactly `apps.apple.com`. Error: `ios_store_url must be an apps.apple.com URL`. |
+| **App Store provider token** | Optional. Placeholder `Optional, e.g. 127266234`. Hint: "The pt= number in a campaign link from App Store Connect › Analytics › Campaigns. Lets App Store Connect count downloads per AdTo campaign." See [App Store campaign counts](#app-store-campaign-counts). | 1 to 20 digits. You can also paste a whole campaign link from App Store Connect: only its `pt` is saved. An Apple link with a missing or blank `pt` gets `ios_provider_token: that link has no pt. Copy a campaign link from App Store Connect › Analytics › Campaigns, or paste only its pt number`; anything else gets `ios_provider_token must be the pt number of an App Store Connect campaign link (1 to 20 digits), or the campaign link itself`. Clearing this field removes the app default. A URL can still supply its own `pt`. |
 | **iOS app scheme** | The scheme only, shown with a `://` suffix (placeholder `myapp`). ⓘ "The custom URL scheme declared in the iOS app's Info.plist (CFBundleURLSchemes). AdTo builds deep links as scheme://username/slug — type the scheme only." | A letter followed by letters, digits, `+`, `-` or `.`; a pasted trailing `://` is removed. `http`, `https`, `ws`, `wss`, `javascript`, `file`, `data`, `blob`, `about` and `intent` are rejected with `ios_app_scheme must be a custom app scheme — the browser handles http/https/javascript itself, so it can never open the app`. Other invalid values get `ios_app_scheme must be a URL scheme (letters, digits, +, -, .) without :// — e.g. myapp`. |
 
 Below the fields, **Universal Links file** `/.well-known/apple-app-site-association` has a **Verify** button and an ⓘ bubble with a four-step guide: the bundle ID and Team ID generate the file once both are saved; add an Associated Domains entitlement in Xcode; rebuild and reinstall, because iOS reads the file when the app is installed; and custom-scheme links only open from a direct user tap, never from a redirect. The bubble, and the setup prompt its **⧉ Copy for AI** button copies (with your domain, username, bundle ID and Team ID filled in), name the entitlement as the explicit host, `applinks:your-username.adto.app`, and warn against the wildcard: for `applinks:*.adto.app` iOS fetches the file from the parent domain, and `https://adto.app/.well-known/apple-app-site-association` answers `400` with `Subdomain not found in host`, because only the `your-username.adto.app` host (or `?u=your-username`) identifies the account. The platform side is covered in [Platform setup](/sdk/platform-setup/).
+
+#### App Store campaign counts
+
+App Store Connect can count App Store traffic per campaign: impressions, downloads, proceeds and sessions, under **Analytics › Acquisition › Campaigns**. It does this when the App Store URL a visitor opens carries your developer account's provider token (`pt`) and a campaign name (`ct`). There is no SDK, advertising identifier or tracking prompt involved, and it gives you Apple's own download count to set beside AdTo's iOS installs.
+
+**Where to find `pt`.** In App Store Connect, open **Analytics**, then **Acquisition › Campaigns**, and generate a campaign link for the app. The link looks like `https://apps.apple.com/app/apple-store/id123456789?pt=123456&ct=test&mt=8`; the number after `pt=` is the provider token. It is the same for every app in your developer account. Paste the number, or the whole link, into **App Store provider token**.
+
+**How AdTo names campaigns.** On iPhone and iPad, AdTo uses the app token first, then the App Store URL’s own `pt`. With a valid token it supplies `pt` and the campaign name (`ct`) and adds `mt=8` if `mt` is absent. Generated names start with `adto-`, such as `adto-invite`. This applies to redirects, the [tap-to-store page](/links/how-a-tap-is-routed/), the "Opening the app" page and the QR page’s App Store badge. See the [App Store campaign rules](/links/app-stores-and-oem-routing/#which-campaign-app-store-connect-shows) for the order and examples.
+
+A URL that already has a `ct`, even a blank one, goes out unchanged. To count a saved campaign, include both `pt` and `ct` on that URL. To count each AdTo campaign separately, use the plain App Store URL and save the provider token in its own field.
+
+**What App Store Connect shows, and what it doesn't:**
+
+- Totals per campaign only. Apple never reports a user, a device or a tap, and never passes the campaign to the app after install. AdTo's own iOS attribution still comes from the copied link, Apple Search Ads or the fingerprint.
+- [Apple’s campaign guide](https://developer.apple.com/help/app-store-connect/view-app-analytics/manage-campaigns/) says to allow at least 24 hours after launch. A campaign needs first-time downloads by at least five different users. Each metric also needs a count of at least five in the selected date range. Try a wider range if a metric is missing.
+- Sessions count only people who share analytics with app developers.
+- The numbers stay in App Store Connect. AdTo does not import them yet.
+
+[Link health](/links/how-a-tap-is-routed/#the-app-store-campaign-note) adds a note on what App Store Connect will count for the link: for example, that a saved `ct` sends every tap to one campaign, or that the provider token is still empty. The note never marks the link as having issues.
 
 ### Android
 

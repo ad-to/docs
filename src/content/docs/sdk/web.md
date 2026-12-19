@@ -24,7 +24,7 @@ The snippet in Settings has the right host. The script is about 3 KB gzipped and
 
 ```js
 adto.track('signup');                                        // a lead
-adto.track('purchase', { revenue: 49.9, currency: 'EUR', order_id: 'A-1001' });
+adto.track('purchase', { revenue: 49.9, currency: 'EUR', order_id: 'A-1001', transaction_id: 'your-checkout-transaction-id' });
 adto.track('newsletter', { type: 'lead' });                  // any name, as a lead
 adto.track('viewed_pricing');                                // a custom event
 ```
@@ -36,6 +36,8 @@ adto.track('viewed_pricing');                                // a custom event
 | anything else | A custom event, unless `type` says `lead` or `conversion` |
 
 The second argument also takes `customer_id`, `metadata` (an object) and `event_id`. Pass `order_id` for every purchase: it becomes the event's id (`order-<order_id>`), so a reloaded thank-you page or a second tab never counts the order twice. Calls made before the script loaded wait in `window.adto` when the page pushes them as `window.adto.push(['track', 'signup'])`; the first line of the snippet makes that possible, and the snippet Settings copies has it. `push` keeps working once the script has loaded, so a page can use it for every call.
+
+`transaction_id` is the checkout's transaction id. If [RevenueCat](/sdk/revenue/#web-purchases) also reports your web checkouts (Stripe, Web Billing or Paddle), pass the same ID RevenueCat sends, or the purchase counts twice. With the same ID it counts once, as RevenueCat's row (source `revenuecat`, not `web`). That row keeps the tap the page reported, so the purchase stays in the link's **Web** column, unless it already had an install or a link when the page's report arrived (from the subscriber RevenueCat named, or from your server's report). Then that credit stays and the tap is not recorded.
 
 The event counts for the link of the click in `adto_click` when the visitor landed with one (from the URL, else from the cookie), with that tap's country, campaign and UTM values in analytics. An event without a click, or with another account's click id, is stored without a link. Webhooks deliver leads and conversions as `event.lead` and `event.conversion` with `source: "web"`.
 
@@ -211,6 +213,6 @@ The route is added whatever the visitor answered about consent: it names a page,
 | Route | Request | Answer |
 |---|---|---|
 | `GET /api/v1/web-config?k=<site key>` | From an allowed origin (`Origin` header) | `200 {consent_required, cookie_days}`, cached privately for an hour |
-| `POST /api/v1/web-events` | `{k, click_id?, consent?, events: [{type, event_name?, revenue?, currency?, client_event_id?, customer_id?, metadata?}]}` as JSON (sent as `text/plain`, so no preflight), at most 20 events | `200 {accepted, duplicates, rejected: [{index, error}], credited_slug}`; `202` when consent is required and missing |
+| `POST /api/v1/web-events` | `{k, click_id?, consent?, events: [{type, event_name?, revenue?, currency?, transaction_id?, transaction_type?, store?, client_event_id?, customer_id?, metadata?}]}` as JSON (sent as `text/plain`, so no preflight), at most 20 events. `store` (`app_store`, `play` or `web`) is checked but not saved: a website event has no store | `200 {accepted, duplicates, rejected: [{index, error}], credited_slug}`; `202` when consent is required and missing. `credited_slug` is the link of the request's click, or `null` without one. It is also `null` when RevenueCat already holds every event of the request without that tap |
 
 Errors: `401 invalid_site_key` for an unknown or revoked key, `403 origin_not_allowed` for a page origin the key does not list (or none), `400` for a batch with no valid event (`type` is `lead`, `conversion` or `custom`; `identify` belongs to the app), `413` past 20 events, `429` past 120 requests a minute from one network. The origin check keeps other sites from using your key in a browser; it is not authentication, since a script outside a browser can send any `Origin`.

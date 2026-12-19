@@ -102,7 +102,7 @@ The [deep link tester](https://adto.app/tools/deep-link-tester) scores one link 
 
 Android's path filters live in the app's manifest, so the path is not judged there. Where an iPhone's and an Android phone's browser request ends without the app (the App Store, Google Play or a web page) is shown but not scored. Each address may run 4 tests a minute.
 
-The validators refuse an IP address, a port, credentials and private names. Each address may run 10 checks a minute, and the site asks for a Turnstile check. The API behind them, `POST /api/tools/universal-links`, `POST /api/tools/app-links` and `POST /api/tools/deep-link`, is described in the [API contract](https://github.com/ad-to/adto/blob/main/docs/API_CONTRACT.md), with `POST /api/tools/social-preview`, which is behind the [social preview checker](/links/social-previews-and-qr/#for-any-page).
+The validators refuse an IP address, a port, credentials and private names. Each address may run 10 checks a minute, and the site asks for a Turnstile check. The API behind them is `POST /api/tools/universal-links`, `POST /api/tools/app-links` and `POST /api/tools/deep-link`, with `POST /api/tools/social-preview` behind the [social preview checker](/links/social-previews-and-qr/#for-any-page).
 
 ## robots.txt and sitemap.xml
 
