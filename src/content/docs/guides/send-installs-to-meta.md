@@ -137,6 +137,19 @@ Meta's Business Tools Terms make you responsible for having a lawful basis, whic
 
 **Also send installs from the EEA, the UK, the Crown Dependencies and Switzerland** removes that check. Turn it on only if your app collects that consent.
 
+## Sign-ups (CompleteRegistration)
+
+**Also send CompleteRegistration when your app identifies the user** sends Meta's `CompleteRegistration` website event once per install: the first time your app [identifies](/sdk/events/#identify) its user on it, whether that is a new sign-up or a login. It is off by default, and only a first identification within 7 days of the install counts.
+
+The event is built from the install's own ad tap, like the install event: the Meta click id (`fbc`), the tapping browser's user agent and the link's URL. Its `event_id` is `reg_` followed by the install id, so a retry is counted once. Its time is the time of the identification, or of the install if the app identified the person first. The same hold-back rules as for installs apply, and are checked again before every send and retry. A second identify, a later customer on the same install, or turning the switch on later sends nothing more.
+
+Two things to know before you turn it on:
+
+- **The event name.** The card refuses to save **Send each install as: CompleteRegistration** while this switch is on, because installs and sign-ups would then be the same event. Pick another name for installs, such as `Lead`.
+- **Your own CompleteRegistration.** Turn the switch on only if your app does not send `CompleteRegistration` to this dataset itself, through Meta's SDK or your site's pixel: Meta would count both.
+
+Meta needs about 50 results a week in an ad set to finish learning; with fewer sign-ups than that, use them for reporting. With sign-ups on, the [In Meta](#in-meta) panel also lists the ad sets that use `CompleteRegistration` on this dataset.
+
 ## Test the connection
 
 1. Open the dataset's **Test events** tab in Events Manager, where the card's **Open Test events** link goes, and copy the code shown there (for example `TEST12345`).
@@ -171,6 +184,8 @@ When no ad set optimises on the event, the panel says:
 
 AdTo is then sending installs that no campaign is tuned by. In Ads Manager, set an ad set's conversion event to that event on this dataset, or change **Send each install as** to the event your ad sets already use.
 
+With [sign-ups](#sign-ups-completeregistration) on, the panel also lists the ad sets that use `CompleteRegistration` from this dataset, the same way. When your ad sets optimise on sign-ups and none on the install event, the panel says so in place of the warning above: the sign-up event is what they learn from. To teach Meta from the installs as well, set an ad set's conversion event to the install event on this dataset.
+
 If Meta refuses to say, the panel shows Meta's message. If Meta cannot be reached, the panel keeps what Meta last said, with the time it was read and a line saying the latest try failed, and AdTo asks again every minute until Meta answers. Either way sending is not affected, and the connection is not paused. The exception is Meta refusing the login itself: then the connection pauses, as under [When Meta refuses](#when-meta-refuses), and the panel keeps what Meta last said.
 
 ## Disconnect
@@ -191,7 +206,7 @@ Disconnecting deletes the token and the log. The [audit log](/dashboard/settings
 
 ## Not included yet
 
-- In-app events, purchases and subscriptions. If your app reports those through Meta's SDK, keep doing so.
+- In-app events other than the [sign-up](#sign-ups-completeregistration), purchases and subscriptions. If your app reports those through Meta's SDK, keep doing so.
 - Reinstalls.
 - Meta's app-events route (`action_source: "app"`), which needs the dataset linked to the app in Meta.
 - Other ad networks.
