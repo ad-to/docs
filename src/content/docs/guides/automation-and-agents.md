@@ -76,11 +76,11 @@ Other clients take the same two values, the URL and the `Authorization` header, 
 | `attribution_quality` | Match sources and confidence per platform, referrer health, click-to-install latency, SDK versions, and how each fingerprint signal compared on installs a deterministic signal decided (`signal_check`). Account key only. |
 | `retention` | Day 1, 7 and 30 retention and weekly cohorts, optionally of one link, campaign or platform. Account key only. |
 | `analytics` | Clicks, new installs, reinstalls, opens, leads and revenue over a window, by day (by hour for `24h`), by one or two dimensions, or as totals, with filters that keep or drop values. The [analytics query](/api/admin-api/#analytics) as a tool. Account key only. |
-| `list_apps` | Your apps with their store and platform identifiers, without secrets. Account key only. |
+| `list_apps` | Your apps with their store and platform identifiers and the [Play campaign switch](/links/play-console-campaigns/) as a boolean, without secrets. Account key only. |
 | `create_app`, `update_app` | Register an app, or change some of its fields (bundle ids, store links, signing fingerprints, social preview), through [`/api/v1/apps`](/api/apps/); its well-known files are served at once. Account key only. |
 | `doctor` | [Check setup after each step](#set-up-in-one-sitting), including the latest test install and its credit. Read-only. Requires member or owner sign-in or the account key. |
 | `setup_status` | The [setup checklist](/dashboard/apps/) of one app, including the Apple and Google rules for the well-known files. Account key only. |
-| `link_health` | One link's [health score](/links/how-a-tap-is-routed/#link-health), 0 to 100: the app's identifiers and association files on the link's host, where a phone without the app goes, and the shared preview, each failing check with what to fix. Counts no tap. Account key only. |
+| `link_health` | One link's [health score](/links/how-a-tap-is-routed/#link-health), 0 to 100: the app's identifiers and association files on the link's host, where a phone without the app goes, and the shared preview, each failing check with what to fix. Check `status` too. Play referrer warnings have zero weight. Counts no tap. Account key only. |
 | `get_flutter_snippet` | The `pubspec.yaml` line and the `initialize()` call, filled with one of your SDK keys and your base URL. Account key only. |
 
 To compare clicks with the previous week, call `analytics` with `{"event":"clicks","interval":"7d","compare":"previous"}`. Each row includes `previous.clicks`. The [analytics query](/api/admin-api/#the-analytics-query) returns the earlier dates and retention flag in `window.previous`.

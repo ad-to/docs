@@ -48,7 +48,7 @@ Matching is case-insensitive. A device with no recognizable brand goes to Google
 | App Store | `pt`, `ct`, `mt` | Keep any existing `ct`. Otherwise use the app’s token or the URL’s own `pt`, add the [campaign name](#which-campaign-app-store-connect-shows) and set `mt=8` unless the URL has its own `mt`. With neither token the URL stays as saved. AdTo never adds a click ID. |
 | Google Play and every OEM store | `referrer` | `adto_click=<click id>&adto_l={username}/{slug}`, URL-encoded as one value |
 
-Tagging replaces any `referrer` parameter already present on the configured URL. The `adto_l` part names the link, so an install can be attributed from the referrer alone even when the web click was never recorded.
+A saved Google Play store redirect keeps its own referrer fields after AdTo's two keys, with optional [Play Console campaign tags](/links/play-console-campaigns/). A Play URL supplied through `adto_redirect` or `adto_redirect_android` on the tap loses any incoming referrer. OEM stores get only AdTo's two keys. The `adto_l` part names the link, so AdTo can recover it even when the web click was never recorded.
 
 The same rules apply to custom redirects from the tapped URL, the matching rule or the link. On iOS, AdTo treats `apple.com` and its subdomains as App Store destinations and never adds the click. The campaign rules apply to `apps.apple.com` and `itunes.apple.com` only, including a target, fallback or expired link destination (`expired_url`) on either host. Other Apple pages are used as saved. On Android, AdTo adds the referrer to `play.google.com` and the Huawei, Samsung and Xiaomi store hosts above. A non-store web destination can receive link-level UTM values, query parameters forwarded from the tapped URL, and `adto_click` according to the [web query settings](/links/url-parameters/#your-own-parameters). With [MMP click handoff](/guides/migrate-from-branch-adjust-appsflyer/#running-both-for-a-while) enabled, supported tracking URLs can receive `clickid` and an optional `pid`. The app's **vivo store URL** field is the way to tag vivo URLs because the store has no fixed host list.
 
@@ -76,7 +76,7 @@ A campaign link from App Store Connect (with `pt`, `ct` and `mt`) can still go i
 
 ## How the SDK reads the referrer back
 
-On the first launch the Flutter SDK reads the install referrer natively and sends it with the install registration. Google Play URL-decodes the `referrer` value and returns the exact string `adto_click=<id>&adto_l=acme/welcome`.
+On the first launch the Flutter SDK reads the install referrer natively and sends it with the install registration. Google Play returns the decoded referrer. For example, `adto_click=<id>&adto_l=acme/welcome&utm_source=newsletter` includes a saved source. The SDK forwards the whole string.
 
 | Store | Reader | What the host app adds |
 |---|---|---|
