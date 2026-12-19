@@ -29,7 +29,7 @@ Each event:
 | `metadata` | JSON | no | Stored as sent. |
 | `client_timestamp` | string, 64 | no | Device clock. |
 | `transaction_id` | string, 128 | no | Conversions: the store transaction. Stored once per `store` and `transaction_type`; a repeat is a duplicate. |
-| `original_transaction_id` | string, 128 | no | Conversions: the subscription's first purchase. A renewal, refund or cancel inherits that purchase's `install_id` and link. |
+| `original_transaction_id` | string, 128 except for Play tokens | no | Conversions: the subscription's first purchase. For Play send the full purchase token. AdTo stores a SHA-256 hash if it exceeds 128 characters. A renewal, refund or cancel inherits that purchase's `install_id` and link. |
 | `product_id` | string, 200 | no | Conversions. |
 | `store` | `app_store`, `play` or `web` | no | Conversions. `web` is a checkout outside the app stores; it is not sent to Meta. |
 | `purchase_type` | `one_time` or `subscription` | no | Conversions. |
@@ -39,7 +39,7 @@ Each event:
 | `open_click_id` | string, 8 to 32 of `A-Z a-z 0-9 - _` | no | That open's click id. Anything else is dropped; the event is still stored. |
 | `open_at` | ISO 8601 date | with `open_slug` | When that link opened the app. A time after the request is stored as the request time. |
 | `session_id` | string, 64 | no | The app process the event came from (the SDK sends a new id per process). A `screen_view` is stored only with one. |
-| `app_store_jws` | string, 16384 | no | Conversions: a StoreKit 2 transaction (`jwsRepresentation`). Verified against Apple Root CA - G3; its `transactionId`, `originalTransactionId`, `productId`, price and currency replace the event's, `store` becomes `app_store`, and the row is stored with `source: "store"`. Its bundle ID must be one of the account's apps. With it, `revenue` is optional. |
+| `app_store_jws` | string, 16384 | no | Conversions: a StoreKit 2 transaction (`jwsRepresentation`). Verified against Apple Root CA - G3; its `transactionId`, `originalTransactionId`, `productId`, price and currency replace the event's, `store` becomes `app_store`, and the row is stored with `source: "store"`. Its bundle ID must be one of the account's apps. With it, `revenue` is optional. A transaction signed for an environment other than `Production` (`Sandbox`, which TestFlight and App Review use) is accepted only with a [test environment](/dashboard/settings/#test-environment)'s key. |
 | `client_event_id` | string, 8 to 64 of `A-Z a-z 0-9 - _` | no | Your id for the event, unique per account. A resend with an id the account already stored is a duplicate and changes nothing. The SDK sends a UUID it stamps when the event is queued. |
 | `name`, `email`, `phone` | string 200, 254, 32 | no | Read on `identify` only. |
 
@@ -82,6 +82,7 @@ The per-event errors in `rejected`:
 | `app_store_jws names no transaction` |
 | `app_store_jws names an app this account does not have (set its iOS bundle ID)` |
 | `app_store_jws carries no price; send revenue too` |
+| `app_store_jws is a Sandbox purchase; send it with your test environment's key` (a live key; the same for any environment but `Production`) |
 
 A web checkout that [RevenueCat](/sdk/revenue/#web-purchases) reports too is counted once when your `conversion` event, sent with no `store` or with `web`, carries the same `transaction_id` as RevenueCat's: RevenueCat's row and amount are kept, in either order, and your event answers as a duplicate when RevenueCat's arrived first. With another ID, or none, the checkout counts twice.
 
@@ -117,7 +118,7 @@ App Store Server Notifications v2 for one app. `:token` comes from the dashboard
 
 | Status | Body |
 |---|---|
-| 200 | `{"ok": true, "outcome": "recorded"}`; `outcome` is `recorded`, `updated`, `duplicate`, `ignored`, `unmatched` or `test` |
+| 200 | `{"ok": true, "outcome": "recorded"}`; `outcome` is `recorded`, `updated`, `duplicate`, `ignored`, `unmatched`, `test` or `sandbox` (a Sandbox notification on a live app's URL, which changes nothing) |
 | 400 | `signedPayload is required`, or the payload has no `notificationUUID` |
 | 401 | `{"error": {"code": "invalid_signature", "message": "signedPayload: <reason>"}}` |
 | 404 | `Unknown store notification URL` |
@@ -129,7 +130,7 @@ Google Play real-time developer notifications, pushed by a Pub/Sub push subscrip
 
 | Status | Body |
 |---|---|
-| 200 | `{"ok": true, "outcome": "…"}` as above |
+| 200 | `{"ok": true, "outcome": "…"}` with `recorded`, `updated`, `duplicate`, `ignored`, `unmatched` or `test` |
 | 400 | `The body is not a Pub/Sub push message` |
 | 401 | `{"error": {"code": "invalid_token", …}}` |
 | 403 | No service account saved for the app |
