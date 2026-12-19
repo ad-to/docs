@@ -20,13 +20,15 @@ Working with a coding agent? [Set up in one sitting](/guides/automation-and-agen
 
    Open [dashboard.adto.app/login?tab=signup](https://dashboard.adto.app/login?tab=signup). The page opens on the **Sign up** tab.
 
+   <Aside type="caution" title="The username is permanent">
+     It becomes your link subdomain: every link you create is `https://acme.adto.app/{slug}`, and the hint under the field reads "Your links live on acme.adto.app". There is no way to rename an account later.
+   </Aside>
+
    | Field | Rule |
    |---|---|
    | Email | A valid address. It is lowercased and becomes your sign-in name. |
    | Username | 3 to 32 characters: lowercase letters, digits and hyphens, starting and ending with a letter or digit (`^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$`). About 150 service names are reserved, such as `app`, `api`, `dashboard`, `www`, `admin`, `mail`, `docs`, `blog`, `billing`, `login` and `demo`, and so is any name starting with `t-`. The form suggests a username from your email until you edit it. |
    | Password | 8 to 72 characters with at least one uppercase letter, one lowercase letter and one digit. |
-
-   The username is your link subdomain. Every link you create is `https://acme.adto.app/{slug}`, and the hint under the field reads "Your links live on acme.adto.app". There is no way to rename an account later.
 
    Click **Create Account**. The next screen says "Account created" and shows two keys: **SDK key, for your app** (`adto_pub_` and 32 hex characters), which goes into the SDK, and **Account key, for servers and scripts** (`adto_` and 32 hex characters), which never goes into an app. Copy the account key now: it is shown only this once (**Settings** can replace it). The SDK key stays listed under **Settings**. **Sign up with Google** does the same after asking you to choose a username. If the Sign up tab is missing, or the server answers `Signup is currently closed`, signups are disabled on that deployment.
 
@@ -176,7 +178,7 @@ Working with a coding agent? [Set up in one sitting](/guides/automation-and-agen
        flutter pub add flutter_adto
        ```
 
-       Initialize it once at startup with your SDK key, then listen to links and to the install verdict:
+       Initialize it once at startup with your SDK key. Subscribe to links and to the install verdict first, so the link that launched the app is not missed:
 
        ```dart title="lib/main.dart"
        import 'package:flutter_adto/flutter_adto.dart';
@@ -184,22 +186,13 @@ Working with a coding agent? [Set up in one sitting](/guides/automation-and-agen
        final adto = FlutterAdto();
 
        Future<void> initAdto() async {
-         await adto.initialize(AdtoConfig(
-           apiKey: 'adto_pub_your_sdk_key', // Dashboard > Settings > SDK keys
-         ));
-
-         // A link opened the running app (Universal Link, App Link or your scheme).
+         // A link opened the app (Universal Link, App Link or your scheme). The stream also
+         // delivers the link that launched it, once per process.
          adto.onLinkClick.listen((click) {
            final route = click.clickParams?.deepLink; // adto_deeplink on the URL, if any
            final target = click.targetUrl;            // the link's fallback URL
            print('${click.username}/${click.slug} route=$route target=$target');
          });
-
-         // The link that launched the app. Delivered once per process.
-         final initial = await adto.getInitialLink();
-         if (initial != null) {
-           print('Launched by ${initial.originalUrl}');
-         }
 
          // The install verdict: on first launch, and again when a late signal upgrades it.
          adto.onAppInstalled.listen((install) {
@@ -211,11 +204,16 @@ Working with a coding agent? [Set up in one sitting](/guides/automation-and-agen
              // Guaranteed or high confidence: credit the install to install.slug.
            }
          });
+
+         await adto.initialize(AdtoConfig(
+           apiKey: 'adto_pub_your_sdk_key', // Dashboard > Settings > SDK keys
+         ));
        }
        ```
 
        `onAppInstalled` can emit more than once: a Play referrer that was not ready at first launch, or a pasted link, upgrades the verdict later (`claim == 'upgraded'`). `currentAppInstall` always holds the latest one.
 
+       `getInitialLink()` also returns the link that launched the app, for code that runs later and needs it as a value. It is the same click the stream already delivered, so route on `onLinkClick` or on `getInitialLink()`, not both.
 
        Installation details, the dependency ranges and the Android build notes are in [Installation](/sdk/installation/).
      </TabItem>
@@ -303,7 +301,19 @@ Working with a coding agent? [Set up in one sitting](/guides/automation-and-agen
 
    You can also create links from code: `adto.createLink(slug: 'welcome', target: 'https://example.com/welcome')` in the Flutter SDK, `Adto.createLink({ slug: 'welcome', target: 'https://example.com/welcome' })` in the React Native SDK, or `POST /api/v1/links` with your account key and the request signature described in [REST API overview](/api/overview/).
 
-6. ## Test an install
+6. ## Test the link and the install
+
+   ### Check that a link opens the app
+
+   Any installed build does for this, debug builds included: the store is not involved and it takes minutes.
+
+   1. Open `https://acme.adto.app/welcome` on the phone. On iOS, tap it in Messages or Notes, not by typing it into Safari; on Android, open it in Chrome.
+   2. The app comes to the foreground and `onLinkClick` fires with `acme/welcome`; the listener from step 4 prints its line. When the app was not running, the link that launched it arrives on the same stream, once per process.
+   3. In the dashboard, the tap counts as a click and the launch as an **Open** on `/welcome`. Nothing is counted as an install.
+
+   On Android, until the App Links verification from step 3 passes, taps in Chrome still open the app through the `intent://` redirect, provided the app has both a scheme and a package.
+
+   ### Test an attributed install
 
    Use a device that has never had the app installed. Check `countedAs` on the install verdict. The Overview normally counts a reinstall under Reinstalls. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) counts under Installs (`countedAs: 'install'`) even though `isReinstall` stays `true`. On an emulator, wipe its data between runs.
 
