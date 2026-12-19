@@ -34,7 +34,7 @@ import StepCards from '../../components/home/StepCards.astro';
 <SectionHeader
 	eyebrow="Flutter SDK"
 	title="Live in four steps"
-	text="Add the Flutter SDK, initialize it with your API key and create a link. The first attributed install appears in the dashboard."
+	text="Add the Flutter SDK, initialize it with your API key and create a link, then watch the dashboard as the clicks and the first attributed install arrive in real time."
 />
 
 <StepCards>
@@ -55,6 +55,11 @@ flutter pub add flutter_adto
 
 ```dart
 final adto = FlutterAdto();
+
+// Subscribe before initialize, so the link that opened the app is not missed.
+adto.onLinkClick.listen((click) {
+  print('${click.username}/${click.slug}');
+});
 
 await adto.initialize(AdtoConfig(
   apiKey: 'adto_pub_your_sdk_key',
