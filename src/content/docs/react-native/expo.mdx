@@ -11,7 +11,7 @@ This guide takes an Expo app from nothing to an AdTo link that opens it, and to 
 
 You need:
 
-- Expo SDK 57 or 58.
+- Expo SDK 57 or 58. The package does not enforce this: its peer dependency on `expo` is `*`, so an older SDK installs it without a warning, and the range above is the tested one.
 - iOS 16.4 or newer, Android 7 (API 24) or newer.
 - An AdTo account, and its **SDK key** (`adto_pub_…`) from the dashboard's Settings, SDK keys. Never put the account key in an app: it can delete links.
 - A [development build](https://docs.expo.dev/develop/development-builds/introduction/). The SDK has native code, which Expo Go cannot load: there links open, but no install is registered and nothing is kept between launches.
@@ -40,11 +40,11 @@ You need:
 
 2. ## Install the package
 
+   With an `app.json`, the command also adds `"react-native-adto"` to `plugins`, without options. The plugin needs your username, so until you finish the next step `npx expo config` and `npx expo prebuild` fail with `react-native-adto: the plugin needs options`.
+
    ```sh
    npx expo install react-native-adto
    ```
-
-   With an `app.json`, this also adds `"react-native-adto"` to `plugins`, without options. The plugin needs your username, so until you finish the next step `npx expo config` and `npx expo prebuild` fail with `react-native-adto: the plugin needs options`.
 
 3. ## Configure the plugin
 
@@ -155,7 +155,7 @@ You need:
 
    Skip this step if you do not use Expo Router.
 
-   Expo Router also receives the link that opens the app, and reads its path as a route: `https://acme.adto.app/summer` becomes `/summer`. Your app has no such screen, so it shows the unmatched route screen. Send those URLs to the start screen and let `onLinkClick` navigate:
+   Expo Router also receives the link that opens the app, and reads its path as a route: `https://acme.adto.app/summer` becomes `/summer`. Your app has no such screen, so it shows the unmatched route screen. Add `app/+native-intent.ts`, at the top level of the `app` directory next to your root layout, to send those URLs to the start screen and let `onLinkClick` navigate:
 
    ```ts title="app/+native-intent.ts"
    // Every host in your plugin options: the AdTo host, the test host, custom domains.
