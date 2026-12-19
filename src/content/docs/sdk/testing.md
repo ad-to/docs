@@ -17,6 +17,10 @@ await adto.initialize(AdtoConfig(
 
 The key alone decides which account gets the data: there is nothing else to set. `AdtoConfig(environment:)` (`live` or `test`) is an optional check, not a switch, and changes nothing at runtime: when the app calls `diagnostics()`, it warns if the key belongs to the other environment. Without it, `diagnostics()` still warns when a release build carries a test key. In the dashboard, the **Live** / **Test** switch at the top of the sidebar shows either account.
 
+## Check one phone
+
+In [Apps → Check setup](/dashboard/apps/#check-setup), select a registered device or use the whole Test environment. Create or copy the setup link and use it for the install test below. Click **Refresh** after the first launch, then background the app and tap the same link again to check the open. A coding agent can run [`doctor`](/guides/automation-and-agents/#set-up-in-one-sitting) after each action.
+
 ## Testing link handling
 
 Three delivery paths need to work, and each exercises different code:
@@ -34,7 +38,7 @@ Also check an OAuth-style URL (any scheme ending in a `fb<digits>` form, or a UR
 Install attribution only works for a build that was installed the way your users install it. Simulators and emulators cannot install from a store, and a build installed with `flutter run` or `adb install` has no campaign referrer (the Play read ends `organic` or `not_available`).
 
 1. In **Dashboard → Apps**, save the real App Store and Play Store URLs and the SHA-256 fingerprint of the certificate the installed build is signed with (the Play App Signing key for a store build). Turn on **iOS tap-to-store** under Advanced if you want the deterministic pasteboard path on iPhone.
-2. Create a link in **Dashboard → Links**.
+2. Copy the link from **Check setup** or create a link in **Dashboard → Links** for a manual test.
 3. Uninstall the app from a physical device. On Android, `adb shell pm clear <package>` is not a substitute: Google Play's install referrer [doesn't change unless the app is reinstalled](https://developer.android.com/google/play/installreferrer/library), so the SDK reads the original install's click again and the server replays the earlier verdict or flags `click_reuse`, never matching the new tap.
 4. Tap the link on that device. Android lands in Play with `referrer=adto_click=…&adto_l=…` on the store URL. iOS lands on the tap-to-store page; "Get the app" copies the link with its click id and opens the App Store.
 5. Install from the store and open the app once. `onAppInstalled` fires with `matched: true`, `matchConfidence: 'guaranteed'`, `slug` naming the link, and `matchSource` `referrer` (Android, `referrerSource: 'google_play'`) or `clipboard` (iOS). On iOS 16 and newer the first launch shows the "Allow paste" alert; decline it to test the `AdtoPasteButton` recovery path.

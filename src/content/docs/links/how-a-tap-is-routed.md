@@ -200,7 +200,7 @@ Each row says what the visitor sees (a straight redirect, the [tap-to-store page
 | iOS identifiers | 15 | The app has a Team ID and a bundle ID in the shapes Apple accepts. |
 | Universal Links file | 15 | The link's host serves `apple-app-site-association` as Apple reads it: answered 200 as JSON, under 128 KB, listing the app, every path covered. Checked once the iOS identifiers pass, since the file is built from them. |
 | iPhone without the app | 10 | The app has an App Store URL, or the link has a saved `ios_redirect_url`. |
-| App Store campaign counts | 0 | Always passes: it is a [note on what App Store Connect will count](#the-app-store-campaign-note), listed with the passing iOS checks, and never changes **healthy** or the score. |
+| App Store campaign counts | 0 | The [App Store campaign note](#the-app-store-campaign-note) always passes and leaves the status and score unchanged. The dashboard shows it separately from the check count. |
 | Android identifiers | 15 | The app has a package and at least one SHA-256 signing fingerprint. |
 | App Links file | 15 | The link's host serves `assetlinks.json` granting `handle_all_urls` to the package with every saved fingerprint. Checked once the Android identifiers pass. |
 | Android without the app | 10 | The app has a Google Play URL, or the link has a saved `android_redirect_url`. |
@@ -214,9 +214,9 @@ Below the checks, a table says what a tap does on an iPhone, an Android phone an
 
 ### The App Store campaign note
 
-The note appears in the iOS group when the app has an [App Store provider token](/dashboard/apps/#app-store-campaign-counts), or the URL it reads has a `pt`. It reads one saved URL: the link's custom iOS URL when it has one, else the app's App Store URL. It says what a tap's [campaign naming](/links/app-stores-and-oem-routing/#which-campaign-app-store-connect-shows) does to that URL:
+The note appears above the passing checks when the app has an [App Store provider token](/dashboard/apps/#app-store-campaign-counts), or the URL it reads has a `pt`. It reads one saved URL: the link's custom iOS URL when it has one, else the app's App Store URL. It says what a tap's [campaign naming](/links/app-stores-and-oem-routing/#which-campaign-app-store-connect-shows) does to that URL:
 
-- **The URL names each tap's campaign.** If the `pt` comes from the URL and the app's provider token is empty, the note asks you to save it on the app too.
+- **AdTo generates the campaign name.** The note shows the exact name to look up in App Store Connect, such as `adto-invite`. A tap with its own `adto_campaign` or `utm_campaign` uses that value with the same `adto-` prefix. If the `pt` comes from the URL and the app's provider token is empty, the note asks you to save it on the app too.
 - **The URL has its own `ct`.** It goes out as saved, so with a `pt` every tap through it counts toward that one campaign, and without one App Store Connect counts no campaign for it.
 - **The URL has an empty `ct`.** It goes out as saved and no campaign is added.
 - **No campaign can be added**, because the URL is not an `apps.apple.com` or `itunes.apple.com` page, or the `pt` or provider token is not 1 to 20 digits.
