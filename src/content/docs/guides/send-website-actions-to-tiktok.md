@@ -102,7 +102,7 @@ For each eligible website action that followed a tap on your TikTok ad, AdTo rep
 
 ## What is held back
 
-Each action that followed a TikTok ad tap and was **not** sent is counted on the card and kept in the delivery log with its reason.
+When AdTo holds back a stored action under one of the rules below, the card counts it and the delivery log shows why. An action that AdTo could not store because required consent was missing has no delivery-log entry.
 
 | Reason | Meaning | Can you change it? |
 |---|---|---|

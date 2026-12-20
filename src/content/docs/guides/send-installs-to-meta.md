@@ -83,7 +83,7 @@ The [privacy policy](https://adto.app/privacy) describes what the hosted service
 
 ## What is held back
 
-Each install that came from a Meta ad tap and was **not** sent is counted on the card and kept in the delivery log with its reason.
+When AdTo holds back an install under one of the rules below, the card counts it and the delivery log shows why.
 
 | Reason | Meaning | Can you change it? |
 |---|---|---|
@@ -123,7 +123,7 @@ Meta needs about 50 results a week in an ad set to finish learning; with fewer s
 
 Only [purchases](/sdk/revenue/) AdTo has verified are sent: an App Store purchase from Apple's server notification or from the signed transaction your app sends, a Google Play one-time purchase confirmed by Google's notification, or a purchase RevenueCat reports. A Google Play notification alone cannot tell a trial from a paid start, so Play trials and subscriptions need RevenueCat.
 
-Each event uses the install's credited ad tap, its own event ID and the time of purchase. A trial has zero value. When another tap lends the install its credit, the event excludes personal details and the subscription ID.
+Each event uses the install's credited ad tap, its own event ID and the time of purchase. A free trial has a value of zero when its currency is known. When another tap lends the install its credit, the event excludes personal details and the subscription ID.
 
 The [hold-back rules](#what-is-held-back) for installs apply. Also not sent: App Store and RevenueCat sandbox purchases, renewals and refunds, [web purchases](/sdk/revenue/) (your checkout's pixel may already have reported them), a paid event with no known currency, a trial or subscription bought before the install, and a purchase more than 167 hours old. A refund stops an event that is still waiting. A web trial or first subscription still counts as the install's first, so a later store one is not sent.
 
