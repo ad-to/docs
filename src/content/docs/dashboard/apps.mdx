@@ -233,7 +233,7 @@ Before the app is connected the card holds one button:
 | Item | Meaning |
 |---|---|
 | **Connect to Meta** | Opens Meta's login. You choose your business and the dataset AdTo may send to. AdTo asks for no ad account and no Page. |
-| **Pick the dataset installs go to** | After the login: the business by name, and its datasets by name, ID and last event. Pick one and press **Connect**; AdTo reads the dataset with the login first and says so when the login may not use it. The list waits 15 minutes, then AdTo deletes the login and asks Meta to end its token. One exception to the list: until Meta has reviewed AdTo's app it may refuse to list the datasets, and a **Dataset ID** field then takes the ID instead, which AdTo checks with the login. When Meta only fails to answer, the card says **Meta didn't answer** and offers **Try again**, with nothing to type. **Cancel** deletes the login and asks Meta to end its token. |
+| **Pick the dataset installs go to** | After the login: the business by name, and its datasets by name, ID and last event. Pick one and press **Connect**; AdTo reads the dataset with the login first and says so when the login may not use it. The list waits 15 minutes; after that the login can no longer be used, and the next scheduled run deletes it and asks Meta to end its token. One exception to the list: until Meta has reviewed AdTo's app it may refuse to list the datasets, and a **Dataset ID** field then takes the ID instead, which AdTo checks with the login. When Meta only fails to answer, the card says **Meta didn't answer** and offers **Try again**, with nothing to type. **Cancel** deletes the login and asks Meta to end its token. |
 
 Once connected:
 
@@ -247,16 +247,16 @@ Once connected:
 | **Send installs to Meta** | Off keeps the connection and sends nothing. |
 | **Also send trials, first subscriptions and purchases** | Off by default. Adds `StartTrial`, `Subscribe` and `Purchase` events: see [what is sent](/guides/send-installs-to-meta/#trials-subscriptions-and-purchases). |
 | **Also send CompleteRegistration when your app identifies the user** | Off by default. Adds one [sign-up event](/guides/send-installs-to-meta/#sign-ups-completeregistration) per install. |
-| **Also send iPhone installs whose user did not allow tracking** | Off by default: an iPhone or iPad install is sent only when it reported an advertising ID, which exists only after the user allowed tracking and needs the `flutter_adto_adid` package. |
+| **Also send iPhone installs whose user did not allow tracking** | Off by default: an iPhone or iPad install is sent only when it reported a real advertising ID. Your app supplies it through `advertisingIdProvider` (in Flutter, usually with the optional `flutter_adto_adid` package), after the user allowed tracking. |
 | **Also send installs from the EEA, the UK, the Crown Dependencies and Switzerland** | Off by default: installs from those places, and installs whose country is unknown, are held back. Turn it on only if your app collects the consent Meta's terms ask for. |
 | **Also send customer details and the tap's IP address and country** | Off by default. Adds the tap's IP address in plain text, and hashes of its country and the customer's details, for a [directly credited tap](/guides/send-installs-to-meta/#customer-details-ip-address-and-country). Turn it on only if your privacy policy and consent cover it. |
 | **Save** | Saves the settings. **Save and resume** when the connection is paused for its dataset. |
 | **Send test event** | Under **Test event**: paste into **Test event code** the code from the dataset's **Test events** tab in Events Manager, which **Open Test events** opens, and press it. AdTo sends one event with the code now and shows Meta's answer. The code is used for that one event only and not stored, so no real install carries a code. Meta counts it as one real event, credited to no ad. Disabled until a code is pasted, and while there are unsaved changes. |
-| **In Meta** | The ad sets that use the event AdTo sends in this dataset: objective, spend, and whether each uses it for **Optimisation** or **Targeting**. An amber note says "No ad set optimises on Lead in this dataset, so Meta is not learning from these installs." when none does. **Refresh** reads Meta again. |
+| **In Meta** | The ad sets that use the event AdTo sends in this dataset: objective, spend, and whether each uses it for **Optimisation** or **Targeting**. An amber note says "No ad set optimises on Lead in this dataset, so Meta is not learning from these installs." when none does. **Refresh** reads Meta again. The panel is hidden while the connection is paused. |
 
-An amber note "Sending is paused" appears when Meta refuses the login or the dataset. Nothing is sent while it shows; installs wait for up to 7 days. When Meta refuses the dataset, change the dataset or connect again. When the note reads "Meta no longer accepts AdTo's access to this business", or says that Meta asked AdTo to delete the data of the login that connected the app, AdTo has deleted that login's token and kept the dataset, the settings and the log: press **Connect again**. Saving a setting does not resume it.
+An amber note "Sending is paused" appears when Meta refuses the login or the dataset. Nothing is sent while it shows; waiting events older than 167 hours are not sent. When Meta refuses the dataset, change the dataset or connect again. When the note reads "Meta no longer accepts AdTo's access to this business", or says that Meta asked AdTo to delete the data of the login that connected the app, AdTo has deleted that login's token and kept the dataset, the settings and the log: press **Connect again**. Saving a setting does not resume it.
 
-Below the form: installs sent in the last 24 hours and 7 days, how many are waiting, how many failed, how many were held back and why, and the latest 20 rows with Meta's answer. The card is unavailable in support mode.
+Below the form: installs sent in the last 24 hours and 7 days, how many are waiting now, how many failed or were held back (and why) in the last 7 days, and the latest 20 rows with Meta's answer. The card is unavailable in support mode.
 
 ### TikTok Events API
 
@@ -269,7 +269,7 @@ Before the app is connected the card holds one button:
 | Item | Meaning |
 |---|---|
 | **Connect with TikTok** | Opens TikTok's authorization page. You tick the ad accounts AdTo may use. AdTo asks to read the ad account and its pixels and to report events; it cannot create or change ads. |
-| **Pick the ad account and the pixel** | After the login: the ad accounts by name and ID, and the pixels of the one you pick. Press **Connect**; AdTo asks TikTok about both again at that moment, and connects nothing when TikTok gives no answer. When TikTok gives no answer for the pixels, or stops part way, the card says so and offers **Try again**; the pixels it listed before stay on show. The list waits 15 minutes, then AdTo asks TikTok to end the login's token and deletes the login. An ad account without a pixel offers **Connect without a pixel**: nothing is sent until one is picked. **Cancel** ends the login at TikTok and deletes it. |
+| **Pick the ad account** and **Pick the pixel actions go to** | After the login: the ad accounts by name and ID, and the pixels of the one you pick. Press **Connect**; AdTo asks TikTok about both again at that moment, and connects nothing when TikTok gives no answer. When TikTok gives no answer for the pixels, or stops part way, the card says so and offers **Try again**; the pixels it listed before stay on show. The list waits 15 minutes; after that the login can no longer be used, and the next scheduled run deletes it and asks TikTok to end its token. An ad account without a pixel offers **Connect without a pixel**: nothing is sent until one is picked. **Cancel** ends the login at TikTok and deletes it. |
 
 Once connected:
 
@@ -284,14 +284,14 @@ Once connected:
 | **The page with the button or the form** | The https address of that page, on a site of one of your site keys. Only actions reported from it are sent. |
 | **Send actions to TikTok** | Off keeps the connection and sends nothing. It can be turned on once a pixel is picked, the page is saved and TikTok has accepted a test event for the pixel. |
 | **Also send actions of visitors in the EEA, the UK, the Crown Dependencies and Switzerland who agreed** | Off by default: actions from those places, and actions whose country is unknown, are held back. On, such an action is sent only when your page reported the visitor's consent: it called `adto.consent(true)` for that visitor, or its script tag says `data-consent="granted"`, which reports consent for every visitor and makes your site the one that collected it and answers for it. |
-| **Save** | Saves the settings. |
+| **Save** | Saves the settings. **Save and resume** when the connection is paused for its ad account or pixel. |
 | **Test event code** and **Send test event** | The code from TikTok Events Manager → your pixel → Test Events. AdTo sends one event with it now and shows TikTok's answer. The code is used for that one event and not stored. If TikTok answers by refusing the login itself, the connection pauses and the card shows it. |
 
 While sending is off, a short list above the form says what is still missing: a pixel, the page, a test event, the switch.
 
-An amber note "Sending is paused" appears when TikTok refuses the login, the ad account or the pixel. Nothing is sent while it shows; actions wait for up to 48 hours. When TikTok no longer accepts AdTo's access, AdTo has deleted that login's token and kept the settings and the log: press **Connect again**. Saving a setting does not resume it. When TikTok refuses the ad account or the pixel, change it or save again.
+An amber note "Sending is paused" appears when TikTok refuses the login, the ad account or the pixel. Nothing is sent while it shows; waiting actions older than 47 hours are not sent. When TikTok no longer accepts AdTo's access, AdTo has deleted that login's token and kept the settings and the log: press **Connect again**. Saving a setting does not resume it. When TikTok refuses the ad account or the pixel, change it or save again.
 
-Below the form: actions sent in the last 24 hours and 7 days, how many are waiting, how many failed, how many were held back and why, the latest rows with TikTok's answer, and a count of the installs AdTo credited to taps from TikTok ads in the last 7 days (counted here, sent nowhere). The card is unavailable in support mode.
+Below the form: actions sent in the last 24 hours and 7 days, how many are waiting now, how many failed or were held back (and why) in the last 7 days, the latest rows with TikTok's answer, and a count of the installs AdTo credited to taps from TikTok ads in the last 7 days (counted here, sent nowhere). The card is unavailable in support mode.
 
 ### Fraud rules
 

@@ -70,7 +70,7 @@ One thing works before consent, because it stores nothing: on the page the visit
 - No cookie is written, so the next page has nothing to add: there the link gets no source until the visitor agrees. The same goes for a single-page site once it has changed the address to one without those values.
 - The page that sent the visitor is not part of the URL, so [`adto_web_referrer`](/links/url-parameters/#adto_web_referrer-the-page-that-sent-the-visitor) waits for consent with the cookies.
 - A cookie left from an earlier visit is not read into the link.
-- After `adto.consent(false)`, or in a browser that sends Global Privacy Control, the link gets no source, on the landing page too. A no also forgets a source kept earlier, so a yes given later on the same page starts from none.
+- After `adto.consent(false)`, or in a browser that sends Global Privacy Control and has no saved yes, the link gets no source, on the landing page too. A no also forgets a source kept earlier, so a yes given later on the same page starts from none.
 - The in-app route of the [`deeplink` option](#open-the-app-on-the-page-being-read) is not part of the source. It is added whatever the visitor answered.
 
 Whether this needs consent where your visitors are is your call as the site's owner; AdTo has not taken legal advice on it. To switch it off, hold back your own calls to `adto.link()` and `adto.banner()` until your consent banner has an answer.

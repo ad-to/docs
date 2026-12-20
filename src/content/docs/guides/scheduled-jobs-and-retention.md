@@ -1,6 +1,6 @@
 ---
 title: Scheduled jobs and retention
-description: AdTo's two scheduled jobs, what each one runs, how the daily rollups are built, and exactly which rows and columns the daily retention sweep deletes, nulls or keeps.
+description: AdTo's three scheduled jobs, what each one runs, how the daily rollups are built, and exactly which rows and columns the daily retention sweep deletes, nulls or keeps.
 sidebar:
   order: 4
 ---
@@ -10,10 +10,10 @@ AdTo runs three scheduled jobs, on UTC time:
 | Expression | Fires | Runs |
 |---|---|---|
 | `* * * * *` | Every minute | Webhook retries, the installs waiting to go to Meta, the website actions waiting to go to TikTok, the check of Facebook and TikTok logins that are due, the delete of unfinished ones and the tokens still to end at Meta and TikTok, nothing else |
-| `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups, webhook retries, the installs waiting to go to Meta, the actions waiting to go to TikTok, the check of Facebook and TikTok logins and the tokens still to end at Meta and TikTok |
-| `17 3 * * *` | Daily at 03:17 UTC | The same, then the expired temporary links' delete, the deleted-link anonymization, the webhook, Meta and TikTok delivery-log purges, the renewal of Meta tokens that expire, the exchange rates and, once the rollups are done, the retention sweep |
+| `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups, webhook retries, the installs waiting to go to Meta, the actions waiting to go to TikTok, the check of Facebook and TikTok logins, the delete of unfinished ones, the tokens still to end at Meta and TikTok, unfinished large CSV exports, custom-domain checks, apps' store icons, unfinished Meta referrer backfills and, where there is a demo account, its data |
+| `17 3 * * *` | Daily at 03:17 UTC | The hourly list without the demo data, then the expired temporary links' delete, the deleted-link anonymization, the webhook, Meta and TikTok delivery-log purges, the renewal of Meta tokens that expire, the purge of old export files, device names, the quiet-source emails, the monthly active users count, the exchange rates and, once the rollups are done, the retention sweep |
 
-The code branches on the expression: `* * * * *` runs the webhook retries, the Meta and TikTok retries, the check of Facebook and TikTok logins and the delete of unfinished ones, and returns; `7 * * * *` returns after the Apple Search Ads pass and the rollups; any other expression runs everything. The jobs run inside `waitUntil`, so a failure in one does not stop the others, except that the retention sweep waits for the rollup build. There is no job-level logging beyond console warnings.
+The code branches on the expression: `* * * * *` runs the webhook retries, the Meta and TikTok retries, the check of Facebook and TikTok logins and the delete of unfinished ones, and returns; `7 * * * *` returns after the rest of its row; any other expression also runs the daily tasks. The jobs run inside `waitUntil`, so a failure in one does not stop the others, except that the retention sweep waits for the rollup build. There is no job-level logging beyond console warnings.
 
 ## Apple Search Ads retry (both triggers)
 
@@ -67,13 +67,13 @@ DELETE FROM webhook_deliveries WHERE created_at < <now minus 30 days>
 
 ## Installs sent to Meta (every trigger, and a daily purge)
 
-`retryDueMetaDeliveries` (`apps/worker/src/metacapi.ts`) takes up to 100 rows of `meta_capi_deliveries` that are `pending`, due and not held by another sender, for connections that are on and not paused, checks each against the hold-back rules again, and sends it to Meta once. A failure Meta may recover from is tried again 1, 5, 30 and 120 minutes, then 12 and 24 hours later, then daily, until the event is 7 days old. A refused token or dataset pauses the app's connection. See [Send installs to Meta](/guides/send-installs-to-meta/).
+`retryDueMetaDeliveries` (`apps/worker/src/metacapi.ts`) takes up to 100 rows of `meta_capi_deliveries` that are `pending`, due and not held by another sender, for connections that are on and not paused, checks each against the hold-back rules again, and sends it to Meta once. A failure Meta may recover from is tried again 1, 5, 30 and 120 minutes, then 12 and 24 hours later, then daily, until the event is 167 hours old. A refused token or dataset pauses the app's connection. See [Send installs to Meta](/guides/send-installs-to-meta/).
 
 Daily:
 
 ```sql
 DELETE FROM meta_capi_deliveries WHERE created_at < <now minus 30 days, or RETENTION_DAYS when shorter>
-UPDATE meta_capi_deliveries SET status = 'failed' WHERE status = 'pending' AND event_time < <now minus 7 days>
+UPDATE meta_capi_deliveries SET status = 'failed' WHERE status = 'pending' AND event_time < <now minus 167 hours>
 ```
 
 ## Facebook logins (every trigger, and a daily renewal)
@@ -94,7 +94,7 @@ DELETE FROM meta_oauth_pending WHERE app_id = ? AND id IN (<that app's rows>) RE
 -- then GET /oauth/revoke for each token deleted that nobody else holds; an answer deletes its queue row
 ```
 
-The check, the daily renewal below and the ending of tokens need only `META_APP_ID` and `META_APP_SECRET`: a server that unset `META_LOGIN_CONFIG_ID` to stop offering the login still looks after the apps that are connected, and logs nothing about it. On a server where apps are connected and `META_APP_ID` or `META_APP_SECRET` is no longer set, the check does nothing and logs an error that names the missing setting and what has stopped, once an hour (each running server keeps its own time): logins are not checked or renewed, and a token AdTo lets go of waits in the queue below. Without `META_APP_ID` alone installs are still sent. Without `META_APP_SECRET` they wait and are not lost: each attempt Meta refuses is retried on the usual schedule until the secret is back.
+The check, the daily renewal below and the ending of tokens need only `META_APP_ID` and `META_APP_SECRET`: a server that unset `META_LOGIN_CONFIG_ID` to stop offering the login still looks after the apps that are connected, and logs nothing about it. On a server where apps are connected and `META_APP_ID` or `META_APP_SECRET` is no longer set, the check does nothing and logs an error that names the missing setting and what has stopped, once an hour (each running server keeps its own time): logins are not checked or renewed, and a token AdTo lets go of waits in the queue below. Without `META_APP_ID` alone installs are still sent. Without `META_APP_SECRET` they wait: each attempt Meta refuses is retried on the usual schedule until the secret is back or the event is 167 hours old.
 
 ### Tokens still to end at Meta (every trigger)
 
@@ -119,7 +119,7 @@ DELETE FROM token_revoke_queue WHERE network = ? AND token_hash = ? AND next_at 
 UPDATE token_revoke_queue SET attempts = attempts + 1, next_at = <later> … AND next_at = <as read>     -- still no answer
 ```
 
-Daily, `renewExpiringMetaTokens` exchanges a token that expires within 30 days for a new 60-day one, and records `app.meta_conversions_token_renewed` in the audit log. A paused connection's token is renewed too while the row still holds one, so a long pause for the dataset does not let it run out. A token that never expires, Meta's default, is never touched. If the connection was paused, disconnected or logged in again while Meta was renewing, the new token is kept in no connection and AdTo asks Meta to end it, through the same queue.
+Daily, `renewExpiringMetaTokens` exchanges a token that expires within 30 days for a new 60-day one, and records `app.meta_conversions_token_renewed` in the audit log. A paused connection's token is renewed too while the row still holds one, so a long pause for the dataset does not let it run out. A token that never expires, Meta's default, is never touched. Renewal saves the new token only if the connection still holds the token that was renewed, so a dataset pause can keep the renewal. If the connection was removed, or its token changed or was cleared, AdTo asks Meta to end the unused replacement, through the same queue.
 
 ## Website actions sent to TikTok (every trigger, and a daily purge)
 

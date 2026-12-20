@@ -233,8 +233,9 @@ still belongs in `adto_deeplink`.
 
 **27. No ad-network click route.** Ad networks cannot send
 AdTo their clicks server to server, and the advertising id is stored but never
-matched on; an ad's install is attributed when its tap went through an AdTo
-link. *Rejected for now:* an `s2s/click` route with per-network tokens and an
+matched on; an ad's install is credited to a link only when its tap went through
+that link. What Apple Ads or Meta's install referrer say about an install is
+[reported apart](/api/clicks-and-installs/#ad-networks). *Rejected for now:* an `s2s/click` route with per-network tokens and an
 advertising-id rung in the ladder. It suits networks that do
 not attribute themselves (AppLovin, Unity, ironSource and similar) and needs
 the advertising id consented on the device; *revisit* when a user asks for one
