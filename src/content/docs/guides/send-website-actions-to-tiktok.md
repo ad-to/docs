@@ -81,6 +81,8 @@ A new connection sends nothing. The card lists what is still missing:
    ```
 
    `download` is the name the card expects by default; **The action's name on your page** changes it. The `event_id` is required: it is how AdTo tells a second press, a reload or a retry from a new action. With the id above, one tap on your ad counts as one download however often the button is pressed. An action without `event_id` is held back.
+
+   Where a visitor's country asks for consent, adto.js records the action only once your page has reported it: see [Consent in Europe](#consent-in-europe).
 4. **Send a test event** ([below](#test-the-connection)), then turn on **Send actions to TikTok** and save. The switch cannot be turned on before TikTok has accepted a test event for this pixel.
 
 ### Choose the event
@@ -139,24 +141,19 @@ Each action that followed a TikTok ad tap and was **not** sent is counted on the
 | The time is in the future or too old | The action waited more than 47 hours on the page before it was sent, or the page sent an invalid timestamp. A missing timestamp counts as the time AdTo received the action. | No |
 | A test device | The tap's device, or the device of an install credited to the tap, is on your [test devices](/start/fraud-rules/#test-devices) list. | Remove it from the list |
 | The destination changed | You picked another pixel while the action waited. An action is never sent to a pixel it was not made for. | No |
-| From the EEA, the UK, the Crown Dependencies or Switzerland | See [below](#consent-in-europe). | The consent switch |
-| The country is unknown | Consent cannot be ruled out. | The consent switch |
-| The page did not report the visitor's consent | The switch is on, and the page's request did not say the visitor agreed: the page did not call `adto.consent(true)` for this visitor, and its script tag does not say `data-consent="granted"`. | Call it when the visitor agrees |
 
-An action held back stays held back. An action that is still waiting to be sent (TikTok was unreachable, or the connection was paused) is checked again before every attempt, so a switch you turn off, or a device you add to the test list, holds it back.
+An action held back stays held back. An action that is still waiting to be sent (TikTok was unreachable, or the connection was paused) is checked again before every attempt, so a device you add to the test list meanwhile holds it back.
 
 A test environment's actions are never looked at.
 
 ### Consent in Europe
 
-TikTok's terms make you responsible for having a lawful basis, which in the EEA, the UK, the Crown Dependencies (Jersey, Guernsey and the Isle of Man) and Switzerland means the person's consent, before data about them is shared with TikTok. By default an action is held back when the visitor's country or the tap's country is in one of those places, or when neither is known.
-
-**Also send actions of visitors in the EEA, the UK, the Crown Dependencies and Switzerland who agreed** changes that: such an action is then sent when your page reported the visitor's consent, and held back otherwise. A page reports it in one of two ways:
+TikTok's terms make you responsible for having a lawful basis, which in the EEA, the UK, the Crown Dependencies (Jersey, Guernsey and the Isle of Man) and Switzerland means the person's consent, before data about them is shared with TikTok. For a visitor in one of those places, or in an unknown country, adto.js records an action only once your page reported the visitor's consent. Without it nothing is stored, so there is nothing to send and no row in the delivery log. A page reports consent in one of two ways:
 
 - It calls [`adto.consent(true)`](/sdk/web/#consent) for that visitor, from your consent banner. This is consent reported visitor by visitor.
 - Its script tag says `data-consent="granted"`. adto.js then reports consent for **every** visitor of the page who has not refused, without asking. Use it only when your site has already collected consent for sharing with TikTok before the page loads adto.js: with that setting your site states that it did, and you are responsible for it. Calling `adto.consent(false)` stops reporting and clears queued events. Global Privacy Control counts as a refusal unless the visitor already has a saved grant or your page calls `adto.consent(true)`. The `granted` script setting alone does not override a refusal.
 
-Turn the switch on only if your site collects that consent.
+Rows logged before 20 December 2026 may still give a country or missing consent as their reason.
 
 ## Test the connection
 
