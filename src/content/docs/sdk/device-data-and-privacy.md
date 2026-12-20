@@ -147,7 +147,7 @@ Declare the collection in your privacy policy and in both store forms (Google Pl
 - App info and performance / usage data: install and open events, app version, OS, device model, screen, connectivity, carrier (Android), the UTC offset.
 - Display and accessibility settings, with the device tier: text size and Increase Contrast (iOS only), dark mode and Reduce Motion. The accessibility settings can suggest a disability, which EU law may treat as health data; see [Device settings](#device-settings).
 - User IDs, purchase history, contact info: only if you pass them through `identify` and `trackConversion`.
-- Advertising ID: only with `flutter_adto_adid` (see above).
+- Advertising ID: only when you set `advertisingIdProvider`, usually from `flutter_adto_adid` (see above).
 - Location: none. The SDK sends no location; the server derives country and ASN from the request's network address.
 
 If your consent regime is opt-in, start with `AdtoConfig(enabled: false)` and call `setEnabled(true)` once the user agrees; see [Waiting for consent](#waiting-for-consent). Leaving `deviceTier` out of `collect` only drops the device tier, the four device settings with it.
