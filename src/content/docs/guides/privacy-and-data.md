@@ -88,7 +88,7 @@ When a `/api/v1` call is refused as malformed, the server stores the account, th
 
 ## Store notifications
 
-`store_notifications` logs every App Store and Google Play notification an app's URL receives: store, notification id, type, subtype, environment, transaction id, outcome and time. No customer data. Rows are deleted after 90 days; the revenue rows they wrote stay like any other event. `app_store_endpoints` keeps each app's URL token and the Pub/Sub service account email until the app or its endpoint is deleted.
+`store_notifications` keeps the source, notification ID, type, subtype, environment, transaction ID, outcome and receipt time for App Store, Google Play and RevenueCat deliveries. It also keeps the store named by RevenueCat, including for ignored events. To handle late cancellations, a restore includes a hashed subscription identifier and the time the provider reported. AdTo deletes these logs after 90 days. The revenue events follow normal event retention. `app_store_endpoints` keeps each app's URL token and the Pub/Sub service account email until the app or its endpoint is deleted.
 
 ## Data that leaves the server
 
