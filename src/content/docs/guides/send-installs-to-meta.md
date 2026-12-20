@@ -1,6 +1,6 @@
 ---
 title: Send installs to Meta
-description: Connect an app to Meta's Conversions API with Connect to Meta, so each new install that came from a Facebook or Instagram ad is reported back to Meta; what exactly is sent, what is held back and why, how to test it, and how to disconnect.
+description: Connect an app to Meta's Conversions API with Connect to Meta, so each new install that came from a Facebook or Instagram ad is reported back to Meta; what exactly is sent, the optional customer details, sign-up and purchase events, what is held back and why, how to test it, and how to disconnect.
 sidebar:
   order: 5
 ---
@@ -71,7 +71,7 @@ Each event's `event_id` is the AdTo install id. If your own server also reports 
 
 ## What is sent
 
-One request per install, to `https://graph.facebook.com/v27.0/<dataset ID>/events`:
+One request per install, to `https://graph.facebook.com/v27.0/<dataset ID>/events`. With [customer details](#customer-details-ip-address-and-country) off, which is the default, it looks like this:
 
 ```json
 {
@@ -105,7 +105,28 @@ One request per install, to `https://graph.facebook.com/v27.0/<dataset ID>/event
 
 If someone installs from a shared landing URL, the original tap supplies the link and `fbc`. Device and browser details come from the installer's own banner tap.
 
-Nothing else about the person is sent: no IP address, no device id, no advertising ID, no customer id, no email or phone number.
+With customer details off, real install and sign-up events include no IP address and no customer fields. AdTo never sends a device ID or advertising ID, whatever the switches say.
+
+### Customer details, IP address and country
+
+**Also send customer details and the tap's IP address and country** is off by default. With it on, AdTo adds these fields to `user_data` for a directly credited tap, on install, [sign-up](#sign-ups-completeregistration) and [purchase](#trials-subscriptions-and-purchases) events alike. Each is left out when AdTo has no usable value for it.
+
+| Field | Value |
+|---|---|
+| `client_ip_address` | The tap's IP address, in plain text. A self-hosted server with `STORE_RAW_IP=0` stores none, so sends none. |
+| `country` | A SHA-256 hash of the tap's two-letter country code, in lower case. Only a valid country code is sent. |
+| `external_id` | A SHA-256 hash of the customer ID. |
+| `em` | A SHA-256 hash of the email address, trimmed and lower-cased. |
+| `ph` | A SHA-256 hash of the phone number's digits. Only a number written with its country code (starting `+` or `00`) is sent. |
+| `fn`, `ln` | SHA-256 hashes of the first and last word of the name, lower-cased and reduced to letters. A one-word name gives `fn` alone, and a name that holds an `@` is not sent. |
+
+The customer is the first one your app [identified](/sdk/events/#identify) on that install, with their details as they are when the event is sent. A trial, subscription or purchase uses the customer linked to that purchase instead, and carries no customer fields when the purchase has none.
+
+An install event waits for the customer: when none is identified on the install yet, AdTo holds the event until your app identifies one, or until 10 minutes after the install, whichever comes first, and then sends what it has.
+
+A tap is **directly credited** when the tap that gets the credit is also the one the installer came to the store from. On a [shared landing page](/sdk/web/#the-link-that-brought-the-visitor-keeps-the-install) they can differ: the installer tapped your website's banner or app button, and the install is credited to the link that brought them to the page. Someone may have shared that page's URL, so the ad click and the install can be two different people's. Such an event carries none of the fields above, and no App Store `subscription_id`; the click id, the browser's user agent and the link's URL are sent as usual.
+
+Turn the switch on only if your privacy policy and consent cover sharing these details with Meta. It changes what an event carries, not which events are sent: the [hold-back rules](#what-is-held-back) stay the same.
 
 ## What is held back
 
@@ -141,7 +162,7 @@ Meta's Business Tools Terms make you responsible for having a lawful basis, whic
 
 **Also send CompleteRegistration when your app identifies the user** sends Meta's `CompleteRegistration` website event once per install: the first time your app [identifies](/sdk/events/#identify) its user on it, whether that is a new sign-up or a login. It is off by default, and only a first identification within 7 days of the install counts.
 
-The event is built from the install's own ad tap, like the install event: the Meta click id (`fbc`), the tapping browser's user agent and the link's URL. Its `event_id` is `reg_` followed by the install id, so a retry is counted once. Its time is the time of the identification, or of the install if the app identified the person first. The same hold-back rules as for installs apply, and are checked again before every send and retry. A second identify, a later customer on the same install, or turning the switch on later sends nothing more.
+The event is built from the install's own ad tap, like the install event: the Meta click id (`fbc`), the tapping browser's user agent and the link's URL. With [customer details](#customer-details-ip-address-and-country) on it carries them too, and does not wait for them. Its `event_id` is `reg_` followed by the install id, so a retry is counted once. Its time is the time of the identification, or of the install if the app identified the person first. The same hold-back rules as for installs apply, and are checked again before every send and retry. A second identify, a later customer on the same install, or turning the switch on later sends nothing more.
 
 Two things to know before you turn it on:
 
@@ -149,6 +170,24 @@ Two things to know before you turn it on:
 - **Your own CompleteRegistration.** Turn the switch on only if your app does not send `CompleteRegistration` to this dataset itself, through Meta's SDK or your site's pixel: Meta would count both.
 
 Meta needs about 50 results a week in an ad set to finish learning; with fewer sign-ups than that, use them for reporting. With sign-ups on, the [In Meta](#in-meta) panel also lists the ad sets that use `CompleteRegistration` on this dataset.
+
+## Trials, subscriptions and purchases
+
+**Also send trials, first subscriptions and purchases** is off by default. With it on, AdTo also sends these website events for an install from a Meta ad tap:
+
+| Meta event | When |
+|---|---|
+| `StartTrial` | The install's first free trial. |
+| `Subscribe` | The install's first paid subscription, a conversion from a trial included. |
+| `Purchase` | Each one-time purchase. |
+
+Only [purchases](/sdk/revenue/) AdTo has verified are sent: an App Store purchase from Apple's server notification or from the signed transaction your app sends, a Google Play one-time purchase confirmed by Google's notification, or a purchase RevenueCat reports. A Google Play notification alone cannot tell a trial from a paid start, so Play trials and subscriptions need RevenueCat.
+
+Each event is built from the same ad tap (`fbc`, the browser's user agent and the link's URL), with its own `event_id` and the time of the purchase. It adds the product ID and the store's order ID when known, and the value and currency when the currency is known (a trial's value is 0). An App Store subscription also carries the original transaction ID, as `subscription_id`. A Google Play purchase token is never sent. These fields are sent whether [customer details](#customer-details-ip-address-and-country) are on or off.
+
+The [hold-back rules](#what-is-held-back) for installs apply. Also not sent: App Store and RevenueCat sandbox purchases, renewals and refunds, [web purchases](/sdk/revenue/) (your checkout's pixel may already have reported them), a paid event with no known currency, a trial or subscription bought before the install, and a purchase more than 7 days old. A refund stops an event that is still waiting. A web trial or first subscription still counts as the install's first, so a later store one is not sent.
+
+While this is on, don't pick `StartTrial`, `Subscribe` or `Purchase` under **Send each install as**: installs would be counted with those events. The card does not stop you. And if your app or site already reports these events to this dataset, Meta counts both.
 
 ## Test the connection
 
@@ -159,7 +198,7 @@ The code is used for that one test event only. AdTo stores it nowhere, so there 
 
 Meta's documentation says events sent with a code "are not dropped": they show under Test events **and** are processed like any other event. So the test event is one real event of the name you chose, in your dataset. It carries no click id, so it is credited to no ad.
 
-The test event names no install and no tap. The only user agent in it is the browser you pressed the button in. It is never sent a second time. If Meta answers it by refusing the login itself, the connection pauses as it does after any send (see below), and the card shows it.
+The test event names no install or tap. It includes the requesting browser's user agent and, if available, its IP address in plain text, regardless of the customer details switch. It carries no customer fields. It is never sent a second time. If Meta answers it by refusing the login itself, the connection pauses as it does after any send (see below), and the card shows it.
 
 ## When Meta refuses
 
@@ -206,7 +245,7 @@ Disconnecting deletes the token and the log. The [audit log](/dashboard/settings
 
 ## Not included yet
 
-- In-app events other than the [sign-up](#sign-ups-completeregistration), purchases and subscriptions. If your app reports those through Meta's SDK, keep doing so.
+- In-app events other than the [sign-up](#sign-ups-completeregistration) and [trials, first subscriptions and purchases](#trials-subscriptions-and-purchases), and subscription renewals. If your app reports those through Meta's SDK, keep doing so.
 - Reinstalls.
 - Meta's app-events route (`action_source: "app"`), which needs the dataset linked to the app in Meta.
 - Other ad networks.
