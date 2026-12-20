@@ -50,7 +50,7 @@ Things that can happen on the way:
 The **Meta Conversions API** card is on an app's page only for an account that Connect to Meta is offered to.
 
 - **Hosted AdTo:** the login is being opened account by account while Meta reviews AdTo's app. Until your account has it, the app page has no Meta Conversions API card.
-- **Self-hosted:** the login needs your own Meta app. Set `META_APP_ID`, `META_APP_SECRET` and `META_LOGIN_CONFIG_ID` (the ID of a Facebook Login for Business configuration made from Meta's "Conversions API partner integration" template), and name the accounts that get it in `META_LOGIN_ACCOUNTS` (usernames or account IDs, comma-separated, or `*` for every account). With any of the first three unset, or for an account that is not named, there is no card. Apps that are already connected need only the first two: with `META_APP_ID` and `META_APP_SECRET` set their installs are sent, their logins are checked and renewed, and a token AdTo lets go of is ended at Meta. Keep those two set while any app is connected; unsetting `META_LOGIN_CONFIG_ID` alone only stops new logins.
+- **Self-hosted:** the login needs your own Meta app. Set `META_APP_ID`, `META_APP_SECRET` and `META_LOGIN_CONFIG_ID` (the ID of a Facebook Login for Business configuration made from Meta's "Conversions API partner integration" template), and name the accounts that get it in `META_LOGIN_ACCOUNTS` (usernames or account IDs, comma-separated, or `*` for every account). With any of the first three unset, or for an account that is not named, there is no card. Apps that are already connected need only the first two: with `META_APP_ID` and `META_APP_SECRET` set their installs are sent, their logins are checked and renewed, and AdTo asks Meta to end a token it lets go of. Keep those two set while any app is connected; unsetting `META_LOGIN_CONFIG_ID` alone only stops new logins.
 - **A test environment** never has it.
 
 Without the card the Admin API routes answer `404 meta_not_available`, and `GET /api/admin/me` says `meta_login_available: false`.
@@ -231,11 +231,20 @@ The panel shows while the connection isn't paused. If Meta refuses to say, the p
 
 ## Disconnect
 
-Press **Disconnect**. AdTo deletes the connection with its token, the business and dataset details and the delivery log, and asks Meta to end the token. If Meta does not answer, AdTo keeps that token, encrypted and with nothing else beside it, and asks again for up to 24 hours; then it deletes it, and the card has already told you that Meta did not confirm. The card then links to **Connected apps** in Meta Business Settings (`https://business.facebook.com/latest/settings/connected_apps/`), where you can remove AdTo from the business itself; that step is yours, AdTo cannot do it for you. Each login has its own token, so disconnecting one app leaves your other apps connected, to the same business or another.
+Press **Disconnect** and confirm. AdTo deletes the connection with its token, the business and dataset details and the delivery log, and asks Meta to end the token. The card then says what came of it.
+
+| Meta's answer | What AdTo does |
+|---|---|
+| It ended the token | Deletes its copy. |
+| It no longer accepts the token (HTTP 400 with code 190 or 102) | Deletes its copy. Access through that token has already ended, and the card shows no link to Connected apps. |
+| It refuses to end the token (for example with a permission error, code 10 or 200–299) | Deletes its copy and does not ask again. The token may still work: to end it, remove AdTo under Connected apps. |
+| No answer | Keeps the token, encrypted and with nothing else beside it, and asks again for up to 24 hours. The last try is due at the 24-hour mark, never later. Then AdTo deletes the token, and it may still work until you remove AdTo under Connected apps. |
+
+Except when access has already ended, the card links to **Connected apps** in Meta Business Settings (`https://business.facebook.com/latest/settings/connected_apps/`), where you can remove AdTo from the business itself; that step is yours, AdTo cannot do it for you. Removing AdTo there ends its access for every app connected with that business, not only this one. Disconnect does not: each login has its own token, so disconnecting one app leaves your other apps connected, to the same business or another.
 
 Deleting the app does the same as disconnecting it. Logging in again on a connected app replaces its token, and AdTo asks Meta to end the earlier one. A login that was never finished is ended the same way: when you press **Cancel**, log in again before picking a dataset, or disconnect or delete the app meanwhile, AdTo deletes that login and asks Meta to end its token. A login whose 15 minutes passed can no longer be used, and the next scheduled run does the same. If the login ends this way while you are picking its dataset, nothing is connected and the card says the login is no longer waiting.
 
-If you remove AdTo under Connected apps first, the connection pauses within about half an hour, AdTo deletes the token Meta no longer accepts, and nothing more is sent. If you ask Meta to have AdTo delete your data there, Meta tells AdTo: AdTo deletes the token that login gave and the ID Meta gave it, asks Meta to end the token, pauses the connection, and the [audit log](/dashboard/settings/#audit-log) records it. In both cases the business and dataset names, the ad sets and the delivery log stay in your AdTo account until you press **Disconnect**.
+If you remove AdTo under Connected apps first, that ends its access for every app connected with that business. Each of those connections pauses within about half an hour, AdTo deletes the tokens Meta no longer accepts, and nothing more is sent for them. If you ask Meta to have AdTo delete your data there, Meta tells AdTo: AdTo deletes the token that login gave and the ID Meta gave it, asks Meta to end the token, pauses the connection, and the [audit log](/dashboard/settings/#audit-log) records it. In both cases the business and dataset names, the ad sets and the delivery log stay in your AdTo account until you press **Disconnect**.
 
 ## The delivery log
 
