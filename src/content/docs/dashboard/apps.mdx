@@ -245,7 +245,7 @@ Once connected:
 | **Disconnect** | After a confirmation, deletes the token, the business and dataset details and the log, and asks Meta to end the token. The card says what came of it: AdTo asks again for up to 24 hours if Meta does not answer, and does not ask again if Meta [refuses](/guides/send-installs-to-meta/#disconnect). Unless access had already ended, the card links to **Connected apps** in Meta Business Settings, where you can remove AdTo from the business itself. That ends its access for every app connected with that business. |
 | **Send each install as** | The Meta event name, `Lead` by default. Pick one your app or site does not already send to this dataset. |
 | **Send installs to Meta** | Off keeps the connection and sends nothing. |
-| **Also send trials, first subscriptions and purchases** | Off by default. Adds `StartTrial`, `Subscribe` and `Purchase` events: see [what is sent](/guides/send-installs-to-meta/#trials-subscriptions-and-purchases). |
+| **Also send trials, first subscriptions and purchases** | Off by default. Adds `StartTrial`, `Subscribe` and `Purchase` events: see [Trials, subscriptions and purchases](/guides/send-installs-to-meta/#trials-subscriptions-and-purchases). |
 | **Also send CompleteRegistration when your app identifies the user** | Off by default. Adds one [sign-up event](/guides/send-installs-to-meta/#sign-ups-completeregistration) per install. |
 | **Save** | Saves the settings. **Save and resume** when the connection is paused for its dataset. |
 | **Send test event** | Under **Test event**: paste into **Test event code** the code from the dataset's **Test events** tab in Events Manager, which **Open Test events** opens, and press it. AdTo sends one event with the code now and shows Meta's answer. The code is used for that one event only and not stored, so no real install carries a code. Meta counts it as one real event, credited to no ad. Disabled until a code is pasted, and while there are unsaved changes. |
@@ -257,7 +257,7 @@ Below the form: installs sent in the last 24 hours and 7 days, how many are wait
 
 ### TikTok Events API
 
-Shown for a saved app, under **Integrations**, in an account that **Connect with TikTok** is offered to. TikTok sees the tap on your ad and nothing after it. With a connection, AdTo sends each download button press or form on your website that followed a tap from a TikTok ad to your own TikTok pixel, so the campaign can optimise for it. App installs are not sent. The whole setup, what is sent and why some actions are held back are in [Send website actions to TikTok](/guides/send-website-actions-to-tiktok/).
+Shown for a saved app, under **Integrations**, in an account that **Connect with TikTok** is offered to. TikTok sees the tap on your ad and nothing after it. With a connection, AdTo sends each download button press or form on your website that followed a tap from a TikTok ad to your own TikTok pixel, so the campaign can optimise for it. App installs are not sent. The whole setup and why some actions are held back are in [Send website actions to TikTok](/guides/send-website-actions-to-tiktok/).
 
 Connect with TikTok is the only way to connect, and the card is there only where it is offered: hosted AdTo is opening it account by account, and a self-hosted server needs its own TikTok for Business developer app. In any other account, and in a test environment, the app page has no TikTok Events API card. An app connected earlier keeps its card, without **Connect again**.
 

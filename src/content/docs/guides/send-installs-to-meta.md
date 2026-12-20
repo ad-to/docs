@@ -13,11 +13,13 @@ It works with the SDK your app already has, and it is off until you connect an a
 
 1. Meta adds its click id, `fbclid`, to the link's URL when someone taps your ad. AdTo already stores it on the tap.
 2. The person installs the app, and AdTo credits the install to that tap as usual.
-3. AdTo sends one event to your dataset: the name you chose (`Lead` by default), the install's time, and Meta's click id in the `fbc` form Meta matches on, with [other details that help Meta match it](#help-meta-match-more-installs).
+3. AdTo reports the install to your dataset under the event name you chose (`Lead` by default), so Meta can credit the right ad. You can [help Meta match more installs](#help-meta-match-more-installs).
 
 Only installs AdTo credited to a tap are sent. An organic install, or one whose tap had no `fbclid`, is never sent.
 
 ## Connect an app
+
+**Before you connect:** You are responsible for having a lawful basis and obtaining any permissions required by Meta's Business Tools Terms and applicable law. On iOS, obtain App Tracking Transparency permission before tracking users. AdTo does not check their tracking permission or country before reporting eligible events to Meta.
 
 You need a Meta dataset (the pixel your ad account already uses is one) in a business portfolio you have full control of.
 
@@ -77,7 +79,7 @@ Meta matches an install on the click id, and on what it knows about the person. 
 - **Identify early.** After an install, AdTo waits up to ten minutes for your app to identify the person. It sends the install as soon as the app does, else after the ten minutes with what it has. Meanwhile the card counts the install as waiting.
 - **Shared links are the exception.** On a [shared landing page](/sdk/web/#the-link-that-brought-the-visitor-keeps-the-install), the link that gets the credit may be one someone else tapped and shared. AdTo then sends the install without the customer's details, and without waiting.
 
-AdTo never sends a device ID or advertising ID. The [privacy policy](https://adto.app/privacy) describes what the hosted service sends to Meta.
+The [privacy policy](https://adto.app/privacy) describes what the hosted service sends to Meta.
 
 ## What is held back
 
@@ -94,13 +96,13 @@ Each install that came from a Meta ad tap and was **not** sent is counted on the
 
 An install held back stays held back. An install that is still waiting to be sent (the app has not identified the person yet, Meta was unreachable, or the connection was paused) is checked again before every attempt, so a device you add to the test list meanwhile is held back.
 
-The install's country and the iPhone tracking prompt hold nothing back. You are responsible for what your users must agree to before data about them is shared with Meta, under Meta's Business Tools Terms and Apple's App Tracking Transparency rules; AdTo does not check it. Rows logged before 20 December 2026 may still give a country or tracking permission as their reason.
+The install's country and the iPhone tracking prompt hold nothing back. Rows logged before the 20 December 2026 update may still give a country or tracking permission as their reason.
 
 ## Sign-ups (CompleteRegistration)
 
 **Also send CompleteRegistration when your app identifies the user** sends Meta's `CompleteRegistration` website event once per install: the first time your app [identifies](/sdk/events/#identify) its user on it, whether that is a new sign-up or a login. It is off by default, and only a first identification within 167 hours of the install counts.
 
-The event is built from the install's own ad tap, like the install event: the Meta click id (`fbc`), the tapping browser's user agent and the link's URL. It carries the customer's details as the install event does, and does not wait. Its `event_id` is `reg_` followed by the install id, so a retry is counted once. Its time is the time of the identification, or of the install if the app identified the person first. The same hold-back rules as for installs apply, and are checked again before every send and retry. A second identify, a later customer on the same install, or turning the switch on later sends nothing more.
+The sign-up uses the same credited ad tap as the install and does not wait for further identification. The same [shared-link exception](#help-meta-match-more-installs) applies. Its `event_id` is `reg_` followed by the install id, so a retry is counted once. Its time is the time of the identification, or of the install if the app identified the person first. The same hold-back rules as for installs apply, and are checked again before every send and retry. A second identify, a later customer on the same install, or turning the switch on later sends nothing more.
 
 Two things to know before you turn it on:
 
@@ -121,7 +123,7 @@ Meta needs about 50 results a week in an ad set to finish learning; with fewer s
 
 Only [purchases](/sdk/revenue/) AdTo has verified are sent: an App Store purchase from Apple's server notification or from the signed transaction your app sends, a Google Play one-time purchase confirmed by Google's notification, or a purchase RevenueCat reports. A Google Play notification alone cannot tell a trial from a paid start, so Play trials and subscriptions need RevenueCat.
 
-Each event is built from the same ad tap (`fbc`, the browser's user agent and the link's URL), with its own `event_id` and the time of the purchase. It adds the product ID and the store's order ID when known, and the value and currency when the currency is known (a trial's value is 0). An App Store subscription also carries the original transaction ID, as `subscription_id`. A Google Play purchase token is never sent.
+Each event uses the install's credited ad tap, its own event ID and the time of purchase. A trial has zero value. When another tap lends the install its credit, the event excludes personal details and the subscription ID.
 
 The [hold-back rules](#what-is-held-back) for installs apply. Also not sent: App Store and RevenueCat sandbox purchases, renewals and refunds, [web purchases](/sdk/revenue/) (your checkout's pixel may already have reported them), a paid event with no known currency, a trial or subscription bought before the install, and a purchase more than 167 hours old. A refund stops an event that is still waiting. A web trial or first subscription still counts as the install's first, so a later store one is not sent.
 
@@ -136,7 +138,7 @@ The code is used for that one test event only. AdTo stores it nowhere, so there 
 
 Meta's documentation says events sent with a code "are not dropped": they show under Test events **and** are processed like any other event. So the test event is one real event of the name you chose, in your dataset. It carries no click id, so it is credited to no ad.
 
-The test event names no install or tap and carries no customer details. It includes the requesting browser's user agent and, if available, its IP address. It is never sent a second time. If Meta answers it by refusing the login itself, the connection pauses as it does after any send (see below), and the card shows it.
+The test event names no install, tap or customer. It is never sent a second time. If Meta answers it by refusing the login itself, the connection pauses as it does after any send (see below), and the card shows it.
 
 ## When Meta refuses
 
