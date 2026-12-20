@@ -177,7 +177,8 @@ whenever a claim, refund or exchange rate changes a row later).
 law does.** `adto.js` stores its click id in a 30-day
 first-party cookie, waits for `adto.consent(true)` in the EU and EEA, the UK,
 Switzerland, Jersey, Guernsey and the Isle of Man, treats Global Privacy Control
-as a no, and uses its own key kind (`adto_site_`), one per account. *Rejected:*
+as a no unless the visitor said yes (a saved `adto_consent=1` or
+`adto.consent(true)`), and uses its own key kind (`adto_site_`), one per account. *Rejected:*
 `sessionStorage`, which loses the click when the visitor comes back in a new
 tab, and consent in the EU only.
 *Note (2026-10-15):* an account can hold up to 10 active site keys, each with
@@ -187,7 +188,7 @@ UTM values and the ad click id from the current page's own URL onto the link.
 *Note (2026-12-11):* the same holds for the AdTo click id on that URL, which
 it adds as `adto_via` (decision 35).
 It stores nothing, so the cookies, and with them later pages and visits, still
-wait for consent, and a no or Global Privacy Control switches it off. This was
+wait for consent, and a no, or Global Privacy Control without a yes, switches it off. This was
 chosen without legal advice.
 
 **23. An in-app `handleUrl` open counts as an open, not a click.** The

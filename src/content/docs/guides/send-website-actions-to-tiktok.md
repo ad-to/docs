@@ -154,7 +154,7 @@ TikTok's terms make you responsible for having a lawful basis, which in the EEA,
 **Also send actions of visitors in the EEA, the UK, the Crown Dependencies and Switzerland who agreed** changes that: such an action is then sent when your page reported the visitor's consent, and held back otherwise. A page reports it in one of two ways:
 
 - It calls [`adto.consent(true)`](/sdk/web/#consent) for that visitor, from your consent banner. This is consent reported visitor by visitor.
-- Its script tag says `data-consent="granted"`. adto.js then reports consent for **every** visitor of the page, without asking. Use it only when your site has already collected consent for sharing with TikTok before the page loads adto.js: with that setting your site states that it did, and you are responsible for it. Calling `adto.consent(false)` stops reporting and clears queued events. Global Privacy Control counts as a refusal unless the visitor already has a saved grant or your page calls `adto.consent(true)`. The `granted` script setting alone does not override a refusal.
+- Its script tag says `data-consent="granted"`. adto.js then reports consent for **every** visitor of the page who has not refused, without asking. Use it only when your site has already collected consent for sharing with TikTok before the page loads adto.js: with that setting your site states that it did, and you are responsible for it. Calling `adto.consent(false)` stops reporting and clears queued events. Global Privacy Control counts as a refusal unless the visitor already has a saved grant or your page calls `adto.consent(true)`. The `granted` script setting alone does not override a refusal.
 
 Turn the switch on only if your site collects that consent.
 
