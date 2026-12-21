@@ -27,7 +27,7 @@ What `initialize` does, in order:
 
 1. Loads the persisted SDK state (customer id, the `enabled` flag, install id).
 2. Starts the event queue and sends the device ping (the first initialize of each UTC day), unless the user opted out.
-3. Subscribes to incoming links and processes the link that launched the app, while **at the same time** registering the install if this is the first launch. The call resolves when both are done.
+3. Subscribes to incoming links and starts handling the link that launched the app, while **at the same time** registering the install if this is the first launch. The call resolves when the install registration is done. It does not wait for the link to resolve: the link has 4 seconds, and `onLinkClick` can emit it before or after `initialize` returns.
 4. Schedules the launch-time late claims (a referrer that was not definitive, an Apple Search Ads token that was not ready) in the background.
 
 Rules:
@@ -85,7 +85,7 @@ For https forms only the first path segment is read as the slug; the rest of the
 Two entry points deliver the same objects:
 
 - `onLinkClick`, a broadcast stream of `AdtoLinkClick` for links that arrive while the app runs **and** for the cold-start link.
-- `getInitialLink()`, a future with the link that launched the app, or `null`.
+- `getInitialLink()`, a future with the link that launched the app, or `null`. If the platform does not answer within 1.5 seconds, it returns a click with an `error`.
 
 ```dart
 adto.onLinkClick.listen(_handleLink);

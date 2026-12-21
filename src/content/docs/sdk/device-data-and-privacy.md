@@ -183,7 +183,7 @@ final on = await adto.isEnabled();
 await adto.setEnabled(true);       // resume
 ```
 
-`setEnabled(false)` stops the same requests as above, from the next call on; a request already on its way completes. Events stay held on the device, and link reports held since the last consent are dropped, so a later `setEnabled(true)` sends the events but never reports a link that arrived before the user said no.
+`setEnabled(false)` stops the same requests as above, from the next call on; a request already on its way completes. Events stay held on the device and link reports stay held in memory, and a later `setEnabled(true)` sends them.
 
 ## Local storage
 
