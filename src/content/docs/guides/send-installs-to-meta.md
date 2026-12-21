@@ -118,7 +118,7 @@ With customer details off, real install and sign-up events include no IP address
 | `external_id` | A SHA-256 hash of the customer ID. |
 | `em` | A SHA-256 hash of the email address, trimmed and lower-cased. |
 | `ph` | A SHA-256 hash of the phone number's digits, without a `(0)` or leading zeros. Only a number written with its country code (starting `+` or `00`) that has at least seven digits left is sent. |
-| `fn`, `ln` | SHA-256 hashes of the first and last word of the name, lower-cased and reduced to letters and their combining marks. An Arabic name written as two words, such as `عبد الله`, counts as one word, and the stretched letter `ـ` is dropped. A one-word name gives `fn` alone, and a name that holds an `@` is not sent. |
+| `fn`, `ln` | SHA-256 hashes of the first and last word of the name, lower-cased and reduced to letters and their combining marks. A name Arabic writes as two words counts as one: `عبد` joins the word after it, `الله` and `الدين` the word before, and `آل` after a first name joins the family name, so `عبد الرحمن` is one word. The stretched letter `ـ` is dropped. A one-word name gives `fn` alone, and a name that holds an `@` is not sent. |
 
 The customer is the first one your app [identified](/sdk/events/#identify) on that install, with their details as they are when the event is sent. A trial, subscription or purchase uses the customer linked to that purchase instead, and carries no customer fields when the purchase has none.
 
