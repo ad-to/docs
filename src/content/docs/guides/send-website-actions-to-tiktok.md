@@ -1,6 +1,6 @@
 ---
 title: Send website actions to TikTok
-description: Connect an app to TikTok's Events API with Connect with TikTok, so each download button press or form that followed a tap on your TikTok ad is reported to your pixel; what exactly is sent, what is held back and why, how to test it, and how to disconnect.
+description: Connect an app to TikTok's Events API with Connect with TikTok, so each download button press or form that followed a tap on your TikTok ad is reported to your pixel; what is held back and why, how to test it, and how to disconnect.
 sidebar:
   order: 6
 ---
@@ -16,7 +16,7 @@ It is off until you connect an app, save the page and switch sending on.
 1. TikTok adds its click id, `ttclid`, to the link's URL when someone taps your ad. AdTo stores it on the tap.
 2. The link sends the visitor on to your page, with AdTo's own click id in the address (`adto_click`).
 3. On that page the visitor presses the download button, and the page tells AdTo with [`adto.track`](/sdk/web/).
-4. AdTo sends one event to your pixel: `Download`, the time the visitor pressed, the page's address and TikTok's click id.
+4. AdTo reports the action to your pixel as `Download`.
 
 Only an action that followed a tap with a `ttclid` is sent. A visitor who came any other way is never sent.
 
@@ -81,6 +81,8 @@ A new connection sends nothing. The card lists what is still missing:
    ```
 
    `download` is the name the card expects by default; **The action's name on your page** changes it. The `event_id` is required: it is how AdTo tells a second press, a reload or a retry from a new action. With the id above, one tap on your ad counts as one download however often the button is pressed. An action without `event_id` is held back.
+
+   Where a visitor's country asks for consent, or the country is unknown, AdTo stores the action only when your page reports consent: see [Consent in Europe](#consent-in-europe).
 4. **Send a test event** ([below](#test-the-connection)), then turn on **Send actions to TikTok** and save. The switch cannot be turned on before TikTok has accepted a test event for this pixel.
 
 ### Choose the event
@@ -96,38 +98,11 @@ In TikTok Ads Manager, set the campaign's optimisation event to the one you chos
 
 ## What is sent
 
-One request per action, to `https://business-api.tiktok.com/open_api/v1.3/event/track/`, with the token in the `Access-Token` header:
-
-```json
-{
-  "event_source": "web",
-  "event_source_id": "CABC1234DEF567890GHI",
-  "data": [
-    {
-      "event": "Download",
-      "event_time": 1797077412,
-      "event_id": "5f0d2a7e-0f0b-4c66-9f1c-0f6f3a0f8c21",
-      "user": { "ttclid": "E.C.P.v3fQ2RHacdksKfofPmlyuStIIHJ4Af1tKYxF9zz2c2PLx1Oaw15oHpcfl5AH" },
-      "page": { "url": "https://www.example.com/get" }
-    }
-  ]
-}
-```
-
-| Field | Value |
-|---|---|
-| `event_source_id` | Your pixel's code. |
-| `event` | `Download`, or `Lead`. |
-| `event_time` | When the visitor acted, in seconds, on AdTo's clock. adto.js reports what the visitor's clock showed when they acted and when it sent the request; AdTo takes the difference from the time it received the request, so a visitor's clock that is hours wrong changes nothing. Never later than the time AdTo received it. |
-| `event_id` | The AdTo event's id, the same at every attempt, so TikTok counts the action once. |
-| `user.ttclid` | TikTok's click id, exactly as TikTok added it to the link when the ad was tapped. |
-| `page.url` | The page the action was reported from: its origin and path, without query string, fragment or trailing slash. |
-
-Nothing else about the person is sent: no IP address, no user agent, no device id, no advertising ID, no email or phone number (hashed or not), no customer id, no UTM or other campaign parameter, no revenue.
+For each eligible website action that followed a tap on your TikTok ad, AdTo reports the action and the ad tap to your own pixel so TikTok can credit the right ad. See the [privacy policy](https://adto.app/privacy).
 
 ## What is held back
 
-Each action that followed a TikTok ad tap and was **not** sent is counted on the card and kept in the delivery log with its reason.
+When AdTo holds back a stored action under one of the rules below, the card counts it and the delivery log shows why. An action that AdTo could not store because required consent was missing has no delivery-log entry.
 
 | Reason | Meaning | Can you change it? |
 |---|---|---|
@@ -139,24 +114,19 @@ Each action that followed a TikTok ad tap and was **not** sent is counted on the
 | The time is in the future or too old | The action waited more than 47 hours on the page before it was sent, or the page sent an invalid timestamp. A missing timestamp counts as the time AdTo received the action. | No |
 | A test device | The tap's device, or the device of an install credited to the tap, is on your [test devices](/start/fraud-rules/#test-devices) list. | Remove it from the list |
 | The destination changed | You picked another pixel while the action waited. An action is never sent to a pixel it was not made for. | No |
-| From the EEA, the UK, the Crown Dependencies or Switzerland | See [below](#consent-in-europe). | The consent switch |
-| The country is unknown | Consent cannot be ruled out. | The consent switch |
-| The page did not report the visitor's consent | The switch is on, and the page's request did not say the visitor agreed: the page did not call `adto.consent(true)` for this visitor, and its script tag does not say `data-consent="granted"`. | Call it when the visitor agrees |
 
-An action held back stays held back. An action that is still waiting to be sent (TikTok was unreachable, or the connection was paused) is checked again before every attempt, so a switch you turn off, or a device you add to the test list, holds it back.
+An action held back stays held back. An action that is still waiting to be sent (TikTok was unreachable, or the connection was paused) is checked again before every attempt, so a device you add to the test list meanwhile holds it back.
 
 A test environment's actions are never looked at.
 
 ### Consent in Europe
 
-TikTok's terms make you responsible for having a lawful basis, which in the EEA, the UK, the Crown Dependencies (Jersey, Guernsey and the Isle of Man) and Switzerland means the person's consent, before data about them is shared with TikTok. By default an action is held back when the visitor's country or the tap's country is in one of those places, or when neither is known.
-
-**Also send actions of visitors in the EEA, the UK, the Crown Dependencies and Switzerland who agreed** changes that: such an action is then sent when your page reported the visitor's consent, and held back otherwise. A page reports it in one of two ways:
+You are responsible for collecting any consent required before sharing website actions with TikTok. In the EEA, the UK, the Crown Dependencies and Switzerland, and when the visitor's country is unknown, AdTo stores a website action only when your page reports consent. Otherwise the action gets no delivery-log entry. Once an action is stored, TikTok reporting makes no further country or consent check. Your page can report consent in two ways:
 
 - It calls [`adto.consent(true)`](/sdk/web/#consent) for that visitor, from your consent banner. This is consent reported visitor by visitor.
 - Its script tag says `data-consent="granted"`. adto.js then reports consent for **every** visitor of the page who has not refused, without asking. Use it only when your site has already collected consent for sharing with TikTok before the page loads adto.js: with that setting your site states that it did, and you are responsible for it. Calling `adto.consent(false)` stops reporting and clears queued events. Global Privacy Control counts as a refusal unless the visitor already has a saved grant or your page calls `adto.consent(true)`. The `granted` script setting alone does not override a refusal.
 
-Turn the switch on only if your site collects that consent.
+Rows logged before the 20 December 2026 update may still give a country or missing consent as their reason.
 
 ## Test the connection
 
@@ -164,7 +134,7 @@ Turn the switch on only if your site collects that consent.
 2. Paste it into **Test event code** on the card and press **Send test event**.
 3. The card shows TikTok's answer, and the event appears under Test Events.
 
-AdTo uses the code for that one request and stores it nowhere, so a real action never carries it. The test event names no visitor: it carries the example click id from TikTok's own documentation, the page you saved and the time now.
+AdTo uses the code for that one request and stores it nowhere, so a real action never carries it. The test event names no visitor: it uses the example click id from TikTok's own documentation.
 
 A test event TikTok accepted marks the pixel as tested, which **Send actions to TikTok** needs. Changing the ad account or the pixel switches sending off until the new pixel is tested.
 
@@ -203,6 +173,5 @@ Disconnecting deletes the token and the log. What TikTok already received stays 
 
 - App installs and in-app events (TikTok takes those from its measurement partners only).
 - Purchases and revenue.
-- Hashed emails or phone numbers.
 - Actions on a page a TikTok ad opened directly, without an AdTo link in between: the `ttclid` then never reaches AdTo.
 - Counting an action once when TikTok's own browser pixel on the same page also sends it.
