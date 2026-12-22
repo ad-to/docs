@@ -153,7 +153,9 @@ A route meant for the app belongs in `adto_deeplink` (`?adto_deeplink=products/4
 
 ### Ad click ids
 
-An ad network adds its own id to the URL an ad opens: Google Ads `gclid` (or `gbraid` and `wbraid` on iOS), Meta `fbclid`, TikTok `ttclid`. A tap keeps these five in fields of their own as well, whatever the 20-key and 256-character limits above leave out: the first value of each, as the network wrote it, up to 1,024 characters. A longer one, an empty one or one with a control character is dropped, not cut, so a cut id never reaches a network.
+An ad network adds its own id to the URL an ad opens: Google Ads `gclid` (or `gbraid` and `wbraid` on iOS), Meta `fbclid`, TikTok `ttclid`, Snapchat `ScCid` (also read as `sccid`), X `twclid` and LinkedIn `li_fat_id`. A tap keeps these eight in fields of their own as well, whatever the 20-key and 256-character limits above leave out: the first value of each, as the network wrote it (Snapchat's is stored and returned as `sccid`), up to 1,024 characters. A longer one, an empty one or one with a control character is dropped, not cut, so a cut id never reaches a network.
+
+LinkedIn adds `li_fat_id` only when [enhanced conversion tracking](https://www.linkedin.com/help/lms/answer/a423304) is on in your Insight Tag settings.
 
 When the ad lands on your website and not on the link, [`adto.js`](/sdk/web/#ad-click-ids) carries the id from the landing page onto the link the visitor taps there.
 

@@ -68,7 +68,7 @@ Both periods include the same number of UTC days, with the last day counted up t
 
 ## KPI tiles
 
-**Summary** shows four tiles, by default **Clicks**, **Installs**, **Opens** and **Revenue**. The pencil on a tile lists the nine KPIs below; picking one shows it in that tile, and a KPI already in another tile is marked "shown". The choice is kept in this browser only.
+**Summary** shows four tiles, by default **Clicks**, **Installs**, **Opens** and **Revenue**. The pencil on a tile lists the ten KPIs below; picking one shows it in that tile, and a KPI already in another tile is marked "shown". The choice is kept in this browser only.
 
 Selecting a tile charts its metric in [the chart](#the-summary-chart) under the tiles, and an orange dot marks the tile. **Unique visitors** and **Referrals** have no chart, so their tiles cannot be selected.
 
@@ -83,6 +83,7 @@ Counts use the server's own timestamps, so an install counts in the window in wh
 | **Conversion** | `attributed installs ÷ clicks` | Attributed new installs divided by clicks, as a percentage with one decimal. Organic installs had no tap to convert, so they are left out. |
 | **Revenue** | `tracked conversions` | Net revenue of the window: purchases minus refunds, each converted into your revenue currency (Settings) with the exchange rate of its day. Amounts whose rate is not known yet count as 0 until the daily conversion run. |
 | **Leads** | `signup events` | Events whose type is `lead`. The automatic signup lead is recorded only on a first install, never on a reinstall (one that counts as a new install included) or an app update, so existing users signing in after an update do not count. |
+| **Trials** | `free trials started · {n} paid this period` | [Free trials](/sdk/revenue/#free-trials) started in the window, linked or not. "Paid this period" counts the trial conversions paid in the window, whenever their trial began. A second line gives the percent of the window's trials that have converted so far, so it grows as the trials end. Not shown by default; pick it with the pencil. |
 | **Opens** | `link re-opened the installed app` | App opens in the window: times a link opened an already installed app, as reported by the SDK. |
 | **Referrals** | `referred users who signed up` | Referrals recorded in the window whose referred user signed up (status `converted`). See [Referral programs](/guides/referral-programs/). |
 
@@ -94,8 +95,8 @@ With **Compare by** set to **Nothing**, a dashed gray line draws the [previous p
 
 | Control | What it does |
 |---|---|
-| **Show** | The metric: **Clicks** (the default), **Installs** (new installs), **Reinstalls**, **Opens**, **Conversion** (attributed installs ÷ clicks of each day), **Leads** or **Revenue**. Selecting a tile picks its metric here too. |
-| **Compare by** | **Nothing**, or any dimension [Breakdown](#breakdown) offers that the metric has data for. **Region**, **City** and **Browser** are stored on taps only, so Installs, Reinstalls, Leads and Revenue don't list them. The chart then draws the 5 largest values of that dimension over the window as lines, orange first, with a legend of each value and its total (no total for Conversion). When there are more, a note says "The 5 largest {dimension} values are shown." |
+| **Show** | The metric: **Clicks** (the default), **Installs** (new installs), **Reinstalls**, **Opens**, **Conversion** (attributed installs ÷ clicks of each day), **Leads**, **Trials** or **Revenue**. Selecting a tile picks its metric here too. |
+| **Compare by** | **Nothing**, or any dimension [Breakdown](#breakdown) offers that the metric has data for. **Region**, **City** and **Browser** are stored on taps only, so Installs, Reinstalls, Leads, Trials and Revenue don't list them. The chart then draws the 5 largest values of that dimension over the window as lines, orange first, with a legend of each value and its total (no total for Conversion). When there are more, a note says "The 5 largest {dimension} values are shown." |
 | **Add filter** | Opens a panel: **Filter on** (a dimension), **Values** (one or more of its values, searchable), then **Keep these** or **Leave these out**, and **Add filter**. Each filter becomes a chip such as "Country is EG, SA" or "Platform is not Desktop"; **×** removes it. One filter per dimension: adding another for the same dimension replaces it. Filters stay while you change the metric or the comparison, but are not saved. |
 
 Empty state, over the chart: "Nothing in this window. Try a longer range.", or "Nothing in this window with these filters. Try a longer range or remove a filter."
@@ -310,7 +311,7 @@ These counts include reinstalls. The lookup lifecycle (three inline attempts, ho
 
 Subtitle: "Leads, conversions and custom events your app sent with the AdTo SDK."
 
-The 12 most recent events of any type (`identify`, `lead`, `conversion`, `custom`), newest first. **This card ignores the time range**, and loads each time the Activity tab opens. Each row shows a type chip (green for `conversion`, orange for `lead`, gray otherwise), the event name (or the type when there is no name), `/{slug}` when the event is attributed to a link, and on the right either the amount in the event's own currency (a refund with a minus sign) when the event carries revenue, or the event's date.
+The 12 most recent events of any type (`identify`, `lead`, `conversion`, `custom`), newest first. **This card ignores the time range**, and loads each time the Activity tab opens. Each row shows a type chip (green for `conversion`, orange for `lead`, gray otherwise), the event name (or the type when there is no name), `/{slug}` when the event is attributed to a link, and on the right either the amount in the event's own currency (a refund with a minus sign) when the event carries revenue, or the event's date. A purchase that started a [free trial](/sdk/revenue/#free-trials) shows a blue `trial` label and "free"; the paid purchase that converted one shows a green `trial converted` label next to its amount.
 
 Empty state: "No events yet. Call `identify` or `trackConversion` in the SDK." See [Events](/sdk/events/).
 

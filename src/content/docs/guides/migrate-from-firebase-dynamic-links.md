@@ -1,6 +1,6 @@
 ---
 title: Migrate from Firebase Dynamic Links
-description: How Firebase Dynamic Links concepts, URL parameters, the REST API and the Flutter plugin map onto AdTo links, apps, adto_* parameters and the install verdict.
+description: How Firebase Dynamic Links concepts, URL parameters, the REST API, the Flutter plugin and the React Native module map onto AdTo links, apps, adto_* parameters and the install verdict.
 sidebar:
   order: 1
 ---
@@ -114,6 +114,53 @@ void _open(AdtoLinkClick click) {
 ```
 
 The SDK resolves the link, logs the in-app click and the app open itself. Route on `onLinkClick` or on `getInitialLink()`, not both: the stream already delivers the link that launched the app, once per process, so you do not need the duplicate handling FDL integrations often carried. See [Initialize and handle links](/sdk/initialize-and-handle-links/).
+
+## The React Native module
+
+| `@react-native-firebase/dynamic-links` | `react-native-adto` |
+|---|---|
+| `dynamicLinks().getInitialLink()` | `Adto.getInitialLink()` |
+| `dynamicLinks().onLink(listener)`, which returns an unsubscribe function | `Adto.onLinkClick(listener)`, which returns a subscription; call its `remove()` |
+| `DynamicLink.url` (a `string`) | `AdtoLinkClick`: `slug`, `username`, `linkResolution?.target`, `linkResolution?.iosDeepLinkPath` / `androidDeepLinkPath`, `clickParams` |
+| `DynamicLink.utmParameters` | `click.queryParameters.utm_source` on the opened URL; `click.clickParams?.campaign` for the link's `adto_campaign` |
+| `resolveLink(url)` | `Adto.resolveLink(username, slug)` |
+| `buildShortLink(DynamicLinkParameters(...), ShortLinkType)` | `Adto.createLink({ slug, target, ... })` and `Adto.createTempLink(...)` |
+| `buildLink(DynamicLinkParameters(...))` (long link) | No equivalent |
+| First open after an install from a link | `Adto.onAppInstalled`; `Adto.currentAppInstall` and `Adto.getAttributionData()` for later reads |
+
+```tsx title="Before: @react-native-firebase/dynamic-links"
+import dynamicLinks from '@react-native-firebase/dynamic-links';
+
+const data = await dynamicLinks().getInitialLink();
+if (data) open(data.url);
+const unsubscribe = dynamicLinks().onLink((data) => open(data.url));
+```
+
+```tsx title="After: react-native-adto"
+import { Platform } from 'react-native';
+import Adto from 'react-native-adto';
+
+// Subscribe first: the link that opened the app arrives during initialize.
+Adto.onLinkClick((click) => {
+  if (click.error) return;
+  const link = click.linkResolution;
+  const path =
+    Platform.OS === 'ios'
+      ? (link?.iosDeepLinkPath ?? link?.androidDeepLinkPath)
+      : (link?.androidDeepLinkPath ?? link?.iosDeepLinkPath);
+  const route = click.clickParams?.deepLink ?? path ?? click.slug;
+  openRoute(route);
+});
+Adto.onAppInstalled((install) => {
+  const route = install.routing?.deepLink ?? install.deepLink;
+  if (route) openRoute(route);                  // medium confidence or better
+  if (install.matched) creditInstall(install);  // guaranteed or high only
+});
+
+await Adto.initialize({ apiKey: 'adto_pub_…' });
+```
+
+The SDK resolves the link, logs the click and the open itself, and the first launch's verdict arrives on `onAppInstalled`. Route on `onLinkClick` or on `getInitialLink()`, not both: the stream already delivers the link that launched the app, once per process, so you do not need the duplicate handling FDL integrations often carried. Setup is on [React Native and Expo](/react-native/); for an Expo app, the [Expo setup guide](/react-native/expo/) goes from an empty app to the first attributed install.
 
 ## Deferred deep links
 

@@ -40,7 +40,7 @@ Members and owners can check the first registration form or open a saved app's *
 - **Registration and identifiers** check the app registration, iOS bundle and Team IDs, Android package and signing fingerprints. The two platforms have separate checks. A platform with nothing saved, while the other platform has identifiers, is **Skipped** with its association file and left out of the count, so an iOS-only or Android-only app can pass.
 - **Universal Links and App Links** check the account's generated files for this app, including path coverage and fingerprints. Use the live domain check below for reachability and [platform setup](/sdk/platform-setup/) for the native files.
 - **Test link** checks one permanent link bound to this app, with external ID `adto-setup-<app_id>`. **Create test link** makes it through the usual link form's API. **Copy test link** copies the URL without recording a tap. If the link is paused, expired or in Trash, fix it in [Links](/dashboard/links/). Once customers' devices pass all four checks, a missing, deleted, paused or expired test link is **Skipped**: you only need it to test a new build. A link with that external ID on another app still needs attention.
-- **Mobile SDK** shows the latest identified build reported in the last 7 days across this app's installs, events tied to those installs and clicks on its links. It compares stable versions with Flutter 1.4.1 or React Native 1.1.0. This check covers the whole app, independent of the device and time window.
+- **Mobile SDK** shows the latest identified build reported in the last 7 days across this app's installs, events tied to those installs and clicks on its links. It compares stable versions with Flutter 1.5.0 or React Native 1.1.0. This check covers the whole app, independent of the device and time window.
 - **Tap, install and open**, with a test device selected or in Test, show the latest server times in the window. The latest tap and open on links bound to this app each pass if they used the setup link. A different link is flagged. A browser tap without a device ID can appear for a selected phone once the server credits that tap to its install. An install must match the saved bundle or package for the platform, including any build suffix. Reinstalls are labeled and app updates are excluded. Tap the link again with the app in the background to get a link open.
 - **Attribution**, with a test device selected or in Test, checks the latest qualifying install's saved credit against the setup link. A route alone or an older credited install cannot pass it. The confidence comes from the recorded verdict.
 
@@ -150,7 +150,8 @@ Section text: "Package name and SHA-256 fingerprints generate your App Links fil
 | Field | What to enter | Rules |
 |---|---|---|
 | **Android package** | Placeholder `com.example.myapp`. | Same shape as the bundle ID. Error: `android_package must look like com.company.app`. |
-| **Play Store URL** | Placeholder `https://play.google.com/store/apps/details?id=…`. Where Android taps go when the app is not installed. | The host must be exactly `play.google.com`. Error: `android_store_url must be a play.google.com URL`. |
+| **Play Store URL** | Placeholder `https://play.google.com/store/apps/details?id=…`. Where Android taps go when the app is not installed. | The host must be exactly `play.google.com`. Error: `android_store_url must be a play.google.com URL`. AdTo keeps valid saved referrer fields after its own keys. |
+| **Tag campaigns for Play Console** | Off by default. Google Play redirects include the campaign name and the tap's `utm_source` and `utm_medium`. Missing values come from the link, then default to `adto` and `link`. AdTo skips the tags if the saved referrer has tracking fields or can't be merged. When these tags get credit, Firebase and Google Analytics report installs under the tap's source and medium with campaign `adto-<name>`. | See [Play Console campaigns](/links/play-console-campaigns/). |
 | **Android app scheme** | Placeholder `myapp`, with the `://` suffix. ⓘ "The android:scheme registered in the app's intent filters. Leave it equal to the iOS one if both platforms share a scheme." | The same rules and messages as the iOS scheme, prefixed `android_app_scheme`. |
 | **Facebook App ID (optional)** | Placeholder `1234567890123456`. ⓘ "The SDK reads it from here at start-up and uses it for Meta's on-device install referrer (Facebook and Instagram apps, Android). A fbAppId set in AdtoConfig in your app takes precedence." | Free text, trimmed. Served to the SDK by `GET /api/v1/sdk-config`. See [Deterministic attribution](/sdk/deterministic-attribution/). |
 | **SHA-256 fingerprints (one per line)** | Placeholder `AA:BB:CC:…`. Hint: "Include your release / Play App Signing key, not only the debug key." | Each line must be 32 hex byte pairs separated by colons. Values are stored in uppercase; blank lines are dropped. Error: `SHA-256 fingerprints must be 32 hex byte pairs separated by colons (AA:BB:…)`. |
@@ -197,14 +198,14 @@ Shown for a saved app. **Turn on store notifications** creates the app's two URL
 
 | Item | Meaning |
 |---|---|
-| **App Store Server Notifications URL** | Paste it in App Store Connect → the app → App Information → App Store Server Notifications, Version 2. Needs the app's iOS bundle ID. |
+| **App Store Server Notifications URL** | Paste it in App Store Connect → the app → App Information → App Store Server Notifications, Version 2, for Production; for Sandbox, paste the URL from your [test environment](/dashboard/settings/#test-environment). Needs the app's iOS bundle ID. |
 | **Google Play Pub/Sub push endpoint** | The endpoint of a Pub/Sub push subscription on the topic named in Play Console → Monetization setup, with authentication on. Needs the app's Android package. |
-| **Pub/Sub service account** | The service account of that subscription. **Save account** stores it; pushes signed for any other account are refused. |
+| **Pub/Sub account** | The service account of that subscription. **Save** stores it; pushes signed for any other account are refused. |
 | **New URLs** | Replaces both URLs after a confirmation; the old ones stop working at once. |
 | **Turn off** | Deletes both URLs after a confirmation. |
-| **Refresh** | Reloads the list below. |
+| **Deliveries** | Shows the last 20 notifications for this app, including any from a previous source. **Refresh** reloads the list. |
 
-Below the buttons, the last 20 notifications: time received, store, notification type (with subtype and a non-production environment), transaction id, and the result (`recorded`, `updated`, `duplicate`, `ignored`, `unmatched`, `test`, `rejected`). What each notification records is on [Revenue](/sdk/revenue/#store-notifications).
+Each row shows the time received, store, notification type (with subtype and a non-production environment), transaction id, and the result (`recorded`, `updated`, `duplicate`, `ignored`, `unmatched`, `test`, `rejected`, `sandbox`). A RevenueCat event also shows the store if the webhook supplied one and AdTo logged it. What each notification records is on [Revenue](/sdk/revenue/#store-notifications).
 
 ### Meta ads
 
@@ -220,6 +221,71 @@ Shown for a saved app, under **Integrations**. An Android install from a Faceboo
 With a key saved, each new install's referrer is opened as it arrives (or when a late claim first brings it), and the app's earlier installs are opened once, in the background. Meta's record is stored on the install: campaign, ad set and ad with their ids and names, the ad account, the objective, and the platform and placement (for example `instagram` and `instagram_reels`). Meta's long ids are kept exactly, as text. The verdict the app received doesn't change, and nothing is sent to webhooks. A referrer from another Meta app's ads, or one Meta didn't encrypt, stays as it is.
 
 The key belongs to the Meta app the ads run under, which isn't always the one in the **Facebook App ID** field above. Each Meta referrer names its Meta app, so a key that opens none of them is the wrong one.
+
+### Meta Conversions API
+
+Shown for a saved app, under **Integrations**, in an account that **Connect to Meta** is offered to. Meta sees the tap on your ad and nothing after it. With a connection, AdTo sends each new install it credited to a tap from a Facebook or Instagram ad to your own Meta dataset, so the campaign can count installs and optimise for them. The whole setup, how to [help Meta match more installs](/guides/send-installs-to-meta/#help-meta-match-more-installs) and why some installs are held back are in [Send installs to Meta](/guides/send-installs-to-meta/).
+
+Connect to Meta is the only way to connect, and the card is there only where it is offered: hosted AdTo is opening it account by account, and a self-hosted server needs its own Meta app. In any other account, and in a test environment, the app page has no Meta Conversions API card. An app connected earlier keeps its card, without **Connect again**.
+
+Before the app is connected the card holds one button:
+
+| Item | Meaning |
+|---|---|
+| **Connect to Meta** | Opens Meta's login. You choose your business and the dataset AdTo may send to. AdTo asks for no ad account and no Page. |
+| **Pick the dataset installs go to** | After the login: the business by name, and its datasets by name, ID and last event. Pick one and press **Connect**; AdTo reads the dataset with the login first and says so when the login may not use it. The list waits 15 minutes; after that the login can no longer be used, and the next scheduled run deletes it and asks Meta to end its token. One exception to the list: until Meta has reviewed AdTo's app it may refuse to list the datasets, and a **Dataset ID** field then takes the ID instead, which AdTo checks with the login. When Meta only fails to answer, the card says **Meta didn't answer** and offers **Try again**, with nothing to type. **Cancel** deletes the login and asks Meta to end its token. |
+
+Once connected, the card has one switch at the top and three tabs:
+
+| Item | Meaning |
+|---|---|
+| **Sending** | The switch at the top, labelled **Off**, **Paused** or **Sending**. Off keeps the connection and sends nothing. |
+| **Results** | The events sent in the last 7 days by kind (installs, sign-ups, trials, subscriptions and purchases), held back by reason, failed and waiting, the last 24 hours and the last send; **Match score out of 10** with **Details** and **Refresh**; the ad sets that use the events, or a strip "No ad set uses these events yet" with **Set up in Ads Manager** when none does; **Recent sends** and **All sends**. See [Results](/guides/send-installs-to-meta/#results). |
+| **Events** | What is sent. **New installs** are sent **Always**, under the name in **Send as** (`Lead` by default; **Save** saves a change). **Send a test event** opens **Test event code**, **Send test** and **Open Test events**. See [Choose the event name](/guides/send-installs-to-meta/#choose-the-event-name) and [Test the connection](/guides/send-installs-to-meta/#test-the-connection). |
+| **Sign-ups** | Off by default. Adds one [sign-up event](/guides/send-installs-to-meta/#sign-ups-completeregistration) per install. |
+| **Trials and payments** | Off by default. Adds `StartTrial`, `Subscribe` and `Purchase` events: see [Trials, subscriptions and purchases](/guides/send-installs-to-meta/#trials-subscriptions-and-purchases). |
+| **Connection** | The business and the dataset by name and ID, and the member who connected, with the date. No person's Facebook name: the access belongs to the business. No token is shown, in whole or in part. |
+| **Change dataset** | Lists the business's datasets again and saves another one. It must be one Meta lists at that moment; a typed ID is taken only where Meta refuses AdTo's app the list, as above. |
+| **Connect again** | The login once more: after a pause, or to choose another business. Your settings stay, and AdTo asks Meta to end the earlier login's token. |
+| **Disconnect** | After a confirmation, deletes the token, the business and dataset details and the log, and asks Meta to end the token. The card says what came of it: AdTo asks again for up to 24 hours if Meta does not answer, and does not ask again if Meta [refuses](/guides/send-installs-to-meta/#disconnect). Unless access had already ended, the card links to **Connected apps** in Meta Business Settings, where you can remove AdTo from the business itself. That ends its access for every app connected with that business. |
+| **Send a test event** | On the **Events** tab. Press it, then paste into **Test event code** the code from the dataset's **Test events** tab in Events Manager, which **Open Test events** opens, and press **Send test**. AdTo sends one event with the code now and shows Meta's answer. The code is used for that one event only and not stored, so no real install carries a code. Meta counts it as one real event, named `AdToTest`, and credits it to no ad. **Send test** is disabled until a code is pasted, and while the event name has an unsaved change. |
+| **Resume** | In the note when Meta refuses the dataset: ends that pause and sends what waited. A login Meta no longer accepts offers **Connect again** instead. |
+
+An amber note "Sending is paused" appears when Meta refuses the login or the dataset. Nothing is sent while it shows; waiting events older than 167 hours are not sent. When Meta refuses the dataset, the note has **Resume**: press it, change the dataset on the **Connection** tab, or connect again. When the note reads "Meta no longer accepts AdTo's access to this business", or says that Meta asked AdTo to delete the data of the login that connected the app, AdTo has deleted that login's token and kept the dataset, the settings and the log: press **Connect again**. Saving a setting does not resume it. The card is unavailable in support mode.
+
+### TikTok Events API
+
+Shown for a saved app, under **Integrations**, in an account that **Connect with TikTok** is offered to. TikTok sees the tap on your ad and nothing after it. With a connection, AdTo sends each download button press or form on your website that followed a tap from a TikTok ad to your own TikTok pixel, so the campaign can optimise for it. App installs are not sent. The whole setup and why some actions are held back are in [Send website actions to TikTok](/guides/send-website-actions-to-tiktok/).
+
+Connect with TikTok is the only way to connect, and the card is there only where it is offered: hosted AdTo is opening it account by account, and a self-hosted server needs its own TikTok for Business developer app. In any other account, and in a test environment, the app page has no TikTok Events API card. An app connected earlier keeps its card, without **Connect again**.
+
+Before the app is connected the card holds one button:
+
+| Item | Meaning |
+|---|---|
+| **Connect with TikTok** | Opens TikTok's authorization page. You tick the ad accounts AdTo may use. AdTo asks to read the ad account and its pixels and to report events; it cannot create or change ads. |
+| **Pick the ad account** and **Pick the pixel actions go to** | After the login: the ad accounts by name and ID, and the pixels of the one you pick. Press **Connect**; AdTo asks TikTok about both again at that moment, and connects nothing when TikTok gives no answer. When TikTok gives no answer for the pixels, or stops part way, the card says so and offers **Try again**; the pixels it listed before stay on show. The list waits 15 minutes; after that the login can no longer be used, and the next scheduled run deletes it and asks TikTok to end its token. An ad account without a pixel offers **Connect without a pixel**: nothing is sent until one is picked. **Cancel** ends the login at TikTok and deletes it. |
+
+Once connected:
+
+| Item | Meaning |
+|---|---|
+| **Connected to TikTok** | The ad account and the pixel by name and ID, and the member who connected, with the date. No token is shown, in whole or in part. The title also says whether sending is on. |
+| **Change ad account or pixel** | Lists the login's ad accounts and pixels again and saves another one. Sending switches off until the new pixel has taken a test event. |
+| **Connect again** | The login once more: after a pause, or to authorise another ad account. Your settings stay, and AdTo asks TikTok to end the earlier login's token. |
+| **Disconnect** | After a confirmation, deletes the token, the ad account and pixel details and the log, and asks TikTok to end the token. The card says whether TikTok confirmed; when TikTok gave no answer, AdTo keeps asking for up to 24 hours. It then links to the page at TikTok where you see what you have authorised. |
+| **Send each action as** | The TikTok event: `Download`, or `Lead` for a form the visitor sent. |
+| **The action's name on your page** | The name your page gives the action in `adto.track()`, `download` by default. |
+| **The page with the button or the form** | The https address of that page, on a site of one of your site keys. Only actions reported from it are sent. |
+| **Send actions to TikTok** | Off keeps the connection and sends nothing. It can be turned on once a pixel is picked, the page is saved and TikTok has accepted a test event for the pixel. |
+| **Save** | Saves the settings. **Save and resume** when the connection is paused for its ad account or pixel. |
+| **Test event code** and **Send test event** | The code from TikTok Events Manager → your pixel → Test Events. AdTo sends one event with it now and shows TikTok's answer. The code is used for that one event and not stored. If TikTok answers by refusing the login itself, the connection pauses and the card shows it. |
+
+While sending is off, a short list above the form says what is still missing: a pixel, the page, a test event, the switch.
+
+An amber note "Sending is paused" appears when TikTok refuses the login, the ad account or the pixel. Nothing is sent while it shows; waiting actions older than 47 hours are not sent. When TikTok no longer accepts AdTo's access, AdTo has deleted that login's token and kept the settings and the log: press **Connect again**. Saving a setting does not resume it. When TikTok refuses the ad account or the pixel, change it or save again.
+
+Below the form: actions sent in the last 24 hours and 7 days, how many are waiting now, how many failed or were held back (and why) in the last 7 days, the latest rows with TikTok's answer, and a count of the installs AdTo credited to taps from TikTok ads in the last 7 days (counted here, sent nowhere). The card is unavailable in support mode.
 
 ### Fraud rules
 

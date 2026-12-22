@@ -1,6 +1,6 @@
 ---
 title: Scheduled jobs and retention
-description: AdTo's two scheduled jobs, what each one runs, how the daily rollups are built, and exactly which rows and columns the daily retention sweep deletes, nulls or keeps.
+description: AdTo's three scheduled jobs, what each one runs, how the daily rollups are built, and exactly which rows and columns the daily retention sweep deletes, nulls or keeps.
 sidebar:
   order: 4
 ---
@@ -9,11 +9,11 @@ AdTo runs three scheduled jobs, on UTC time:
 
 | Expression | Fires | Runs |
 |---|---|---|
-| `* * * * *` | Every minute | Webhook retries only |
-| `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups and webhook retries |
-| `17 3 * * *` | Daily at 03:17 UTC | The same, then the expired temporary links' delete, the deleted-link anonymization, the webhook delivery-log purge, the exchange rates and, once the rollups are done, the retention sweep |
+| `* * * * *` | Every minute | Webhook retries, the installs waiting to go to Meta, the website actions waiting to go to TikTok, the check of Facebook and TikTok logins that are due, the delete of unfinished ones and the tokens still to end at Meta and TikTok, nothing else |
+| `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups, webhook retries, the installs waiting to go to Meta, the actions waiting to go to TikTok, the check of Facebook and TikTok logins, the delete of unfinished ones, the tokens still to end at Meta and TikTok, unfinished large CSV exports, custom-domain checks, apps' store icons, unfinished Meta referrer backfills and, where there is a demo account, its data |
+| `17 3 * * *` | Daily at 03:17 UTC | The hourly list without the demo data, then the expired temporary links' delete, the deleted-link anonymization, the webhook, Meta and TikTok delivery-log purges, the renewal of Meta tokens that expire, the purge of old export files, device names, the quiet-source emails, the monthly active users count, the exchange rates and, once the rollups are done, the retention sweep |
 
-The code branches on the expression: `* * * * *` runs the webhook retries and returns; `7 * * * *` returns after the Apple Search Ads pass and the rollups; any other expression runs everything. The jobs run inside `waitUntil`, so a failure in one does not stop the others, except that the retention sweep waits for the rollup build. There is no job-level logging beyond console warnings.
+The code branches on the expression: `* * * * *` runs the webhook retries, the Meta and TikTok retries, the check of Facebook and TikTok logins and the delete of unfinished ones, and returns; `7 * * * *` returns after the rest of its row; any other expression also runs the daily tasks. The jobs run inside `waitUntil`, so a failure in one does not stop the others, except that the retention sweep waits for the rollup build. There is no job-level logging beyond console warnings.
 
 ## Apple Search Ads retry (both triggers)
 
@@ -65,6 +65,108 @@ The Node server logs a run of the minute trigger only when it fails. See [Webhoo
 DELETE FROM webhook_deliveries WHERE created_at < <now minus 30 days>
 ```
 
+## Installs sent to Meta (every trigger, and a daily purge)
+
+`retryDueMetaDeliveries` (`apps/worker/src/metacapi.ts`) takes up to 100 rows of `meta_capi_deliveries` that are `pending`, due and not held by another sender, for connections that are on and not paused, checks each against the hold-back rules again, and sends it to Meta once. A failure Meta may recover from is tried again 1, 5, 30 and 120 minutes, then 12 and 24 hours later, then daily, until the event is 167 hours old. A refused token or dataset pauses the app's connection. See [Send installs to Meta](/guides/send-installs-to-meta/).
+
+Daily:
+
+```sql
+DELETE FROM meta_capi_deliveries WHERE created_at < <now minus 30 days, or RETENTION_DAYS when shorter>
+UPDATE meta_capi_deliveries SET status = 'failed' WHERE status = 'pending' AND event_time < <now minus 167 hours>
+```
+
+## Facebook logins (every trigger, and a daily renewal)
+
+Only on a server with a Meta app (`META_APP_ID` and `META_APP_SECRET`; `META_LOGIN_CONFIG_ID` is needed for new logins only), and only for connections made with [Connect to Meta](/guides/send-installs-to-meta/#connect-to-meta).
+
+`checkDueMetaConnections` (`apps/worker/src/metaconnect.ts`) takes up to 20 such connections that still hold a token and were last checked 30 minutes ago or never: switched on or off, running or paused for their dataset. For each it makes up to three calls to Meta: `debug_token`, with the server's own app token, asks whether Meta still accepts the connection's token, and, for a connection that is not paused, the Dataset Quality API gives the ad sets that use the events and then Meta's match score for each event, both stored on the row for the card's **Results** tab. An answer of "not valid" pauses the connection, as a refused send does, and deletes the token from the row: it is dead, and only a new login resumes. The same happens when the Dataset Quality read itself is refused for the token (Meta's error 190). So a customer who removes AdTo in Meta Business Settings is noticed within about half an hour without an install having to fail. The 30 minutes are chosen with Meta's rule for Marketing API access in mind, which counts an app's calls.
+
+When Meta cannot be reached (no response, a 5xx, or its error 1 or 2), nothing is paused and the connection is not counted as checked, so the next run asks again. The panel keeps what Meta last said, with its own time, and the failure is stored beside it (`in_meta_failed_at`, `in_meta_error`) until the next answer.
+
+Also on every trigger, `purgeMetaPending` takes the logins nobody picked a dataset for once their 15 minutes are over (within a minute where the minute trigger runs, within the hour otherwise), 20 a run. The rows are deleted first, and in the same step each token goes to the queue below; then Meta is asked to end each one, unless a connection or another waiting login holds the same token, so no working token is left behind:
+
+```sql
+SELECT * FROM meta_oauth_pending WHERE expires_at < <now> ORDER BY expires_at LIMIT 20
+-- per app, in one step (on Postgres it starts with that app's lock, see below):
+INSERT INTO token_revoke_queue (network, token_hash, token_enc, …) SELECT 'meta', token_hash, token_enc, … FROM meta_oauth_pending WHERE app_id = ? AND id IN (<that app's rows>)
+DELETE FROM meta_oauth_pending WHERE app_id = ? AND id IN (<that app's rows>) RETURNING token_hash
+-- then GET /oauth/revoke for each token deleted that nobody else holds; an answer deletes its queue row
+```
+
+The check, the daily renewal below and the ending of tokens need only `META_APP_ID` and `META_APP_SECRET`: a server that unset `META_LOGIN_CONFIG_ID` to stop offering the login still looks after the apps that are connected, and logs nothing about it. On a server where apps are connected and `META_APP_ID` or `META_APP_SECRET` is no longer set, the check does nothing and logs an error that names the missing setting and what has stopped, once an hour (each running server keeps its own time): logins are not checked or renewed, and a token AdTo lets go of waits in the queue below. Without `META_APP_ID` alone installs are still sent. Without `META_APP_SECRET` they wait: each attempt Meta refuses is retried on the usual schedule until the secret is back or the event is 167 hours old.
+
+### Tokens still to end at Meta (every trigger)
+
+Whenever AdTo lets go of a token (Disconnect, a deleted app, a login given up, replaced or left unfinished, a new login on a connected app, Meta's data deletion callback, a renewal that found its connection changed), the row that held it is deleted or emptied first, and in that same database step the token is put in `token_revoke_queue`: the network (`meta`), the token's keyed hash and the token encrypted with the account-key vault. A row names no account and no app. Meta is asked straight after. Three answers delete the row: Meta ended the token (`success`); Meta no longer accepts it (code 190 or 102 at HTTP 400), so access has already ended; or Meta refuses to end it. A refusal is a permission error (code 10 or 200–299, at any HTTP status, even 500) or another error code of Meta's that is none of the unanswered cases below. It is not retried, and the server logs `TOKEN NOT ENDED`: the token may still work until AdTo is removed under Connected apps in Meta Business Settings, which ends AdTo's access for every app connected with that business. So the table is empty unless a question went unanswered: Meta was not reached, timed out, answered with a server error (or its error 1 or 2) or a rate limit, refused the server's own app ID, secret or `appsecret_proof`, said 190 or 102 with a status other than 400, sent back something that is not its own answer (an error without a Meta error code, such as an error page or a redirect, or a 200 that does not say `success`), or the server has lost `META_APP_ID` or `META_APP_SECRET` and cannot ask. The server logs why each time.
+
+Every step that changes which rows hold an app's tokens (the dataset pick, a settings save, Disconnect, deleting the app, Cancel, this purge, a new login, a pause that ends a login, the renewal's swap) takes that app's turn first, so two of them never cross. On D1 a batch runs alone already. On Postgres a batch is a READ COMMITTED transaction, and its first statement is a transaction lock named for the app:
+
+```sql
+SELECT pg_advisory_xact_lock(hashtextextended('token-holders:meta:<app id>', 0))
+```
+
+The lock writes no row and is released by the commit. A second step for the same app waits there, and then reads what the first one committed; each step picks the rows it queues and deletes with its own statements, not from an earlier read. A step Postgres stops for a deadlock or a serialization failure runs once more; if that fails too, the request answers `409 connection_busy` with nothing changed, and a job leaves the rows for its next run.
+
+`retryQueuedRevokes` (`apps/worker/src/tokenrevoke.ts`) asks again about up to 10 such rows a run: 1, 2, 4, 8, 16 and 32 minutes after the try before, then every hour. No try is set later than 24 hours after the token was let go of: a longer wait is cut short, so the last one is due at that mark. Before each try it checks whether a connection, or a login still inside its 15 minutes, holds a token of the same hash; then the token is in use again, the row is deleted and Meta is not asked. After 24 hours without an answer the row is deleted and the server logs `TOKEN NOT ENDED`, without the token: it may still work at Meta until AdTo is removed under Connected apps in Meta Business Settings (for every app connected with that business). With no rows the job is one empty read.
+
+A token can be let go of again while its row still waits: Meta gave the same token to a later login, or two apps held one token. The row then stays one row and keeps `created_at`, so its 24 hours do not start over; `attempts` goes back to 0 and `next_at` is set anew, always to a time the row did not have. Each try deletes or updates the row only as it read it (`AND next_at = <as read>`). So a try that found the token still held, a moment before its holder let go, does not delete the row that holder has just queued again: the request that let go asks Meta at once.
+
+```sql
+SELECT * FROM token_revoke_queue WHERE next_at <= <now> ORDER BY next_at LIMIT 10
+-- for each: GET /oauth/revoke unless the token is held again; then
+DELETE FROM token_revoke_queue WHERE network = ? AND token_hash = ? AND next_at = <as read>            -- answered, held again, or 24 hours old
+UPDATE token_revoke_queue SET attempts = attempts + 1, next_at = <later> … AND next_at = <as read>     -- still no answer
+```
+
+Daily, `renewExpiringMetaTokens` exchanges a token that expires within 30 days for a new 60-day one, and records `app.meta_conversions_token_renewed` in the audit log. A paused connection's token is renewed too while the row still holds one, so a long pause for the dataset does not let it run out. A token that never expires, Meta's default, is never touched. Renewal saves the new token only if the connection still holds the token that was renewed, so a dataset pause can keep the renewal. If the connection was removed, or its token changed or was cleared, AdTo asks Meta to end the unused replacement, through the same queue.
+
+## Website actions sent to TikTok (every trigger, and a daily purge)
+
+`retryDueTikTokDeliveries` (`apps/worker/src/tiktokevents.ts`) takes up to 100 rows of `tiktok_deliveries` that are `pending`, due and not held by another sender, for connections that are on and not paused, checks each against the hold-back rules again, and sends it to TikTok once. A failure TikTok may recover from is tried again 5, 30 and 120 minutes, then 12 hours later, then daily, while the action is under 47 hours old. A refused token, ad account or pixel pauses the app's connection. See [Send website actions to TikTok](/guides/send-website-actions-to-tiktok/).
+
+Daily:
+
+```sql
+DELETE FROM tiktok_deliveries WHERE created_at < <now minus 30 days, or RETENTION_DAYS when shorter>
+UPDATE tiktok_deliveries SET status = 'failed' WHERE status = 'pending' AND event_time < <now minus 47 hours>
+```
+
+## TikTok logins (every trigger)
+
+Only on a server with a TikTok developer app (`TIKTOK_APP_ID` and `TIKTOK_APP_SECRET`; `TIKTOK_AUTH_URL` is for new logins only).
+
+TikTok's token does not expire, so nothing is renewed, and TikTok has no callback that tells AdTo an advertiser removed the app. Instead `checkDueTikTokConnections` (`apps/worker/src/tiktokconnect.ts`) takes up to 20 connections that still hold a token and were last checked 30 minutes ago or never, switched on or off. For each it makes up to two calls to TikTok: the ad accounts the token acts for, and the connection's pixel by its code. A token TikTok no longer accepts pauses the connection and is taken from the row; an ad account that is no longer listed, or a pixel that is gone, pauses it with the token kept. So a customer who removes AdTo at TikTok is noticed within about half an hour without an action having to fail.
+
+When TikTok cannot be reached, limits the rate, refuses the server's own developer app or refuses the server's own settings (a wrong `TIKTOK_APP_SECRET`), nothing is paused: that says nothing about the customer's login. A TikTok that gave no answer leaves the connection its turn at the next run.
+
+Also on every trigger, `purgeTikTokPending` takes the logins nobody picked an ad account for once their 15 minutes are over (within a minute where the minute trigger runs, within the hour otherwise), 20 a run. The rows are deleted first, and in that same step their tokens go to the queue of tokens to end; then TikTok is asked to end each, unless a connection or another waiting login holds the same token:
+
+```sql
+SELECT * FROM tiktok_oauth_pending WHERE expires_at < <now> ORDER BY expires_at LIMIT 20
+-- per app, in one step (on Postgres it starts with that app's lock, see below):
+INSERT INTO token_revoke_queue (network, token_hash, token_enc, …) SELECT 'tiktok', token_hash, token_enc, … FROM tiktok_oauth_pending WHERE app_id = ? AND id IN (<that app's rows>)
+DELETE FROM tiktok_oauth_pending WHERE app_id = ? AND id IN (<that app's rows>) RETURNING token_hash
+-- then POST /oauth2/revoke_token/ for each token deleted that nobody else holds; an answer deletes its queue row
+```
+
+The check and the ending of tokens need only `TIKTOK_APP_ID` and `TIKTOK_APP_SECRET`: a server that unset `TIKTOK_AUTH_URL` or `TIKTOK_LOGIN_ACCOUNTS` to stop offering the login still looks after the apps that are connected, and logs nothing about it. On a server where apps are connected and `TIKTOK_APP_ID` or `TIKTOK_APP_SECRET` is no longer set, the check does nothing and logs an error that names the missing setting and what has stopped, once an hour (each running server keeps its own time): logins are not checked, and a token AdTo lets go of waits in the queue below. Website actions are not held up by it: sending needs only the token stored with the connection.
+
+### Tokens still to end at TikTok (every trigger)
+
+TikTok's tokens use the queue Meta's do ([Tokens still to end at Meta](#tokens-still-to-end-at-meta-every-trigger)), with `tiktok` as the network. Whenever AdTo lets go of a token (Disconnect, a deleted app, a login given up, replaced or left unfinished, a new login on a connected app, a token TikTok refused), the row that held it is deleted or emptied first, and in that same database step the token is put in `token_revoke_queue`. TikTok is asked straight after. Its answer, that it ended the token or that it will not (the token is dead already), deletes the row, so nothing waits unless a question went unanswered: TikTok was not reached, timed out, answered with a server error or a rate limit, refused the server's own app ID or secret, sent back something that is not its own answer (an error without a TikTok code, such as an error page or a redirect, or a 200 with no return code; the server logs each with its HTTP status), or the server has lost `TIKTOK_APP_ID` or `TIKTOK_APP_SECRET` and cannot ask. `retryQueuedRevokes` asks again on the same schedule, checks before each try whether a connection or a waiting login holds the token again, and after 24 hours deletes the row and logs `TOKEN NOT ENDED`: the token may then still work at TikTok until AdTo is removed on TikTok's authorizations page.
+
+A token let go of again while its row still waits (TikTok gave the same token to a later login, or two apps held one token) is queued anew exactly as Meta's is: one row, the same `created_at`, `attempts` back to 0 and a `next_at` the row did not have, so a try that began earlier leaves the row alone and the request that let go asks TikTok at once.
+
+Every step that changes which rows hold an app's TikTok tokens (the pick, a settings save, Disconnect, deleting the app, Cancel, the purge above, a new login, a pause that takes a refused token out of its connection) takes that app's turn first, as Meta's do, so two of them never cross. On Postgres its first statement is:
+
+```sql
+SELECT pg_advisory_xact_lock(hashtextextended('token-holders:tiktok:<app id>', 0))
+```
+
+Deleting an app is one step for both networks: it takes the Meta turn first and the TikTok turn before its first TikTok statement. A step Postgres stops for a deadlock or a serialization failure runs once more; if that fails too, the request answers `409 connection_busy` with nothing changed, and a job leaves the rows for its next run.
+
+
 ## Expired temporary links (daily)
 
 ```sql
@@ -107,6 +209,8 @@ Then `anonymiseExpiredDeviceData` runs one `db.batch`, so every statement commit
 | `rate_limits` | DELETE rows | `window_start` older than the current 60 s window minus 2 | whole row |
 | `erasures` | DELETE rows | `expires_at` passed: 8 days after a device or customer was erased | whole row |
 | `webhook_deliveries` | DELETE rows | an account whose own window is under 30 days: older than its cutoff (otherwise the 30-day job below) | whole row |
+| `meta_capi_deliveries` | DELETE rows | an account whose own window is under 30 days: older than its cutoff (otherwise the 30-day job above) | whole row |
+| `tiktok_deliveries` | DELETE rows | an account whose own window is under 30 days: older than its cutoff (otherwise the 30-day job above) | whole row |
 
 The sweep also deletes what an erasure missed: for every tombstone still standing, an event of the erased device or customer stored in the minute after the erasure (the life of an edge location's copy of the account, `SDK_AUTH_CACHE_SECONDS`) with a client time from before it; see [Privacy and data](/guides/privacy-and-data/#a-request-from-one-person).
 
@@ -118,7 +222,7 @@ The screen profile and the device settings are dropped early because the fingerp
 
 ### What stays after the cutoff
 
-- **Clicks:** `id`, `user_id`, `username`, `link_slug`, `link_kind`, `source`, `device_type`, `os`, `os_major`, `browser`, `country`, `session_id`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `metadata`, `clicked_at`, `referrer` (origin only), `enriched_at`, `lang`, `os_minor`, `connection_type`, `bot_score`, `link_params`, `gclid`, `gbraid`, `wbraid`, `fbclid`, `ttclid`, `client_click_time`, `origin`.
+- **Clicks:** `id`, `user_id`, `username`, `link_slug`, `link_kind`, `source`, `device_type`, `os`, `os_major`, `browser`, `country`, `session_id`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `metadata`, `clicked_at`, `referrer` (origin only), `enriched_at`, `lang`, `os_minor`, `connection_type`, `bot_score`, `link_params`, `gclid`, `gbraid`, `wbraid`, `fbclid`, `ttclid`, `sccid`, `twclid`, `li_fat_id`, `client_click_time`, `origin`.
 - **Installs:** everything not listed above, including `install_referrer` (which contains `adto_click=<id>` and `adto_l=<username>/<slug>`), `metadata`, `asn`, `country`, `timezone`, `language`, `lang`, `os`, `os_version`, `os_major`, `os_minor`, `cpu_family`, `clipboard_slug`, `package_name`, `installer_package`, `is_physical_device`, the install and referrer timestamps, `fraud_flags`, the whole attribution verdict (`matched`, `matched_slug`, `matched_click_id`, `match_source`, `referrer_source`, `match_confidence`, `match_score`, `candidate_count`, `routing_click_id`, `fp_shadow_*`), `install_attempt_id`, `created_at_client`, `sent_at_client` and `asa_attribution`.
 - **Events:** `type`, `event_name`, `revenue`, `currency`, `install_id`, `matched_slug`, `client_timestamp`, `created_at`.
 - **Customers:** `customer_id` (the id your app chose), `created_at`, `updated_at`.
