@@ -15,7 +15,7 @@ It works with the SDK your app already has, and it is off until you connect an a
 2. The person installs the app, and AdTo credits the install to that tap as usual.
 3. AdTo sends one event to your dataset: the name you chose (`Lead` by default), the install's time, and Meta's click id in the `fbc` form Meta matches on.
 
-Only installs AdTo credited to a tap are sent. An organic install, or one whose tap had no `fbclid`, is never sent.
+Only installs AdTo credited to a tap are sent, and sign-ups and purchases only for those installs. An organic install, or one whose tap had no `fbclid`, is never sent.
 
 ## Connect an app
 
@@ -33,7 +33,7 @@ In the AdTo dashboard open **Apps**, the app, **Integrations → Meta Conversion
 2. In Meta's dialog choose your business portfolio and the dataset AdTo may send to, and confirm. AdTo asks for two permissions, `ads_read` and `business_management`. It asks for no ad account and no Page, and cannot create or change ads.
 3. Back on the card, AdTo shows the business by name and its datasets. Pick the dataset and press **Connect**. AdTo first reads that dataset with the login: if the business lists a dataset the login may not use, the card says so and you pick another. You have 15 minutes; after that the login can no longer be used, and you press **Connect to Meta** again. The next scheduled run deletes the login and asks Meta to end its token. If Meta does not answer, AdTo keeps asking as after a [disconnect](#disconnect).
 
-The card then reads **Connected to Meta**, with the business, the dataset and who connected it. Installs are sent as `Lead` until you choose [another event name](#choose-the-event-name).
+The card then says **Connected**, and its three tabs are there: **Results**, **Events** and **Connection**. The business, the dataset and who connected are on the **Connection** tab. Installs are sent as `Lead` until you choose [another event name](#choose-the-event-name).
 
 What AdTo receives from Meta and keeps: the business's ID and name, the dataset's ID and name, and an access token that belongs to your business (a system user of the business, not your personal Facebook account). The token is stored encrypted, never shown, never returned by the API and never written to a log. AdTo does not receive your Facebook profile, name or email. Because the token is the business's, the connection keeps working when the person who connected leaves your team or changes their Facebook password.
 
@@ -44,6 +44,14 @@ Things that can happen on the way:
 - **Meta doesn't answer.** If Meta is unreachable, slow or rate limiting when AdTo asks for the datasets, the card says **Meta didn't answer** and offers **Try again**. It does not ask for a dataset ID. Your login stays good for its 15 minutes.
 - **You press Cancel.** AdTo deletes the login and asks Meta to end its token.
 - **You close Meta's dialog, or it takes more than 10 minutes.** Nothing is connected. Press the button again.
+
+### The card
+
+One switch at the top, **Sending**, turns everything on or off. Its label reads **Off**, **Paused** or **Sending**. Off keeps the connection and sends nothing. Paused is a [pause](#when-meta-refuses): nothing is sent, and the card offers **Resume** or **Connect again**. The switches save at once; the event name has a **Save** of its own.
+
+- **Results** shows what was sent in the last 7 days, by kind: installs, sign-ups, trials, subscriptions and purchases, with the held back (by reason), failed and waiting counts, the last 24 hours and the last send. Beside the counts is Meta's [match score](#results) for each event. Under them are the ad sets that use the events, or a strip when none does, and the [recent sends](#the-delivery-log).
+- **Events** is what is sent: installs always, under the name in **Send as**; the **Sign-ups** and **Trials and payments** switches; and **Send a test event**.
+- **Connection** shows the business, the dataset and who connected, with **Change dataset**, **Connect again** and **Disconnect**.
 
 ### When there is no card
 
@@ -59,7 +67,7 @@ One exception: an app that was connected while the login was offered keeps its c
 
 ## Choose the event name
 
-**Send each install as** is the Meta event the install arrives under. Choose one that nothing else sends to the same dataset.
+**Send as**, on the **Events** tab, is the Meta event the install arrives under. **Save** saves another name. Choose one that nothing else sends to the same dataset.
 
 - `Lead` is the default. It is a standard event every campaign objective accepts, and an app rarely sends it.
 - If your app already sends an event through Meta's SDK or your site sends it through the pixel (for example `Subscribe` or `AddPaymentInfo`), do not pick that name: Meta would add the two together.
@@ -71,7 +79,7 @@ Each install event's `event_id` is the AdTo install id. If your own server also 
 
 ## What is sent
 
-One request per install, to `https://graph.facebook.com/v27.0/<dataset ID>/events`. With [customer details](#customer-details-ip-address-and-country) off, which is the default, it looks like this:
+One request per event, to `https://graph.facebook.com/v27.0/<dataset ID>/events`. With [customer details](#customer-details-ip-address-and-country) off, which is the default, the install event looks like this:
 
 ```json
 {
@@ -130,7 +138,7 @@ Turn the switch on only if your privacy policy and consent cover sharing these d
 
 ## What is held back
 
-Each install that came from a Meta ad tap and was **not** sent is counted on the card and kept in the delivery log with its reason.
+Each install that came from a Meta ad tap and was **not** sent is counted under **Held back** on the **Results** tab, by reason, and kept in the delivery log with its reason.
 
 | Reason | Meaning | Can you change it? |
 |---|---|---|
@@ -162,39 +170,42 @@ Meta's Business Tools Terms make you responsible for having a lawful basis, whic
 
 ## Sign-ups (CompleteRegistration)
 
-**Also send CompleteRegistration when your app identifies the user** sends Meta's `CompleteRegistration` website event once per install: the first time your app [identifies](/sdk/events/#identify) its user on it, whether that is a new sign-up or a login. It is off by default, and only a first identification within 167 hours of the install counts.
+The **Sign-ups** switch, on the **Events** tab, sends Meta's `CompleteRegistration` website event once per install: the first time your app [identifies](/sdk/events/#identify) its user on it, whether that is a new sign-up or a login. It is off by default, and only a first identification within 167 hours of the install counts.
 
 The event is built from the install's own ad tap, like the install event: the Meta click id (`fbc`), the tapping browser's user agent and the link's URL. With [customer details](#customer-details-ip-address-and-country) on it carries them too, and does not wait for them. Its `event_id` is `reg_` followed by the install id, so a retry is counted once. Its time is the time of the identification, or of the install if the app identified the person first. The same hold-back rules as for installs apply, and are checked again before every send and retry. A second identify, a later customer on the same install, or turning the switch on later sends nothing more.
 
 Two things to know before you turn it on:
 
-- **The event name.** The card refuses to save **Send each install as: CompleteRegistration** while this switch is on, because installs and sign-ups would then be the same event. Pick another name for installs, such as `Lead`.
+- **The event name.** The card refuses to turn the switch on while installs are sent as `CompleteRegistration`, because installs and sign-ups would then be the same event. Pick another name for installs, such as `Lead`.
 - **Your own CompleteRegistration.** Turn the switch on only if your app does not send `CompleteRegistration` to this dataset itself, through Meta's SDK or your site's pixel: Meta would count both.
 
-Meta needs about 50 results a week in an ad set to finish learning; with fewer sign-ups than that, use them for reporting. With sign-ups on, the [In Meta](#in-meta) panel also lists the ad sets that use `CompleteRegistration` on this dataset.
+Meta needs about 50 results a week in an ad set to finish learning; with fewer sign-ups than that, use them for reporting. With sign-ups on, the [Results](#results) tab also lists the ad sets that use `CompleteRegistration` on this dataset.
 
 ## Trials, subscriptions and purchases
 
-**Also send trials, first subscriptions and purchases** is off by default. With it on, AdTo also sends these website events for an install from a Meta ad tap:
+The **Trials and payments** switch, on the **Events** tab, is off by default. With it on, AdTo also sends these website events for an install from a Meta ad tap:
 
 | Meta event | When |
 |---|---|
 | `StartTrial` | The install's first free trial. |
-| `Subscribe` | The install's first paid subscription, a conversion from a trial included. |
+| `Subscribe` | The install's first paid payment for a subscription, or the first paid renewal after a trial. |
 | `Purchase` | Each one-time purchase. |
+
+A subscription payment is never a `Purchase`: the first one goes as `Subscribe`, once per install, and a later renewal is not sent at all.
 
 Only [purchases](/sdk/revenue/) AdTo has verified are sent: an App Store purchase from Apple's server notification or from the signed transaction your app sends, a Google Play one-time purchase confirmed by Google's notification, or a purchase RevenueCat reports. A Google Play notification alone cannot tell a trial from a paid start, so Play trials and subscriptions need RevenueCat.
 
 Each event is built from the same ad tap (`fbc`, the browser's user agent and the link's URL), with its own `event_id` and the time of the purchase. It adds the product ID and the store's order ID when known, and the value and currency when the currency is known (a trial's value is 0). An App Store subscription also carries the original transaction ID, as `subscription_id`. A Google Play purchase token is never sent. These fields are sent whether [customer details](#customer-details-ip-address-and-country) are on or off.
 
-The [hold-back rules](#what-is-held-back) for installs apply. Also not sent: App Store and RevenueCat sandbox purchases, renewals and refunds, [web purchases](/sdk/revenue/) (your checkout's pixel may already have reported them), a paid event with no known currency, a trial or subscription bought before the install, and a purchase more than 167 hours old. A refund stops an event that is still waiting. A web trial or first subscription still counts as the install's first, so a later store one is not sent.
+The [hold-back rules](#what-is-held-back) for installs apply. Also not sent: App Store and RevenueCat sandbox purchases, refunds, [web purchases](/sdk/revenue/) (your checkout's pixel may already have reported them), a paid event with no known currency, a trial or subscription bought before the install, and a purchase more than 167 hours old. A refund stops an event that is still waiting. Turning off auto-renew does not take the payment back: an event that is still waiting is still sent. A web trial or first subscription still counts as the install's first, so a later store one is not sent.
 
-While this is on, don't pick `StartTrial`, `Subscribe` or `Purchase` under **Send each install as**: installs would be counted with those events. The card does not stop you. And if your app or site already reports these events to this dataset, Meta counts both.
+While this is on, don't pick `StartTrial`, `Subscribe` or `Purchase` under **Send as**: installs would be counted with those events. The card does not stop you. And if your app or site already reports these events to this dataset, Meta counts both.
 
 ## Test the connection
 
-1. Open the dataset's **Test events** tab in Events Manager, where the card's **Open Test events** link goes, and copy the code shown there (for example `TEST12345`).
-2. Paste it into **Test event code** on the card and press **Send test event**. The card shows Meta's answer, and the event appears under **Test events** within a minute.
+1. On the **Events** tab, press **Send a test event**.
+2. Open the dataset's **Test events** tab in Events Manager, where the card's **Open Test events** link goes, and copy the code shown there (for example `TEST12345`).
+3. Paste it into **Test event code** and press **Send test**. The card shows Meta's answer, and the event appears under **Test events** within a minute. **Send test** is disabled until a code is pasted, and while the event name has an unsaved change.
 
 The code is used for that one test event only. AdTo stores it nowhere, so there is nothing to remove afterwards, and no real install is ever sent with a code.
 
@@ -207,31 +218,37 @@ The test event names no install or tap. It includes the requesting browser's use
 | What happened | What AdTo does |
 |---|---|
 | Meta is unreachable, answers with a server error, or reports a rate limit | Tries again after 1, 5, 30 and 120 minutes, then 12 and 24 hours, then daily. |
-| Meta no longer accepts AdTo's access to your business | Pauses the connection and says so on the card ("Meta no longer accepts AdTo's access to this business") and in the [audit log](/dashboard/settings/#audit-log). Nothing is sent while paused. It happens when someone removes AdTo under Connected apps in Meta Business Settings, or the access expires. AdTo notices within about half an hour even when no install arrives, because it asks Meta about each connection every 30 minutes; it also notices when you refresh the **In Meta** panel or change the dataset. The token is dead, so AdTo deletes it; the dataset, your settings and the log stay. Press **Connect again**, and what waited and is under 167 hours old goes out. Saving a setting does not resume it. |
+| Meta no longer accepts AdTo's access to your business | Pauses the connection and says so on the card ("Meta no longer accepts AdTo's access to this business") and in the [audit log](/dashboard/settings/#audit-log). Nothing is sent while paused. It happens when someone removes AdTo under Connected apps in Meta Business Settings, or the access expires. AdTo notices within about half an hour even when no install arrives, because it asks Meta about each connection every 30 minutes; it also notices when you press **Refresh** on the **Results** tab or change the dataset. The token is dead, so AdTo deletes it; the dataset, your settings and the log stay. The card offers **Connect again** and no **Resume**: press it, and what waited and is under 167 hours old goes out. Saving a setting does not resume it. |
 | Meta asks AdTo to delete the data of the Facebook login that connected the app | The connection pauses and the card says so. AdTo deletes that login's token and the ID Meta gave it; the dataset, your settings and the log stay. Press **Connect again**. |
-| Meta does not know the dataset any more, or the login may not send to it | The same pause. Press **Change dataset** and pick another, or press **Connect again** and include the dataset in Meta's dialog. |
+| Meta does not know the dataset any more, or the login may not send to it | The same pause, with a **Resume** button on the card. Press it, or on the **Connection** tab press **Change dataset** and pick another; or press **Connect again** and include the dataset in Meta's dialog. |
 | Meta rejects the event itself | The event is marked failed with Meta's message, and is not retried. |
 | Self-hosted: `META_APP_SECRET` is wrong or no longer set | Meta refuses the proof AdTo signs each request with. That is the server's fault, not the install's: the install waits and is tried again on the schedule above, nothing is paused and no token is deleted. While a `META_*` setting is missing the server logs an error once an hour. Fix the setting, and what waited and is under 167 hours old goes out. |
 
 Meta's event window is seven days. AdTo keeps the last hour in reserve and stops sending events older than 167 hours: one that waited longer is marked failed instead of sent.
 
-## In Meta
+## Results
 
-The card of a connected app has an **In Meta** panel: the ad sets in your Meta account that use the event AdTo sends from this dataset, each with its objective, its spend as Meta reports it, and whether it uses the event for **Optimisation** or only for **Targeting**. It comes from Meta's Dataset Quality API. AdTo reads it when you open the card if its copy is more than 5 minutes old, every 30 minutes in the background, and when you press **Refresh**, though never more than once a minute for one connection.
+The **Results** tab of a connected app shows what AdTo sent and what Meta does with it.
 
-When no ad set optimises on the event, the panel says:
+On the left, the events sent in the last 7 days, by kind: installs, sign-ups, and trials, subscriptions and purchases while [purchases](#trials-subscriptions-and-purchases) are on or some were sent. Under them, the events held back in the last 7 days by reason, the failed ones, and those waiting now, however old. Then the sends of the last 24 hours and the time of the last one.
 
-> No ad set optimises on Lead in this dataset, so Meta is not learning from these installs.
+Beside the counts, **Match score out of 10** is Meta's Event Match Quality for each event AdTo sends to the dataset: how well Meta can tell who each event is about. Each event has a score and a bar, with a mark at the score to aim for, 8.5. **Details** shows the score's last 7 days, how often each match key arrives with the event, and a warning when the score is under 6 or fell by more than 0.5. Under a low score the card says what would help most. The scores are read from Meta when the tab opens, every 30 minutes in the background and when you press **Refresh**, though never more than once a minute for one connection.
 
-AdTo is then sending installs that no campaign is tuned by. In Ads Manager, set an ad set's conversion event to that event on this dataset, or change **Send each install as** to the event your ad sets already use.
+Under that, the ad sets in your Meta account that use the events AdTo sends from this dataset, each with its objective, its spend as Meta reports it, the event, and whether it uses it for **Optimisation** or only for **Targeting**. When they use the events only for targeting, the card says that none of them optimises for these events yet.
 
-With [sign-ups](#sign-ups-completeregistration) on, the panel also lists the ad sets that use `CompleteRegistration` from this dataset, the same way. When your ad sets optimise on sign-ups and none on the install event, the panel says so in place of the warning above: the sign-up event is what they learn from. To teach Meta from the installs as well, set an ad set's conversion event to the install event on this dataset.
+When no ad set uses any of the events, to optimise or to target, a strip says:
 
-The panel shows while the connection isn't paused. If Meta refuses to say, the panel shows Meta's message. If Meta cannot be reached, AdTo keeps the last answer and records the failure: the panel shows that answer, with the time it was read and a line saying the latest try failed, and the scheduled checks try again. Neither affects sending or pauses the connection. If Meta refuses the login itself, the connection pauses, as under [When Meta refuses](#when-meta-refuses), and the panel is hidden. Its stored answer stays available through the [Admin API](/api/admin-api/).
+> No ad set uses these events yet. Meta records them but doesn't learn from them.
+
+Press **Set up in Ads Manager** and set an ad set's conversion event to one of these events on this dataset, or change **Send as** to the event your ad sets already use. The strip shows only for Meta's answer about the settings as they are now, while Sending is on and nothing is being saved.
+
+At the bottom, **Recent sends** lists the latest four sends with their result, and **All sends** the latest 200, of every kind, with a test marked as one.
+
+The match score and the ad sets show while the connection isn't paused. If Meta refuses to say which ad sets use the events, the tab shows Meta's message. If Meta cannot be reached, AdTo keeps the last answer and records the failure: the tab shows that answer, with the time it was read and a line saying the latest try failed, and the scheduled checks try again. Neither affects sending or pauses the connection. If Meta refuses the login itself, the connection pauses, as under [When Meta refuses](#when-meta-refuses). The stored answer stays available through the [Admin API](/api/admin-api/).
 
 ## Disconnect
 
-Press **Disconnect** and confirm. AdTo deletes the connection with its token, the business and dataset details and the delivery log, and asks Meta to end the token. The card then says what came of it.
+On the **Connection** tab, press **Disconnect** and confirm. AdTo deletes the connection with its token, the business and dataset details and the delivery log, and asks Meta to end the token. The card then says what came of it.
 
 | Meta's answer | What AdTo does |
 |---|---|
@@ -248,7 +265,7 @@ If you remove AdTo under Connected apps first, that ends its access for every ap
 
 ## The delivery log
 
-The card's counts are of installs only: sent in the last 24 hours and 7 days, failed and held back (by reason) in the last 7 days, and waiting now, however old. It also lists the latest 20 rows, of every kind. `GET /api/admin/apps/:id/meta-conversions/deliveries` returns up to 200; see the [Admin API](/api/admin-api/).
+The **Results** tab counts every kind but tests: sent in the last 7 days by kind, sent in the last 24 hours, failed and held back (by reason) in the last 7 days, and waiting now, however old. **Recent sends** lists the latest 4 rows and **All sends** the latest 200, of every kind, with Meta's answer. `GET /api/admin/apps/:id/meta-conversions/deliveries` returns up to 200; see the [Admin API](/api/admin-api/).
 
 A row holds the install id, the event name and time, the result and Meta's trace id. It holds no click id and no user agent: the request is built from the install and its tap each time it is sent. Rows are deleted after 30 days, or at your retention window when that is shorter. Deleting a link together with its data deletes the rows of its installs. Erasing a device deletes the rows of its installs, and an install that was still waiting is then never sent. A device's [data export](/guides/privacy-and-data/) lists its install, sign-up, trial, subscription and purchase deliveries under `sent_to_meta`, including those held back. A customer's export includes the deliveries of devices only they used, plus their own sign-up and purchase deliveries (trials and subscriptions included) on shared devices. Erasing the customer removes their completed personal deliveries and marks affected pending deliveries `customer_erased`.
 
