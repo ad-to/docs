@@ -17,16 +17,16 @@ Everything below is exported by `package:flutter_adto/flutter_adto.dart`. Nullab
 
 | Member | Signature | Notes |
 |---|---|---|
-| `initialize` | `Future<void> initialize(AdtoConfig config)` | Once per process. Throws `configuration` when called twice; a failed call can be retried. Resolves after the cold-start link and, on the first launch, the install registration. |
+| `initialize` | `Future<void> initialize(AdtoConfig config)` | Once per process. Throws `configuration` when called twice; a failed call can be retried. Starts handling the cold-start link without waiting for it to resolve. On the first launch it waits until the install registration has finished or failed; a failed one is tried again later. |
 | `dispose` | `Future<void> dispose()` | Cancels link listening, closes both streams, flushes the event queue, closes the HTTP client. The SDK cannot be initialized again afterwards. |
 
 ### Links
 
 | Member | Signature | Endpoint |
 |---|---|---|
-| `onLinkClick` | `Stream<AdtoLinkClick> get onLinkClick` | Broadcast stream. Emits for links opened while running and for the cold-start link. |
-| `getInitialLink` | `Future<AdtoLinkClick?> getInitialLink()` | The link that launched the app, consumed once per process; `null` without one or after a relaunch from the Android recents screen. |
-| `handleUrl` | `Future<AdtoLinkClick?> handleUrl(String url)` | An AdTo link tapped inside the app's own UI (chat, feed), which the system never hands back to the app: routed like an incoming link (`onLinkClick` emits it once, `inApp: true`) and counted as an app open, not a click. `null` for a URL that is not an AdTo link, and for an authentication callback. |
+| `onLinkClick` | `Stream<AdtoLinkClick> get onLinkClick` | Broadcast stream. Emits for links opened while running and for the cold-start link. With no listener, the SDK holds the most recent valid click and gives it to the first listener that subscribes within 60 seconds, even after `initialize()` returns. A `handleUrl` click is not held. |
+| `getInitialLink` | `Future<AdtoLinkClick?> getInitialLink()` | The link that launched the app, consumed once per process; `null` without one or after a relaunch from the Android recents screen. A click read this way is not held for a later `onLinkClick` listener. If the platform does not answer within 1.5 seconds, it returns a click with an `error` instead. |
+| `handleUrl` | `Future<AdtoLinkClick?> handleUrl(String url)` | An AdTo link tapped inside the app's own UI (chat, feed), which the system never hands back to the app: routed like an incoming link (`onLinkClick` emits it once, `inApp: true`) and counted as an app open, not a click. The return value is the click: it is not replayed to a listener that subscribes later. `null` for a URL that is not an AdTo link, and for an authentication callback. |
 | `resolveLink` | `Future<AdtoLinkResolution> resolveLink(String username, String slug)` | `GET /api/v1/resolve/{username}/{slug}`, public, unsigned. |
 
 ### Link management
@@ -57,13 +57,13 @@ Everything below is exported by `package:flutter_adto/flutter_adto.dart`. Nullab
 
 | Member | Signature | Notes |
 |---|---|---|
-| `identify` | `Future<void> identify({required String customerId, String? name, String? email, String? phone})` | Queues an `identify` event unless identical to the previous one; persists the customer id. Pass `name`, `email` and `phone` whenever the app has them: the dashboard's Customers page shows and searches them. |
-| `trackConversion` | `Future<void> trackConversion({required double revenue, String? currency, String? eventName, String? productId, String? transactionId, String? originalTransactionId, AdtoStore? store, AdtoPurchaseType? purchaseType, int? quantity, String? appStoreJws, AdtoTransactionType transactionType = AdtoTransactionType.purchase, Map<String, dynamic>? metadata})` | Queues a `conversion` event; `eventName` defaults to `purchase` (or `refund` / `cancel`). With `transactionId` and `store` a purchase reported twice counts once; a renewal names its first purchase as `originalTransactionId` and is credited to the same link; a refund is subtracted, a cancel counts nothing. `appStoreJws` is a StoreKit 2 `jwsRepresentation`: the server verifies it and takes the transaction id, price and currency from it. See [Revenue](#revenue-types). |
-| `trackEvent` | `Future<void> trackEvent(String eventName, {Map<String, dynamic>? data})` | Queues a `custom` event. |
+| `identify` | `Future<void> identify({required String customerId, String? name, String? email, String? phone, AdtoGender? gender})` | Queues an `identify` event unless identical to the previous one; persists the customer id. Pass `name`, `email` and `phone` whenever the app has them: the dashboard's Customers page shows and searches them. `gender` is optional: `AdtoGender.female` or `AdtoGender.male`. |
+| `trackConversion` | `Future<void> trackConversion({required double revenue, String? currency, String? eventName, String? productId, String? transactionId, String? originalTransactionId, AdtoStore? store, AdtoPurchaseType? purchaseType, int? quantity, String? appStoreJws, AdtoTransactionType transactionType = AdtoTransactionType.purchase, Map<String, dynamic>? metadata})` | Queues a `conversion` event; `eventName` defaults to `purchase` (or `refund` / `cancel`). With `transactionId` and `store` a purchase reported twice counts once; a renewal names its first purchase as `originalTransactionId` and is credited to the same link; a refund is subtracted, a cancel counts nothing. `appStoreJws` is a StoreKit 2 `jwsRepresentation`: the server verifies it and takes the transaction id, price and currency from it. A `revenue` that is NaN or infinite tracks nothing. `metadata` is made safe for JSON, as `trackEvent`'s `data` is. See [Revenue](#revenue-types). |
+| `trackEvent` | `Future<void> trackEvent(String eventName, {Map<String, dynamic>? data})` | Queues a `custom` event. `data` is made safe for JSON: a `DateTime` becomes ISO 8601 text in UTC, an enum its name, and an object with `toJson()` what that returns. Values JSON cannot carry, such as NaN, are left out (`null` inside a list). |
 | `trackScreenView` | `Future<void> trackScreenView(String name, {Map<String, Object?>? params})` | Queues a `screen_view` event: `name` (trimmed, cut to 200 characters; an empty name sends nothing), the previous screen reported, and `params` reduced to strings (cut to 256 characters), finite numbers and booleans. Screen views count in no event total; the dashboard's **Screens after open** lists what people reached in the 30 minutes after a link opened the app, and a customer's and an install's **Screens** list their app sessions with the screens in each. `AdtoNavigatorObserver` calls it for you. |
 | `flush` | `Future<void> flush()` | Sends up to 100 queued events now (`POST /api/v1/events`). |
 | `logout` | `Future<void> logout()` | Flushes, then forgets the customer id. |
-| `setEnabled` | `Future<void> setEnabled(bool enabled)` | Persisted; until the app first calls it, `AdtoConfig.enabled` decides (default `true`). `false` makes no request of the SDK's own: no click, app-open, install, claim, attribution, settings, resolve or device-ping request, no pasteboard read. Events are held on the device (up to the queue's 7 days), and the click and open of a link that arrives are held in memory. Links are still delivered to `onLinkClick`, as parsed, without `linkResolution`. `true` starts sending: the held events, the install registration if it never was, and the held link reports. A `false` in between drops the held link reports, not the held events. Calls the app makes itself (`createLink`, `getLinks`, `createTempLink`, `resolveLink`, …) still go out. |
+| `setEnabled` | `Future<void> setEnabled(bool enabled)` | Persisted; until the app first calls it, `AdtoConfig.enabled` decides (default `true`). `false` makes no request of the SDK's own: no click, app-open, install, claim, attribution, settings, resolve or device-ping request, no pasteboard read. Events are held on the device (up to the queue's 7 days), and the click and open of a link that arrives are held in memory. Links are still delivered to `onLinkClick`, as parsed, without `linkResolution`. `true` starts sending: the held events, the install registration if it never was, and the held link reports. A `false` in between keeps them held. Calls the app makes itself (`createLink`, `getLinks`, `createTempLink`, `resolveLink`, …) still go out. |
 | `diagnostics` | `Future<AdtoDiagnostics> diagnostics()` | Compares this build with the dashboard's record of the app (`GET /api/v1/sdk-config`): bundle ID or package, the iOS URL scheme in `CFBundleURLTypes`, and on Android 12+ the App Links verification of each link host. Returns the warnings and logs them with `enableDebugLogging`; never blocks the SDK. |
 | `isEnabled` | `Future<bool> isEnabled()` | The stored choice, else `AdtoConfig.enabled`. |
 
@@ -357,6 +357,12 @@ Arguments of `trackConversion`, sent as their `wire` value.
 | `AdtoStore` | `appStore` (`app_store`), `play` (`play`) | The store of the transaction. A transaction id is unique per store. |
 | `AdtoPurchaseType` | `oneTime` (`one_time`), `subscription` (`subscription`) | What was bought |
 | `AdtoTransactionType` | `purchase`, `refund`, `cancel` | A `refund` subtracts its `revenue` from net revenue; a `cancel` (auto-renew turned off) counts nothing |
+
+## Customer types
+
+| Type | Values | Notes |
+|---|---|---|
+| `AdtoGender` | `female` (`f`), `male` (`m`) | A customer's gender, for `identify` |
 
 ## App settings
 

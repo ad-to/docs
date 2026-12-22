@@ -136,7 +136,7 @@ While this is on, don't pick `StartTrial`, `Subscribe` or `Purchase` under **Sen
 
 The code is used for that one test event only. AdTo stores it nowhere, so there is nothing to remove afterwards, and no real install is ever sent with a code.
 
-Meta's documentation says events sent with a code "are not dropped": they show under Test events **and** are processed like any other event. So the test event is one real event of the name you chose, in your dataset. It carries no click id, so it is credited to no ad.
+Meta's documentation says events sent with a code "are not dropped": they show under Test events **and** are processed like any other event. So the test event is one real event in your dataset. It is named `AdToTest`, whatever name you chose for installs. It carries no click id, so it is credited to no ad.
 
 The test event names no install, tap or customer. It is never sent a second time. If Meta answers it by refusing the login itself, the connection pauses as it does after any send (see below), and the card shows it.
 

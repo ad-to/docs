@@ -59,7 +59,7 @@ Call `adto.consent(true)` or `adto.consent(false)` from your consent banner. The
 | `adto_consent` | `1` or `0` | 365 days |
 | `adto_banner` | `closed`, when the visitor closed the app banner | 30 days |
 | `adto_src` | The visit's source: the landing URL's `utm_*` values and the origin of the page that sent the visitor | 30 days |
-| `adto_ids` | The ad click ids the visitor landed with (`gclid`, `gbraid`, `wbraid`, `fbclid`, `ttclid`), when there were any | 30 days |
+| `adto_ids` | The ad click ids the visitor landed with (`gclid`, `gbraid`, `wbraid`, `fbclid`, `ttclid`, `ScCid`, `twclid`), when there were any | 30 days |
 
 All five are first-party, `SameSite=Lax`, and `Secure` on https pages. Web events never store an IP address; the server only hashes it for the rate limit. Safari shortens the lifetimes. By [WebKit's tracking-prevention rules](https://webkit.org/tracking-prevention/), it keeps a cookie written by a script for 7 days at most, and for one day when the visitor arrived from a site it classes as a tracker on a URL with a query string.
 
@@ -164,7 +164,7 @@ In the [Breakdown](/dashboard/overview/#breakdown), such a tap then shows the re
 
 ### Ad click ids
 
-An ad that lands on your website puts the network's own id on the landing URL: Google Ads `gclid` (or `gbraid` and `wbraid` on iOS), Meta `fbclid`, TikTok `ttclid`. `adto.link()` and the banner carry these five onto your app link, so the tap keeps the id of the ad that brought the visitor. Your server gets it back in the [`click.recorded` webhook](/api/webhooks/#events), the [raw clicks](/api/export/) and, when that tap is credited with an install, the install webhooks' `ad_click_ids`; see [Ad click ids](/links/url-parameters/#ad-click-ids). That is what you need to report the install to the network as a conversion.
+An ad that lands on your website puts the network's own id on the landing URL: Google Ads `gclid` (or `gbraid` and `wbraid` on iOS), Meta `fbclid`, TikTok `ttclid`, Snapchat `ScCid` (also read as `sccid`), X `twclid`. `adto.link()` and the banner carry these seven onto your app link, so the tap keeps the id of the ad that brought the visitor. Your server gets it back in the [`click.recorded` webhook](/api/webhooks/#events), the [raw clicks](/api/export/) and, when that tap is credited with an install, the install webhooks' `ad_click_ids`; see [Ad click ids](/links/url-parameters/#ad-click-ids). That is what you need to report the install to the network as a conversion.
 
 - A landing with only a click id counts as a new source, like one with `utm_*` values.
 - A new campaign that arrives without a click id drops the kept one, so an old ad's id is never sent with a later campaign's tap.
