@@ -66,7 +66,7 @@ As on iOS, AdTo cleans the name with the same character rules, adds the `adto-` 
 **Your campaign wins.** AdTo skips all three tags when the saved referrer contains even one of these fields, in any letter case.
 
 - Any `utm_*` field
-- `gclid`, `gbraid`, `wbraid`, `fbclid`, `ttclid`, `dclid`, `msclkid` or `anid`
+- `gclid`, `gbraid`, `wbraid`, `fbclid`, `ttclid`, `sccid`, `twclid`, `dclid`, `msclkid` or `anid`
 - `link_click_id`, `google_search_install_referrer`, `adjust_tracker`, `adjust_campaign`, `adjust_adgroup` or `adjust_creative`
 
 Turn the switch off to stop adding tags on future taps. This leaves saved tracking fields in place. An install from an earlier tap can still carry that tap's tags.
