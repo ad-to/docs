@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-The REST API under `/api/v1` is what the Flutter SDK talks to, and what you use from scripts and backends to manage links or read attribution. An account has three kinds of key: the account key for servers and scripts, SDK keys for the apps you ship, and site keys for your web pages. This page covers what every route has in common; the routes themselves are on the following pages.
+The REST API under `/api/v1` is what the Flutter SDK talks to, and what you use from scripts and backends to manage links or read attribution. An account has two kinds of key: the account key for servers and scripts, and SDK keys for the apps you ship. This page covers what every route has in common; the routes themselves are on the following pages.
 
 ## Base URLs
 
@@ -26,7 +26,7 @@ The REST API under `/api/v1` is what the Flutter SDK talks to, and what you use 
 | `POST /api/v1/app-installs/:id/uninstall` | key + signature, from your server | [Uninstall tracking](/guides/uninstall-tracking/) |
 | `POST /api/v1/events`, `GET /api/v1/attribution`, `POST /api/v1/device-ping`, `POST /api/v1/app-opens` | key + signature | [Events and attribution](/api/events-and-attribution/) |
 | `GET /api/v1/clicks`, `GET /api/v1/app-installs`, `GET /api/v1/app-opens`, `GET /api/v1/events` | account key + signature | [Export raw data](/api/export/) |
-| `GET /api/v1/web-config`, `POST /api/v1/web-events` | site key, from an allowed origin | [Web pixel](/sdk/web/) |
+| `GET /api/v1/web-config`, `POST /api/v1/web-events`, `POST /api/v1/web-identify` | no key: the account's username, from one of its listed websites; `web-identify` also needs a [signature your server made](/sdk/web/#the-signature) | [Web pixel](/sdk/web/#the-endpoints) |
 | `GET /api/v1/devices/:id/export`, `DELETE /api/v1/devices/:id`, the same for `/api/v1/customers/:id` | account key + signature | [A request from one person](/guides/privacy-and-data/#a-request-from-one-person) |
 | Webhooks (outbound) | HMAC signature | [Webhooks](/api/webhooks/) |
 | `/api/admin/*`, `/api/auth/*` | session cookie, and a team role | [Admin API](/api/admin-api/) |
@@ -34,18 +34,17 @@ The REST API under `/api/v1` is what the Flutter SDK talks to, and what you use 
 
 ## Authentication
 
-Every `/api/v1` route except `resolve` requires a key as a Bearer token:
+Every `/api/v1` route except `resolve` and the three [web pixel](/sdk/web/#the-endpoints) routes requires a key as a Bearer token:
 
 ```http
 Authorization: Bearer adto_pub_0123456789abcdef0123456789abcdef
 ```
 
-There are three kinds of key, all managed in [Dashboard: Settings](/dashboard/settings/). Settings shows SDK and site keys again; the account key is shown only once, when it is created or regenerated:
+There are two kinds of key, both managed in [Dashboard: Settings](/dashboard/settings/). Settings shows SDK keys again; the account key is shown only once, when it is created or regenerated:
 
 | Key | Looks like | Use it in | Scopes |
 |---|---|---|---|
 | **SDK key** | `adto_pub_` and 32 hex characters | The apps you ship. Anyone can extract it from a build. | `sdk` (installs, claims, clicks, events, opens, the attribution pull), `temp_links`, `links:read`; plus `links:write` only for a key created with that option |
-| **Site key** | `adto_site_` and 32 hex characters | Your web pages, with [`adto.js`](/sdk/web/). Public. | Only the two web routes, from the origins it lists |
 | **Account key** | `adto_` and 32 hex characters | Your servers and scripts. Never in an app. | Everything, including creating, changing and deleting links, and the only key that can [export raw rows](/api/export/) |
 
 | Scope | Routes |
@@ -267,7 +266,7 @@ The route pages quote errors as `{"error": {"code", "message"}}` and leave out `
 `GET /readyz` is the readiness check. It runs `SELECT 1` against the database and compares the migrations it has applied with the ones bundled into this build:
 
 ```json
-{ "ok": true, "database": true, "migrations": { "expected": 2, "applied": 2, "missing": [] } }
+{ "ok": true, "database": true, "migrations": { "expected": 2, "applied": 2, "missing": [] }, "web_sealing": { "status": "on", "keys": ["k1"] } }
 ```
 
-It answers `503` with `ok: false` when the database does not answer or a migration is missing, and lists the missing file names. It sends `cache-control: no-store`. Use it in deploy smoke tests: `/healthz` passes even when the database is down.
+It answers `503` with `ok: false` when the database does not answer or a migration is missing, and lists the missing file names. `web_sealing` says whether [`adto.js`](/sdk/web/#encrypted-requests) can encrypt what it sends: `on`, `off` (no key is set, so requests are plain) or `broken` (`problems` names the wrong entries). It never changes the status. It sends `cache-control: no-store`. Use it in deploy smoke tests: `/healthz` passes even when the database is down.

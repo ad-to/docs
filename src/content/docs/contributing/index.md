@@ -72,7 +72,7 @@ To try an SDK change end to end, run its example app against AdTo with an SDK ke
 
 ## Design decisions to keep
 
-- API keys are stored as a SHA-256 hash plus a prefix. The account key is shown once and kept no other way; SDK and site keys also keep an AES-GCM encrypted copy (keyed from `JWT_SECRET`) so Settings can show them again. Every SDK call is also HMAC-signed with the key.
+- API keys are stored as a SHA-256 hash plus a prefix. The account key is shown once and kept no other way; SDK keys also keep an AES-GCM encrypted copy (keyed from `JWT_SECRET`) so Settings can show them again. Every SDK call is also HMAC-signed with the key.
 - Attribution: deterministic signals first (store referrers, Meta, pasteboard), then a scored, tenant-scoped fingerprint; one install per click; 24-hour window for candidates with a device model or a screen profile to compare with the install and 2 hours otherwise; credit only at high confidence, routing at medium, nothing on a tie between different links. See [Attribution internals](/start/attribution-internals/).
 - Privacy: hashed IPs (IPv6 at /64), raw rows deleted (or their personal columns blanked) on the retention schedule, ad identifiers in their own table and never joined to device data, and a vendor-scoped device id that survives a reinstall by default (`persistDeviceId` on iOS). See [Privacy and data](/guides/privacy-and-data/).
 - The name: AdTo means "Ads to app". Prose writes AdTo, one word with a capital A and a capital T; domains and packages use `adto` (`flutter_adto`, `react-native-adto`), and identifiers keep their language's casing (`FlutterAdto`, `AdtoConfig`).

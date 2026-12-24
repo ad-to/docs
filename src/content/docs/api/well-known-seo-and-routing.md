@@ -198,7 +198,7 @@ A HEAD request runs the same handler as GET and the response is returned without
 `GET /readyz` is the readiness check. It runs `SELECT 1` against the database and compares the migrations it has applied with the ones bundled into this build:
 
 ```json
-{ "ok": true, "database": true, "migrations": { "expected": 2, "applied": 2, "missing": [] } }
+{ "ok": true, "database": true, "migrations": { "expected": 2, "applied": 2, "missing": [] }, "web_sealing": { "status": "on", "keys": ["k1"] } }
 ```
 
-It answers `503` with `ok: false` when the database does not answer or a migration is missing, and lists the missing file names. It sends `cache-control: no-store`. Use it in deploy smoke tests: `/healthz` passes even when the database is down.
+It answers `503` with `ok: false` when the database does not answer or a migration is missing, and lists the missing file names. `web_sealing` says whether [`adto.js`](/sdk/web/#encrypted-requests) can encrypt what it sends: `on`, `off` (no key is set, so requests are plain) or `broken` (`problems` names the wrong entries). It never changes the status. It sends `cache-control: no-store`. Use it in deploy smoke tests: `/healthz` passes even when the database is down.

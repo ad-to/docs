@@ -1,19 +1,21 @@
 ---
 title: Webhooks
-description: The signed POSTs AdTo sends to your backend for installs, signed-in users, conversions, leads, opens, referrals, clicks and link changes, how to keep only what a link earned, how deliveries are logged and retried, and how to verify them in Node, Python and PHP.
+description: The signed POSTs AdTo sends to your backend for installs, signed-in users in the app and on your website, conversions, leads, opens, referrals, clicks and link changes, how to keep only what a link earned, how deliveries are logged and retried, and how to verify them in Node, Python and PHP.
 sidebar:
   order: 5
 ---
 
-AdTo POSTs events to your own backend: every install verdict, your users signing in on an install, conversions and leads, app opens, referrals, link changes and, if you ask, every tap. Add webhooks in [Dashboard: Apps](/dashboard/apps/), under an app's **Webhooks**. A webhook receives either that app's events or every app's, and the events you tick. Deleting an app deletes the webhooks limited to it. Every delivery is logged for 30 days and retried for about 6 days when your endpoint does not answer 2xx (see [Delivery and retries](#delivery-and-retries)).
+AdTo POSTs events to your own backend: every install verdict, your users signing in on an install or on your website, conversions and leads, app opens, referrals, link changes and, if you ask, every tap. Add webhooks in [Dashboard: Apps](/dashboard/apps/), under an app's **Webhooks**. A webhook receives either that app's events or every app's, and the events you tick. Deleting an app deletes the webhooks limited to it. Every delivery is logged for 30 days and retried for about 6 days when your endpoint does not answer 2xx (see [Delivery and retries](#delivery-and-retries)).
 
 ## Adding a webhook
 
-**Add webhook** asks for the URL (http or https), whether it takes this app's events or every app's, whether it takes **only attributed** events, and the events (all but `click.recorded` are ticked at first). **Edit** changes all of these later and keeps the secret. The response to an add shows the signing secret, `whsec_` and 64 hex characters, **once**: copy it then. **Rotate secret** replaces it and shows the new one once; the old one stops working at once. The server keeps the secret encrypted and never returns it again.
+**Add webhook** asks for the URL (http or https), whether it takes this app's events or every app's, whether it takes **only attributed** events, whether it takes **web sign-ups and referrals**, and the events (all but `click.recorded` are ticked at first). **Edit** changes all of these later and keeps the secret. The response to an add shows the signing secret, `whsec_` and 64 hex characters, **once**: copy it then. **Rotate secret** replaces it and shows the new one once; the old one stops working at once. The server keeps the secret encrypted and never returns it again.
 
 **Only attributed** skips what no link earned: an organic install (`app.installed`, `app.install_updated`, `app.uninstalled`), a `customer.identified` on an organic install, and an `event.conversion` or `event.lead` without a `slug`. An install Apple Search Ads attributed (`apple_search_ads.status: "resolved"`) passes, by Apple's own answer rather than by `network`, and so does one whose Meta ad was opened from its Play referrer. `app.opened`, `referral.converted` and `click.recorded` always come from a link and always pass; link changes and the test event are never filtered.
 
-Which app an event concerns: for installs, the credited or routed link's app, else the install's own app (the one whose Android package or iOS bundle ID equals the `package_name` the SDK sends), else the oldest app; for events, opens, referrals, clicks and links, the link's app, else the oldest app.
+**Web sign-ups and referrals** is off for every webhook until you turn it on. Off, the webhook never gets a `customer.identified` or a `referral.converted` that came [from your website](#from-your-website): those have no install (`install` is `null`), and a receiver written for the app's events may not expect that. Turn it on once your server handles them.
+
+Which app an event concerns: for installs, the credited or routed link's app, else the install's own app (the one whose Android package or iOS bundle ID equals the `package_name` the SDK sends), else the oldest app; for events, opens, referrals, clicks and links, the link's app, else the oldest app; for a sign-up on your website, the link's app, else the [website's](/dashboard/settings/#websites) app, else the oldest app.
 
 ## The request
 
@@ -46,10 +48,10 @@ Every delivery is a POST of the same envelope:
 | `app.installed` | A first-launch report (`POST /api/v1/app-installs`) produced a verdict. Organic installs fire too. Replays (`"replayed": true`) do not. | the install, [below](#the-install-events) |
 | `app.install_updated` | A late claim upgraded the verdict (`"claim": "upgraded"`), or Apple Search Ads resolved with `attribution: true`. | the same |
 | `app.uninstalled` | Your server reported that the install's app was removed (`POST /api/v1/app-installs/:id/uninstall`; see [Uninstall tracking](/guides/uninstall-tracking/)). Once per install: a repeated report sends nothing. Android only. | the same, as the install stands now, plus `uninstalled_at`, the ISO 8601 time of the removal |
-| `customer.identified` | Your user signed in on an install for the first time: a sign-up, or a sign-in on another phone (the SDK's `identify`). Once per user and install. | the user and the install, [below](#the-customer-event) |
+| `customer.identified` | Your user signed in on an install for the first time: a sign-up, or a sign-in on another phone (the SDK's `identify`). Once per user and install. With **Web sign-ups and referrals** on, also a user who signed up or signed in on your website ([`adto.identify()`](/sdk/web/#sign-ups-and-sign-ins)), once per user and tap. | the user and the install, [below](#the-customer-event); from the website, the user and the tap, [below](#from-your-website) |
 | `event.conversion`, `event.lead` | The SDK's event batch, or [`adto.js`](/sdk/web/) on your website, stored a conversion or a lead (the automatic signup lead included); duplicates are not sent again. `source` is `web` for the website's, `store` for a store notification's, `revenuecat` for RevenueCat's, `null` for the app's. | `{username, event: {id, type, event_name, revenue, currency, revenue_base, transaction_type, transaction_id, original_transaction_id, product_id, store, source, customer_id, install_id, slug, open_slug, client_timestamp, metadata, created_at}}`. A conversion also carries `trial_start` and `trial_conversion`: `true` when it started a [free trial](/sdk/revenue/#free-trials) (its revenue is 0) or is the paid purchase that converted one. These flags reflect what AdTo knew when it sent the event. A later correction updates reports without sending the event again. |
 | `app.opened` | A link opened the installed app (`POST /api/v1/app-opens`). | `{username, open: {id, slug, click_id, install_id, device_id, app_version, os, created_at}}` |
-| `referral.converted` | A referred user signed up. | `{username, referral: {…}}`, see [Referral programs](/guides/referral-programs/#4-reward-from-the-webhook) |
+| `referral.converted` | A referred user signed up, in the app or, with **Web sign-ups and referrals** on, on your website. | `{username, referral: {…}}`, see [Referral programs](/guides/referral-programs/#4-reward-from-the-webhook); from the website it also has `source` and `web`, [below](#a-referral-from-your-website) |
 | `click.recorded` | Every tap and every in-app open the SDK reports. Not ticked by default: one delivery per tap. | `{username, click: {id, slug, link_kind, source, device_type, os, browser, country, lang, referrer, ip_hash, utm_source, utm_medium, utm_campaign, utm_term, utm_content, gclid, gbraid, wbraid, fbclid, ttclid, sccid, twclid, li_fat_id, link_params, clicked_at}}`; never the raw IP, the user agent or a device id. `gclid`, `gbraid`, `wbraid`, `fbclid`, `ttclid`, `sccid` (Snapchat's), `twclid` (X's) and `li_fat_id` (LinkedIn's) are the [ad click ids](/links/url-parameters/#ad-click-ids) the tapped URL carried, `null` each without; a tap the SDK reports has none |
 | `link.created` | A permanent link was created: the API, the dashboard, a bulk create or import, an upsert, a referral link. | `{username, link}` with the [Link object](/api/links/#the-link-object) |
 | `link.updated` | A permanent link changed, including pause, resume, archive, an expiry and a restore. | the same |
@@ -168,6 +170,116 @@ The install is the one the SDK names, else the phone's latest credited install, 
 
 To give your own partners credit, tag each partner's link with `external_id` (or `metadata`) when you create it, subscribe a webhook to `customer.identified` with **Only attributed**, and read `install.link.external_id`.
 
+## From your website
+
+A user who signs up or signs in on your website, named by [`adto.identify()`](/sdk/web/#sign-ups-and-sign-ins), is sent as the same event, `customer.identified`, to the webhooks with **Web sign-ups and referrals** on. There is no install, so `install` and `install_id` are `null`, and a `web` object says where the user came from instead. `source` is `"web"`; the app's payload has no `source`.
+
+```json title="data of customer.identified from the website"
+{
+  "username": "acme",
+  "customer_id": "user-1234",
+  "new_customer": true,
+  "identified_at": "2026-12-23T23:59:09.388Z",
+  "reason": "identify",
+  "source": "web",
+  "install_id": null,
+  "install": null,
+  "web": {
+    "website": "https://shop.example.com",
+    "country": "DE",
+    "click": {
+      "id": "34a19cdc0db042c1",
+      "clicked_at": "2026-12-23T23:55:09.385Z",
+      "click_params": {"deep_link": "sale/42", "label": null, "campaign": "spring", "adgroup": null, "creative": null, "tracker": null, "query": null},
+      "ad_click_ids": {"gclid": null, "gbraid": null, "wbraid": null, "fbclid": null, "ttclid": null, "sccid": null, "twclid": null, "li_fat_id": null}
+    },
+    "link": {
+      "slug": "spring-sale",
+      "target": "https://shop.example.com/sale",
+      "url": "https://acme.adto.app/spring-sale",
+      "created_at": "2026-12-23T23:59:09.365Z",
+      "external_id": "partner-42",
+      "metadata": {"partner_id": 42}
+    }
+  }
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `customer_id` | string | The id your page passed as `customerId`. Name, email and phone are never sent. |
+| `new_customer` | boolean | `true` when this call made the customer and their account is new: the `account_created_at` in [the signature](/sdk/web/#the-signature) is not before the tap (less 5 minutes), or, with no tap, not older than the app's [web sign-up window](/dashboard/apps/#advanced) (7 days by default). `false` for a user AdTo already knew, from the app or the website, and for an old account AdTo sees for the first time. |
+| `identified_at` | string | When the call was stored. |
+| `reason` | string | Always `identify`. |
+| `source` | string | `web`. |
+| `install_id`, `install` | null | Always `null`. |
+| `web.website` | string | The website the call came from, as it is listed: `https://shop.example.com`. |
+| `web.country` | string or null | Where the call came from: a two-letter country code. |
+| `web.click` | object or null | The tap that brought the user: `id`, `clicked_at`, and `click_params` and `ad_click_ids` as on [the install events](#the-install-events). `null` when the page named no tap, or one that does not count: another account's, or older than the window. |
+| `web.link` | object or null | The tap's link: `slug`, `target`, `url`, `created_at`, `external_id` and `metadata`, as on the install events; `external_id` and `metadata` are `null` for a temporary link. `null` without a tap. |
+
+What differs from the app's event:
+
+- **Once per user and tap.** A user who signs in again after the same tap, or again with no tap, sends nothing. A sign-in after another tap sends one more, with `new_customer: false`. So this is not every sign-in.
+- **No later version.** `reason` is always `identify`: there is no `install_registered` and no `install_updated`.
+- **Only attributed** takes a website sign-up only when it has a tap (`web.click` is not `null`).
+- **A webhook limited to one app** takes it when that app is the link's, else the website's, else the account's oldest.
+- **The app knows the user afterwards.** When that user later signs in on an install, the app's `customer.identified` says `new_customer: false`.
+
+A new customer with a tap also records one `signup` lead for the link, as the app's first `identify` does. It is sent as `event.lead` with `source: "web"` and `metadata` `{"auto": true, "source": "identify"}`, to every webhook that takes `event.lead`: the switch does not cover it. It is one lead with your page's own `adto.track('signup')`, whichever comes first, so a sign-up is never counted twice. It is never sent to Meta or TikTok.
+
+### A referral from your website
+
+When a new customer came through a referral link (or a tap whose URL named a referrer with [`adto_referrer`](/links/url-parameters/#adto_referrer-who-shared-the-link)), AdTo records the referral and sends `referral.converted` to the same webhooks. It always passes **Only attributed**. It is not sent for a referral that a [fraud rule the app blocks](/guides/referral-programs/#fraud-rules-on-a-website-referral) rejected. The whole delivery:
+
+```json title="referral.converted from the website"
+{
+  "event_id": "evt_88fea4d423bceb1b65efc046",
+  "event": "referral.converted",
+  "created_at": "2026-12-23T23:59:09.409Z",
+  "attempt": 1,
+  "data": {
+    "username": "acme",
+    "referral": {
+      "id": "044b6f77-c256-4d1a-9b65-7fc626e613d5",
+      "referrer_customer_id": "u_1042",
+      "referee_customer_id": "u_2210",
+      "install_id": null,
+      "match_source": "web_click",
+      "match_confidence": "guaranteed",
+      "fraud_flags": [],
+      "created_at": "2026-12-23T23:59:09.407Z",
+      "link": {
+        "slug": "r-4131890c7c",
+        "url": "https://acme.adto.app/r-4131890c7c"
+      }
+    },
+    "processed_at": "2026-12-23T23:59:09.409Z",
+    "source": "web",
+    "web": {
+      "website": "https://shop.example.com",
+      "country": "DE",
+      "click": {
+        "id": "797137c2cca04eff",
+        "clicked_at": "2026-12-23T23:55:09.406Z",
+        "click_params": null,
+        "ad_click_ids": {"gclid": null, "gbraid": null, "wbraid": null, "fbclid": null, "ttclid": null, "sccid": null, "twclid": null, "li_fat_id": null}
+      },
+      "link": {
+        "slug": "r-4131890c7c",
+        "target": null,
+        "url": "https://acme.adto.app/r-4131890c7c",
+        "created_at": "2026-12-23T23:59:09.405Z",
+        "external_id": null,
+        "metadata": null
+      }
+    }
+  }
+}
+```
+
+`referral` has the fields of [the app's](/guides/referral-programs/#4-reward-from-the-webhook), with these values: `install_id` is `null`, `match_source` is `web_click`, `match_confidence` is `guaranteed` (the page named a tap AdTo recorded) and `fraud_flags` lists the [website's fraud rules](/guides/referral-programs/#fraud-rules-on-a-website-referral) that hit (`referral_same_browser`, `referral_shared_browser`, `referral_same_network_device`), `[]` when none did. `source` and `web` are as above. The same sign-up also sends its `customer.identified` and its `event.lead`, three deliveries in all.
+
 ## Delivery and retries
 
 - The first attempt is sent right after the work that caused it; it never delays the response to the app or the API call. A request that produces more than 25 deliveries (a large event batch or bulk create) sends the first 25 at once and the rest with the next run of the minute job.
@@ -196,9 +308,9 @@ The dashboard uses these session routes; see [Admin API](/api/admin-api/#webhook
 
 | Route | Purpose |
 |---|---|
-| `GET /api/admin/webhooks` | `{data: [Webhook], events, default_events}`; a Webhook is `{id, app_id, url, events, only_attributed, active, consecutive_failures, failing_since, disabled_at, disabled_reason, created_at, updated_at}` |
-| `POST /api/admin/webhooks` | `{url, app_id?, events?, only_attributed?}` → `201` Webhook plus `secret` |
-| `PUT /api/admin/webhooks/:id` | any of `url`, `app_id`, `events`, `only_attributed`, `active` |
+| `GET /api/admin/webhooks` | `{data: [Webhook], events, default_events}`; a Webhook is `{id, app_id, url, events, only_attributed, web_signups, active, consecutive_failures, failing_since, disabled_at, disabled_reason, created_at, updated_at}` |
+| `POST /api/admin/webhooks` | `{url, app_id?, events?, only_attributed?, web_signups?}` → `201` Webhook plus `secret` |
+| `PUT /api/admin/webhooks/:id` | any of `url`, `app_id`, `events`, `only_attributed`, `web_signups`, `active` |
 | `DELETE /api/admin/webhooks/:id` | deletes the webhook and its log |
 | `POST /api/admin/webhooks/:id/rotate-secret` | Webhook plus the new `secret` |
 | `POST /api/admin/webhooks/:id/test` | the logged `webhook.test` delivery |

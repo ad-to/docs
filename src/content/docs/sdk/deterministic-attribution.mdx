@@ -63,7 +63,7 @@ The Facebook App ID enables this read: the one saved on the dashboard's Apps pag
 
 **Meta's ads on Google Play.** Separately from this read, an install from one of Meta's ads arrives with a Play install referrer naming `apps.facebook.com` or `apps.instagram.com`, with the ad encrypted inside. With the app's Install Referrer Decryption Key saved on the Apps page ([Meta ads](/dashboard/apps/#meta-ads)), the server opens it and keeps Meta's campaign, ad set and ad on the install. Nothing changes in the app, and the verdict stays as the signals above decide it.
 
-Meta's referrer earns credit only while its click is recent: 7 days by default, set per app as the **Pasted-link and Meta window** on the Apps page. An older one opens the link's content (`routing`) but the install counts as organic with the flag `stale_meta`.
+Meta's referrer earns credit only while its click is recent: 7 days by default, set per app as the **Pasted-link, Meta and web sign-up window** on the Apps page. An older one opens the link's content (`routing`) but the install counts as organic with the flag `stale_meta`.
 
 ## Pasteboard on Android
 
@@ -161,7 +161,7 @@ Apple Search Ads attribution is provenance only. It never changes `matched`, whi
 
 ## How long a pasted link counts
 
-A pasted link, whether read on the first launch or through `AdtoPasteButton`, earns credit only while its click is recent: 7 days by default, set per app as the **Pasted-link and Meta window** on the Apps page (1 to 720 hours). A link copied weeks ago, or re-shared as text, still opens its content in the app through `routing`, but the install counts as organic with the flag `stale_clipboard`; when the app blocks that rule it does not route either. A late paste of such a link answers `claim: rejected`, `claimReason: stale_click`. Store referrers are not limited this way.
+A pasted link, whether read on the first launch or through `AdtoPasteButton`, earns credit only while its click is recent: 7 days by default, set per app as the **Pasted-link, Meta and web sign-up window** on the Apps page (1 to 720 hours). A link copied weeks ago, or re-shared as text, still opens its content in the app through `routing`, but the install counts as organic with the flag `stale_clipboard`; when the app blocks that rule it does not route either. A late paste of such a link answers `claim: rejected`, `claimReason: stale_click`. Store referrers are not limited this way.
 
 
 <Aside type="note" title="Which signal wins">

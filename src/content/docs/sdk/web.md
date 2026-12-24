@@ -1,24 +1,47 @@
 ---
 title: Web pixel (adto.js)
-description: Credit sign-ups and purchases on your website to the link that brought the visitor, carry a visit's source and ad click id into your app links, and open the app on the page being read, with a public site key, consent where the law asks for it, and no IP stored.
+description: Credit sign-ups and purchases on your website to the link that brought the visitor, name the user who signed up there with adto.identify(), carry a visit's source and ad click id into your app links, and open the app on the page being read, from the websites you list, with consent where the law asks for it, and no IP stored.
 sidebar:
   order: 9
 ---
 
-Your links also send people to your website: the desktop QR page's website link, a mobile custom redirect, a link whose target is a web page. `adto.js` on that website reports what those visitors do there (a sign-up, a purchase) and AdTo credits it to the link they tapped, next to the app's installs and events. The Overview's Breakdown shows it under **Event source: web**, and the Links table in a **Web** column.
+Your links also send people to your website: the desktop QR page's website link, a mobile custom redirect, a link whose target is a web page. `adto.js` on that website reports what those visitors do there (a sign-up, a purchase), names the user who signed up or signed in, and AdTo credits it to the link they tapped, next to the app's installs and events. The Overview's Breakdown shows it under **Event source: web**, and the Links table in a **Web** column.
 
 ## Set it up
 
-1. **Turn on the click id for those links.** In the link editor, on the Tracking tab, tick **Add the click id to website destinations** (`append_click_id: true` in the API). The link then adds `adto_click=<click id>` to its web destinations; never to an App Store or Play URL, an AppsFlyer, Adjust or Singular link, or an app scheme. A URL that already has `adto_click` keeps it.
-2. **Create a site key.** In **Settings > Site keys**, list the origins of your site, like `https://shop.example.com` (scheme, host and port; no path), and select **New site key**. A site key (`adto_site_…`) is public: it sits in your page source, works only from the origins you listed, and can only record leads, purchases and custom events. It is not an SDK key and not the account key.
-3. **Add the script** to every page, before your own code that calls it:
+1. **List your website.** In [**Settings > Websites**](/dashboard/settings/#websites), add the address of each site, like `shop.example.com` (it must use `https`; `localhost:3000` works while you develop), up to 20. Add each subdomain on its own. With more than one app, pick the app each site belongs to. AdTo takes events only from a listed address. A [test environment](/dashboard/settings/#test-environment) has its own list.
+
+   From then on, a link that sends a visitor to a listed website [adds the click id](#the-click-id-on-your-links) to the address by itself.
+2. **Add the script** to every page, before your own code that calls it:
 
 ```html
 <script>window.adto = window.adto || [];</script>
-<script src="https://api.adto.app/adto.js" data-site-key="adto_site_0123456789abcdef0123456789abcdef" async></script>
+<script src="https://api.adto.app/adto.js" data-account="acme" async></script>
 ```
 
-The snippet in Settings has the right host. The script is about 3 KB gzipped and has no dependencies. A site with a Content-Security-Policy needs that host in `script-src` and `connect-src`.
+`data-account` is your account's username (`t-acme` for the test environment of `acme`). It is public: it sits in your page source, and it only lets a listed website record leads, purchases and custom events. The snippet in Settings has the right host and username. The script is about 5 KB gzipped and has no dependencies. Browsers keep it for an hour. A site with a Content-Security-Policy needs that host in `script-src` and `connect-src`.
+
+## The click id on your links
+
+A link whose web destination is on one of your listed websites gets `adto_click=<click id>` added to it: the link's target, a [routing rule's](/links/how-a-tap-is-routed/#geo-and-language-routing), a fallback URL (the link's or the app's), a custom redirect and the QR page's website link, on permanent, referral and temporary links, with or without an app. There is nothing to turn on. The address has to match a listed one exactly (scheme, host and port): `https://www.example.com` is not `https://example.com`, so list both if you send visitors to both.
+
+Never to an App Store, Play or other store URL, an AppsFlyer, Adjust or Singular link, or an app scheme, listed or not. A URL that already has `adto_click` keeps it, and the rest of the URL stays as you wrote it.
+
+### A site that redirects and drops the query
+
+`adto.js` reads `adto_click` from the address of the page it runs on. A site that redirects the visitor before the script runs (to `www.`, to a language path, to a sign-in page) has to keep the query string on the way, or the click is lost. Check by opening one of your links and looking for `adto_click` in the address you end up on.
+
+If a redirect of yours cannot keep the query string, read `adto_click` on your server before it redirects, keep it in the visitor's session, and pass it yourself as [`clickId`](#sign-ups-and-sign-ins) when the user signs up. Do not pass it for a visitor who said no: `clickId` is sent whatever they answered.
+
+## Across subdomains
+
+A cookie belongs to the host that wrote it, so a visitor who lands on `www.example.com` and signs up on `app.example.com` arrives there without the click. Add `data-cookie-domain` to the script tag on both:
+
+```html
+<script src="https://api.adto.app/adto.js" data-account="acme" data-cookie-domain="example.com" async></script>
+```
+
+`adto.js` then writes all its [cookies](#consent) for `example.com`, and deletes them there, so its subdomains share the click, the visit's source and the visitor's answer about consent. The value is the page's own host or a parent of it; any other value is ignored, and so is a domain that many sites share, such as `github.io`. Settings offers the attribute when two or more addresses on your list share a domain. Each of them still has to be listed: the attribute shares cookies, not the permission to send events.
 
 ## Track what happens
 
@@ -41,6 +64,190 @@ The second argument also takes `customer_id`, `metadata` (an object) and `event_
 
 The event counts for the link of the click in `adto_click` when the visitor landed with one (from the URL, else from the cookie), with that tap's country, campaign and UTM values in analytics. An event without a click, or with another account's click id, is stored without a link. Webhooks deliver leads and conversions as `event.lead` and `event.conversion` with `source: "web"`.
 
+Call `adto.track` when the visitor acts: in the click or the form submit, also when that leaves the page. Do not call it from a `pagehide`, `beforeunload` or `unload` handler. The event is [encrypted](#encrypted-requests) first, and Firefox and Safari stop the page before that ends, so the event is lost.
+
+## Sign-ups and sign-ins
+
+`adto.identify()` says who signed up or signed in on your website, as `identify` does in the mobile SDKs. AdTo then ties that user to the link that brought them, sends [`customer.identified`](/api/webhooks/#from-your-website) to the webhooks that ask for it, and records a [referral](/guides/referral-programs/#sign-ups-on-your-website) when a new user came through a referral link. Each call also notes the browser it came from, which the [fraud rules of a website referral](/guides/referral-programs/#fraud-rules-on-a-website-referral) compare a later sign-up with. [Website sign-ups and referrals](/guides/website-sign-ups-and-referrals/) sets it up step by step.
+
+```js
+window.adto.push(['identify', {
+  customerId: user.id,            // the id your app passes to identify
+  name: user.name,                // optional, as are email, phone and gender
+  email: user.email,
+  signature: user.adtoSignature,  // required: your server makes it
+}]);
+```
+
+`push` works before and after the script has loaded. `adto.identify({ … })` does the same once it has.
+
+| Field | Value |
+|---|---|
+| `customerId` | Required. Your id for the user, a string or a number: the same id your app passes to `identify`, so the website and the app name one customer. It is sent exactly as given, because the signature covers it. AdTo stores it trimmed, 200 characters at most. |
+| `signature` | Required. [Made on your server](#the-signature) for this user. |
+| `name`, `email`, `phone`, `gender` | Optional. Stored on the customer as the app's `identify` stores them: a field you send replaces the stored one, a field you leave out keeps it. Cut to 200, 254, 32 and 16 characters. |
+| `clickId` | Optional. A click id you kept yourself (from [`adto.clickId()`](#the-app-banner), or from `adto_click` on [a page that redirects](#a-site-that-redirects-and-drops-the-query)): 8 to 32 letters, digits, `-` and `_`. Without it the script sends the click the visitor landed with. |
+
+Without `customerId` or `signature` nothing is sent, and the browser console says which one is missing.
+
+### When to call it
+
+- When the account is made, and at every sign-in. Not while the page closes (`pagehide`, `beforeunload`, `unload`).
+- When the account is made is better than when the email is confirmed: a confirmation link may open in another browser, which has no click.
+- The same values with the same click and signature are sent once a page load, so calling it on every page is safe. Anything that changed is sent again.
+- `identify` does not wait for `adto.consent()`: it is sent in every `data-consent` mode.
+
+### The click that goes with it
+
+`adto.js` saves the `adto_click` cookie as soon as the visitor lands with a click id, in every `data-consent` mode, so a sign-up on a later page still has it. It is not saved for a visitor with a saved no, or whose browser sends Global Privacy Control and has no saved yes, and `adto.consent(false)` deletes it.
+
+| The visitor | The click `identify` sends |
+|---|---|
+| Has not answered, or said yes | `clickId` when you pass one, else the one in this page's address, else the saved one |
+| Said no | Only `clickId` |
+| Browser sends Global Privacy Control, no saved yes | `clickId`, else the one in this page's address |
+
+A click counts when it is one of your account's and no older than the app's **Pasted-link, Meta and web sign-up window** ([Apps > Advanced](/dashboard/apps/#advanced), 7 days by default): the app of the click's link, else the website's app, else the account's first. With any other click, or none, the user is recorded without a link. AdTo never guesses one.
+
+### The signature
+
+A page can say anything, so a user counts only with a signature your own server made. Create a signing secret in [**Settings > Web sign-ups**](/dashboard/settings/#web-sign-ups) (`idsec_` and 64 hex characters, shown once) and keep it on the server, never in the page.
+
+The signature is one string:
+
+```text
+v1.<account_created_at>.<signed_at>.<mac>
+```
+
+- `account_created_at` is when you made this user's account, and `signed_at` is now, both in Unix seconds.
+- `mac` is the lowercase hex HMAC-SHA256, with the secret's text as the key, of this UTF-8 text:
+
+  ```text
+  v1.<account>.<account_created_at>.<signed_at>.<customer_id>
+  ```
+
+- `account` is your username in lower case, the one in `data-account`. `customer_id` is exactly what the page passes as `customerId`.
+
+```js title="Node"
+import { createHmac } from 'node:crypto';
+
+const SECRET = process.env.ADTO_IDENTIFY_SECRET; // idsec_…
+const ACCOUNT = 'acme'; // your username, as in data-account
+
+// accountCreatedAt: the Date this user's account was made.
+export function adtoSignature(customerId, accountCreatedAt, now = new Date()) {
+  const created = Math.floor(accountCreatedAt.getTime() / 1000);
+  const signed = Math.floor(now.getTime() / 1000);
+  const mac = createHmac('sha256', SECRET)
+    .update(`v1.${ACCOUNT}.${created}.${signed}.${customerId}`)
+    .digest('hex');
+  return `v1.${created}.${signed}.${mac}`;
+}
+```
+
+```php title="Laravel"
+<?php
+// app/Services/AdtoSignature.php
+namespace App\Services;
+
+use DateTimeInterface;
+
+class AdtoSignature
+{
+    // $accountCreatedAt: when this user's account was made.
+    public static function for(int|string $customerId, DateTimeInterface $accountCreatedAt, ?int $now = null): string
+    {
+        $secret = config('services.adto.identify_secret'); // idsec_…
+        $account = 'acme'; // your username, as in data-account
+        $created = $accountCreatedAt->getTimestamp();
+        $signed = $now ?? time();
+        $mac = hash_hmac('sha256', "v1.{$account}.{$created}.{$signed}.{$customerId}", $secret);
+
+        return "v1.{$created}.{$signed}.{$mac}";
+    }
+}
+
+// config/services.php: add this to its array.
+'adto' => ['identify_secret' => env('ADTO_IDENTIFY_SECRET')],
+
+// Your controller, for the signed-in user:
+// add "use App\Services\AdtoSignature;" at its top,
+// and send $signature to the page.
+$user = $request->user();
+$signature = AdtoSignature::for($user->id, $user->created_at);
+```
+
+The Laravel code reads the secret through `config()`, because after `php artisan config:cache` an `env()` call outside the config files returns `null`.
+
+```python title="Python"
+import hashlib
+import hmac
+import os
+from datetime import datetime, timezone
+
+SECRET = os.environ["ADTO_IDENTIFY_SECRET"]  # idsec_…
+ACCOUNT = "acme"  # your username, as in data-account
+
+
+# account_created_at: when this user's account was made, as a datetime with a time zone.
+def adto_signature(customer_id, account_created_at, now=None):
+    created = int(account_created_at.timestamp())
+    signed = int((now or datetime.now(timezone.utc)).timestamp())
+    text = f"v1.{ACCOUNT}.{created}.{signed}.{customer_id}"
+    mac = hmac.new(SECRET.encode(), text.encode(), hashlib.sha256).hexdigest()
+    return f"v1.{created}.{signed}.{mac}"
+```
+
+All three give the same value for the same input. To check your own code, sign these values and compare. The secret below is published here: never use it on an account.
+
+| | |
+|---|---|
+| Secret | `idsec_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef` |
+| Account | `acme` |
+| Account created at | `1766500000` (2025-12-23 14:26:40 UTC) |
+| Signed at | `1766500060` (2025-12-23 14:27:40 UTC) |
+| `customer_id` | `anna.müller@example.com` |
+| Signed text | `v1.acme.1766500000.1766500060.anna.müller@example.com` |
+| `signature` | `v1.1766500000.1766500060.a7e42e32d16520ffaed712ce6bf925dfde6dfa9d2756e6b243c8a9d52597277e` |
+
+- **It works for one hour** after `signed_at`, and from 5 minutes before it, for a server whose clock runs ahead. Make a new one each time your server answers a sign-up or a sign-in.
+- **`account_created_at` decides what is new.** A user counts as a [new customer](/api/webhooks/#from-your-website) only when their account was made after the tap, so send the real time and not the time of the call. One later than `signed_at` plus 5 minutes is refused as `signature_invalid`.
+- **It proves the id and the two times, nothing else.** `name`, `email`, `phone`, `gender` and `clickId` are not signed, and a visitor can change them. Do not treat them as verified. A visitor can also pick which tap is credited, so decide rewards on your server.
+- **Two secrets can work at once.** To change one, create a second, move your server to it, then delete the first. A deleted secret's signatures stop working at once.
+
+### When a call is refused
+
+The page is not told the answer, so a refusal is silent there. Find it in two places:
+
+- **The browser console**, with [`data-debug`](#see-what-is-sent) on the script tag: it shows the server's status and reason.
+- **The dashboard**, under [Overview > Quality > Rejected requests](/dashboard/overview/#rejected-requests): the route `POST /api/v1/web-identify`, the reason, how often and when last. At most 20 an hour are kept for each reason.
+
+| Reason | Status | What to do |
+|---|---|---|
+| `signature_missing` | 422 | Pass `signature`. |
+| `signature_invalid` | 422 | The signature does not match this account and `customer_id`. Compare your code with [the test value](#the-signature); check that the page sends the same id the server signed, and that `account` is the username in `data-account`. Both times are whole seconds, not milliseconds, and the id must not be empty or `undefined`. |
+| `signature_expired` | 422 | Older than an hour, or dated more than 5 minutes ahead. Sign when you answer the sign-up or sign-in, and check the server's clock. |
+| `identify_not_set_up` | 422 | The account has no signing secret: create one in Settings > Web sign-ups. |
+| `origin_not_allowed` | 403 | The page's address is not in Settings > Websites, or `data-account` is wrong. Not listed under rejected requests. |
+
+A refused call stores no customer and no sign-up.
+
+## See what is sent
+
+Add `data-debug` to the script tag while you test. The browser console then shows each request before it is encrypted, and the server's answer. When the server refuses one, the answer says why: for example `origin_not_allowed`, `consent_required` or `signature_invalid`. Take it out when you are done.
+
+```html
+<script src="https://api.adto.app/adto.js" data-account="acme" data-debug async></script>
+```
+
+## Encrypted requests
+
+The script encrypts what it sends in the visitor's browser, events and `identify` calls alike, so the values cannot be read in the browser's Network tab, in a HAR file or in a session recording. There is nothing to set up.
+
+- It needs `https` or `localhost`. In a browser without Web Crypto, or when the server has no key, the request goes out as plain JSON.
+- It does not prove who sent a request. The page holds the values first, and anyone can encrypt a request, so the checks of the website and of consent are the same, and an `identify` still needs its signature.
+- The script first asks the server for a key, and a call made in that moment waits for the answer, 3 seconds at most. If the page closes before the key is ready, the request goes out as plain JSON.
+
 ## Consent
 
 `adto.js` stores first-party cookies, so where the law asks for consent first, it waits for it.
@@ -61,7 +268,7 @@ Call `adto.consent(true)` or `adto.consent(false)` from your consent banner. The
 | `adto_src` | The visit's source: the landing URL's `utm_*` values and the origin of the page that sent the visitor | 30 days |
 | `adto_ids` | The ad click ids the visitor landed with (`gclid`, `gbraid`, `wbraid`, `fbclid`, `ttclid`, `ScCid`, `twclid`, `li_fat_id`), when there were any | 30 days |
 
-All five are first-party, `SameSite=Lax`, and `Secure` on https pages. Web events never store an IP address; the server only hashes it for the rate limit. Safari shortens the lifetimes. By [WebKit's tracking-prevention rules](https://webkit.org/tracking-prevention/), it keeps a cookie written by a script for 7 days at most, and for one day when the visitor arrived from a site it classes as a tracker on a URL with a query string.
+All five are first-party, `SameSite=Lax`, and `Secure` on https pages; with [`data-cookie-domain`](#across-subdomains) they are written for that domain. Web events never store an IP address; the server only hashes it for the rate limit. Safari shortens the lifetimes. By [WebKit's tracking-prevention rules](https://webkit.org/tracking-prevention/), it keeps a cookie written by a script for 7 days at most, and for one day when the visitor arrived from a site it classes as a tracker on a URL with a query string.
 
 ### Before the visitor has answered
 
@@ -109,7 +316,7 @@ A visitor whom another AdTo link of yours brought to the website (an Instagram b
 - **Connected apps:** if the install qualifies for [Meta](/guides/send-installs-to-meta/#help-meta-match-more-installs) reporting and another tap lends it credit, AdTo reports it without the customer's details. See the [privacy policy](https://adto.app/privacy).
 - **Ad click ids** in the webhooks' `ad_click_ids` are the banner tap's (the ones `adto.js` carried from the landing), else the first tap's.
 
-This works when the first link adds the click id to its website destination (**Add the click id to website destinations**, step 1 of [Set it up](#set-it-up)): `adto.js` then puts that tap's id on the banner's link as [`adto_via`](/links/url-parameters/#adto_via-the-tap-the-visitor-came-through), and `adto.link()` does the same for your own buttons. It follows the same consent rule as the visit's source: [before the visitor has answered](#before-the-visitor-has-answered) only from the landing page's own address, and not at all after a no, or under Global Privacy Control without a saved yes. A later visit from an ad or a campaign (`utm_*` values or an ad click id, and no AdTo click id) stops it: that visit did not come through the earlier link, so its source is carried alone. Coming back from a search result or another site does not.
+This works when the first link sends the visitor to one of your listed websites, so the address [carries the click id](#the-click-id-on-your-links): `adto.js` then puts that tap's id on the banner's link as [`adto_via`](/links/url-parameters/#adto_via-the-tap-the-visitor-came-through), and `adto.link()` does the same for your own buttons. It follows the same consent rule as the visit's source: [before the visitor has answered](#before-the-visitor-has-answered) only from the landing page's own address, and not at all after a no, or under Global Privacy Control without a saved yes. A later visit from an ad or a campaign (`utm_*` values or an ad click id, and no AdTo click id) stops it: that visit did not come through the earlier link, so its source is carried alone. Coming back from a search result or another site does not.
 
 The first tap must be your account's, on a link of the same app, and no older than the app's deterministic window (7 days by default; Safari keeps `adto.js`'s cookie 7 days at most, so that is also the most it can carry there). A visitor who taps the banner twice, coming back to the website from the first tap's page in between, still credits the link they came in by. It also counts only once: if another install already has that first tap (the landing URL, with its click id, was shared, and someone else installed first), the banner keeps this install. Otherwise the banner's tap is credited, as before. Branch keeps the original link the same way; Adjust and AppsFlyer offer it as a setting.
 
@@ -132,7 +339,7 @@ Each function gets one object, `{ link }`: the URL the button opens, with the vi
 
 `adto.banner()` shows whether or not the page has Apple's `<meta name="apple-itunes-app">` tag, so Safari on an iPhone would show both. Take Apple's tag off the pages that run `adto.banner()`. A tap on Apple's banner goes straight to the App Store without passing through a link: the install gets no link credit, no campaign values and no in-app route.
 
-`adto.clickId()` returns the click id the visitor came with, or `null`.
+`adto.clickId()` returns the click id the visitor came with, or `null`. On a later page it returns `null` until storing is allowed (see [Consent](#consent)).
 
 ## Carry the visit's source into the link
 
@@ -210,11 +417,18 @@ The route is added whatever the visitor answered about consent: it names a page,
 
 ## The endpoints
 
-`adto.js` uses two routes; you can call them yourself.
+`adto.js` uses three routes; you can call them yourself.
 
 | Route | Request | Answer |
 |---|---|---|
-| `GET /api/v1/web-config?k=<site key>` | From an allowed origin (`Origin` header) | `200 {consent_required, cookie_days}`, cached privately for an hour |
-| `POST /api/v1/web-events` | `{k, click_id?, consent?, now?, events: [{type, event_name?, revenue?, currency?, transaction_id?, transaction_type?, store?, client_event_id?, customer_id?, metadata?, ts?, page?}]}` as JSON (sent as `text/plain`, so no preflight), at most 20 events. `store` (`app_store`, `play` or `web`) is checked but not saved: a website event has no store. `ts` (when the visitor acted, in milliseconds) and `page` (the page's address without query string or fragment) are added by adto.js to every event, and `now` (the page's clock when the request was sent, in milliseconds) to every request, so the server reads how long ago the visitor acted and not a clock that may be wrong; they are not stored with the event, and are read only for an action that goes to [TikTok](/guides/send-website-actions-to-tiktok/) | `200 {accepted, duplicates, rejected: [{index, error}], credited_slug}`; `202` when consent is required and missing. `credited_slug` is the link of the request's click, or `null` without one. It is also `null` when RevenueCat already holds every event of the request without that tap |
+| `GET /api/v1/web-config?account=<username>` | From a listed website (`Origin` header) | `200 {consent_required, cookie_days, sealing_key?}`, cached privately for an hour. `sealing_key` (`{id, key}`) is the public key the script encrypts with; left out when the server has none |
+| `POST /api/v1/web-events` | `{account, click_id?, consent?, now?, events: [{type, event_name?, revenue?, currency?, transaction_id?, transaction_type?, store?, client_event_id?, customer_id?, metadata?, ts?, page?}]}` as JSON (sent as `text/plain`, so no preflight), at most 20 events and 128 KB. adto.js sends this JSON encrypted; your own calls can send it plain. `store` (`app_store`, `play` or `web`) is checked but not saved: a website event has no store. `ts` (when the visitor acted, in milliseconds) and `page` (the page's address without query string or fragment) are added by adto.js to every event, and `now` (the page's clock when the request was sent, in milliseconds) to every request, so the server reads how long ago the visitor acted and not a clock that may be wrong; they are not stored with the event, and are read only for an action that goes to [TikTok](/guides/send-website-actions-to-tiktok/) | `200 {accepted, duplicates, rejected: [{index, error}], credited_slug}`; `202` when consent is required and missing. `credited_slug` is the link of the request's click, or `null` without one. It is also `null` when RevenueCat already holds every event of the request without that tap |
+| `POST /api/v1/web-identify` | `{account, customer_id, signature, click_id?, browser_id?, name?, email?, phone?, gender?, page?, now?, signals?: {screen?, pixel_ratio?, time_zone?, language?}}` as JSON (sent as `text/plain`, so no preflight), at most 16 KB, plain or encrypted. `customer_id` is a string, [signed](#the-signature) as sent. `page` is the page's address without query string or fragment, `now` the page's clock when the request was sent, in milliseconds, and `signals` the screen size (`"1512x982"`), the pixel ratio, the time zone (`"Europe/Berlin"`) and the language (`"en-GB"`), all added by adto.js. `browser_id` is the browser's own random id, 32 lowercase hex digits, which adto.js sends where storing is allowed and the [fraud rules of a website referral](/guides/referral-programs/#fraud-rules-on-a-website-referral) compare. A `page`, a signal or a `browser_id` that is not of its shape is left out and refuses nothing | `200 {accepted: true, duplicate, new_customer, credited_slug}`. `duplicate`: this customer was already recorded for this tap, so the profile is updated and nothing is sent again. `new_customer`: see [the webhook](/api/webhooks/#from-your-website). `credited_slug`: the link of the tap that counted, or `null` |
 
-Errors: `401 invalid_site_key` for an unknown or revoked key, `403 origin_not_allowed` for a page origin the key does not list (or none), `400` for a batch with no valid event (`type` is `lead`, `conversion` or `custom`; `identify` belongs to the app), `413` past 20 events, `429` past 120 requests a minute from one network. The origin check keeps other sites from using your key in a browser; it is not authentication, since a script outside a browser can send any `Origin`.
+Errors of `web-events`: `403 origin_not_allowed` for a page origin that is not on the account's list, for no origin and for an account that does not exist (the message names the origin), `400` for a batch with no valid event (`type` is `lead`, `conversion` or `custom`; to name a user, see [Sign-ups and sign-ins](#sign-ups-and-sign-ins)) and for an encrypted body that does not open (`sealed_version`, `sealed_invalid`, `sealed_key_unknown`, `sealed_unreadable`), `413` past 20 events, `429` past 120 requests a minute from one network. The origin check keeps other sites from reporting into your account from a browser; it is not authentication, since a script outside a browser can send any `Origin`.
+
+Errors of `web-identify`: the `422` refusals [above](#when-a-call-is-refused), the same `403 origin_not_allowed` and encrypted-body errors, `400` for a body that is not a JSON object or has no `customer_id`, `413` past 16 KB, and `429` past 120 calls a minute from one network, counted apart from the events' 120.
+
+### Coming from site keys
+
+Site keys and `data-site-key` are gone, and a page that still has the old tag records nothing. List the website in Settings > Websites, then change the tag to `data-account="<username>"`.
