@@ -110,6 +110,9 @@ link-deleting credential in every app binary.
 *Note (2026-10-15):* there are now three kinds: site keys (`adto_site_…`)
 are `api_keys` rows of kind `site` that web pages carry for `adto.js`, limited
 to the two web routes and the origins each key lists.
+*Note (2026-12-23):* site keys are gone. `adto.js` names the account, and the
+page's origin must be on the account's list of websites, so there are two
+kinds of key again.
 
 **16. One contract table generates the spec and the route index.** Every
 `/api` route is declared once in `src/contracts.ts`; `/openapi.json` and the
@@ -189,6 +192,15 @@ it adds as `adto_via` (decision 35).
 It stores nothing, so the cookies, and with them later pages and visits, still
 wait for consent, and a no, or Global Privacy Control without a yes, switches it off. This was
 chosen without legal advice.
+*Note (2026-12-23):* instead of a key of its own, `adto.js` names the account
+(`data-account`), and the account lists up to 20 websites. A key in a public
+page kept nothing secret, and the origin check is what limits it.
+*Note (2026-12-24):* `adto.identify()` names the user who signed up or signed
+in on the website. A page can say anything, so the call counts only with a
+signature the account's own server made, with a secret kept for this alone
+(`idsec_…`, two at most, so one can be changed without a gap). *Rejected:* a
+"new user" flag from the page or the server: the signature carries when the
+user's account was made, and the server compares that with the tap.
 
 **23. An in-app `handleUrl` open counts as an open, not a click.** The
 link was already tapped inside the app, so no click row is

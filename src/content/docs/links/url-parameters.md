@@ -174,6 +174,6 @@ They come back where your server needs them to report a conversion to the networ
 
 Each invalid parameter is dropped on its own; the rest still apply, and routing continues as if the dropped one were absent. The visitor is sent to the destination URL as configured. AdTo adds only these:
 - **Store tags:** `referrer` on Google Play and the OEM stores. App Store URLs can get [campaign parameters](/links/app-stores-and-oem-routing/#which-campaign-app-store-connect-shows). AdTo never adds the click ID to them.
-- **The click id:** `adto_click` on scheme and intent URLs. Web destinations get it too on a link with **Add the click id to website destinations** on (see [Web pixel](/sdk/web/)).
+- **The click id:** `adto_click` on scheme and intent URLs. Web destinations on one of your listed websites get it too (see [the click id on your links](/sdk/web/#the-click-id-on-your-links)).
 - **The link's own UTM values,** on web destinations.
 - **The tap's own parameters,** on web destinations, for a link with **Pass the link's query parameters to website destinations** on (see [Your own parameters](#your-own-parameters)). Social-preview bots and the QR code ignore parameters entirely; see [Social previews and the QR page](/links/social-previews-and-qr/).

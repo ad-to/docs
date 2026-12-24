@@ -21,7 +21,7 @@ Each rule is a plain comparison with a name, so every flag can be explained. The
 | `install_velocity_ip` | Many installs, one network | moderate | At least 5 other installs (25 on cellular data) came from the same network in the 24 hours before this one. |
 | `click_storm_ip` | Tap flood | moderate | The matched tap's network sent more than 100 taps in the hour before it. Never for a tap through iCloud Private Relay, whose addresses many people share. |
 | `stale_referrer` | Old store referrer | weak | The store referrer names a tap more than 30 days older than the first launch. |
-| `stale_clipboard` | Old pasted link | weak | A pasted link names a tap older than the app's [pasted-link and Meta window](/dashboard/apps/) (7 days by default). It routes the user but earns no credit. |
+| `stale_clipboard` | Old pasted link | weak | A pasted link names a tap older than the app's [pasted-link, Meta and web sign-up window](/dashboard/apps/#advanced) (7 days by default). It routes the user but earns no credit. |
 | `stale_meta` | Old Meta referrer | weak | The same for Meta's install referrer. |
 | `click_reuse` | Reused tap | strong | A store referrer or pasted link names a tap another device's install already holds: a replayed signal. It never earns credit. |
 
@@ -46,27 +46,44 @@ The device clock is stored for review and never used. A claim that arrives on a 
 
 ## Referral rules
 
-A [referral](/guides/referral-programs/) carries the install's flags plus two of its own:
+A [referral](/guides/referral-programs/) from an app install carries the install's flags plus two rules of its own:
 
 | Rule | Label | Strength | Fires when |
 |---|---|---|---|
 | `referral_same_device` | Referrer's own device | strong | The referred customer signed up on a device the referrer used: the referrer identified on it, had a session on it, or installed the app on it first. This is someone signing in on a fresh install through their own link, then making a second account. |
 | `referral_same_network` | Referrer's network | weak | The referred install came from a network one of the referrer's other devices used (an install or a link open) in the 30 days before. Never on cellular data, where strangers share addresses. A household also trips it. |
 
+A referral from a [sign-up on your website](/guides/referral-programs/#sign-ups-on-your-website) has no install, so it carries only these three:
+
+| Rule | Label | Strength | Fires when |
+|---|---|---|---|
+| `referral_same_browser` | Referrer's own browser | strong | The referred customer signed up in a browser the referrer has signed up or signed in with on your website. |
+| `referral_shared_browser` | Another customer's browser | moderate | The referred customer signed up in a browser another customer of the account, not the referrer, has signed up or signed in with. |
+| `referral_same_network_device` | Referrer's network and device | moderate | The referrer signed up or signed in on your website from the same network in the 24 hours before, on a device that reports the same screen size and pixel ratio, time zone, language, browser and system with their versions, in a browser that is not known to be the same one. Never when the address is unknown or an iCloud Private Relay exit, or when the browser left one of those details out. The same device on another network is no hit. |
+
+How the website's rules compare:
+
+- Every accepted [`adto.identify()`](/sdk/web/#sign-ups-and-sign-ins) call notes the browser it came from: the browser id, the hashed address and the device details. AdTo keeps at most 20 of these per customer, the last seen.
+- A sign-up is compared with what was noted before it. A referrer who uses that browser only later changes nothing.
+- Only customers of one account are compared.
+- The browser id is a cookie that waits for consent, so some sign-ups have none. [`browser_compared`](/guides/referral-programs/#when-the-browsers-could-not-be-compared) on the referral says whether both sides had one.
+
 The referral is recorded either way, and `referral.converted` carries its `fraud_flags` so your reward code can decide.
 
 ## Blocking rules
 
-On the [Apps](/dashboard/apps/) page, **Fraud rules** lists every rule with a checkbox. The setting is read from the app the verdict concerns: the credited or routed link's app, else the install's own app, else your oldest app. A blocked rule acts as follows:
+On the [Apps](/dashboard/apps/) page, **Fraud rules** lists every rule with a checkbox. The setting is read from the app the verdict concerns: the credited or routed link's app, else the install's own app, else your oldest app. For a referral from your website it is the link's app, else the website's app, else your oldest app. A blocked rule acts as follows:
 
 | Rule | Checkbox | What happens when it hits |
 |---|---|---|
 | Install rules (`emulator` to `stale_referrer`) | Withhold credit | A credited install counts as organic: `matched: false` and `match_source: null` in the app's verdict and the webhook, no `slug`, `link` or `deep_link`, and no routing. The tap stays used, so no other install can take it, and the install record keeps the match as evidence. |
 | `stale_clipboard`, `stale_meta` | Don't route | The stale link no longer routes the user. |
-| `referral_same_device`, `referral_same_network` | Reject referral | The referral is stored as rejected, sends no `referral.converted`, and is not counted on the Overview. |
+| `referral_same_device`, `referral_same_network`, `referral_same_browser`, `referral_shared_browser`, `referral_same_network_device` | Reject referral | The referral is stored as rejected, sends no `referral.converted`, and is not counted on the Overview. On the website the customer, their `customer.identified` and the `signup` lead stay as they are. |
 | `click_reuse` | none | Its signal never earns credit, so there is nothing to block. |
 
 The rules that acted on an install are in `blocked_by` on the webhook, the Installs list and exports.
+
+`referral_shared_browser` and `referral_same_network_device` also hit families, schools and shared computers. We advise leaving them as flags and not rejecting on them.
 
 A fingerprint match whose credit was withheld can still be upgraded by a store referrer that arrives on a later launch: the claim judges the install again against the new tap, and if no blocked rule hits, the install is credited. An install a store referrer or pasted link decided stays as it is.
 
@@ -78,6 +95,7 @@ Testing trips the rules: an emulator, a reinstall seconds after a tap, a build i
 - **What it changes:** an install, a late claim or a referral from a test device has no `fraud_flags`, and nothing is blocked. The install detail says **No fraud rule ran: the install came from a test device**. The ladder's own rules (`stale_clipboard`, `stale_meta`, `click_reuse`) are skipped too, but the attribution windows still apply: an old pasted link routes the user without credit, and a reused tap earns none.
 - **From when:** a device counts from its next install on. Installs it made before keep their flags.
 - **Keep the IDs private:** AdTo matches the device ID the app sends, and anyone who pulls the SDK key out of your app can send any ID. A request naming a test device's ID skips the rules, so treat those IDs like a password, and remove a device whose ID may have leaked (for example in a shared export).
+- **Not the website:** a sign-up on your website has no device ID, so the list does not cover the website's referral rules. A test sign-up in a browser the referrer used is flagged like any other.
 - **Who:** members see the list; only owners change it, as only owners choose the rules an app blocks. The live account and its [test environment](/dashboard/settings/#test-environment) each keep their own list, at most 100 devices.
 - **When the ID changes:** an Android ID differs between builds signed with different keys, so a debug build and the store build on one phone are two test devices. On iOS the SDK keeps the IDFV in the Keychain, so it survives a reinstall, unless the app sets `persistDeviceId: false` or the Keychain is reset (as `xcrun simctl keychain booted reset` does on the simulator). If a device starts getting flagged again, add the ID of its latest install. Erasing a device's data does not take it off the list.
 
@@ -91,3 +109,5 @@ Testing trips the rules: an emulator, a reinstall seconds after a tap, a build i
 ## What the rules cannot catch
 
 The SDK key that signs requests ships inside your app, so anyone who extracts it can send requests that look like the SDK's, with any values they like. These rules catch abuse through the real SDK: emulators, modified or re-signed builds, sideloaded copies, device farms on one network, taps fired after a download began. They do not prove that a request came from a genuine device. Device attestation (Play Integrity, App Attest) is not part of AdTo yet.
+
+The website's referral rules catch honest mistakes and simple cheating. They do not catch one real person with several real accounts, and a browser id is a cookie that anyone can clear. [What these rules cannot do](/guides/referral-programs/#what-these-rules-cannot-do) lists the limits and what to do about them.

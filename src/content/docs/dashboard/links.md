@@ -97,7 +97,7 @@ Each row ends with **Edit** (a pencil; the label reads "Edit (custom social prev
 - the destination and app;
 - the preview, routing and routing rules;
 - the tracking values and UTMs;
-- the two switches, **Add the click id** and **Pass the link's query parameters**.
+- the switch **Pass the link's query parameters**.
 
 It starts with no clicks, no external id, no expiry and is not paused. See [Clone](/api/links/#clone).
 
@@ -163,7 +163,7 @@ Permanent links only, on the **General** tab. **Name** (up to 200 characters, on
 
 ### Tracking
 
-Permanent links only. The label, campaign, adgroup and creative from the create form, and the link's **UTM source**, **UTM medium**, **UTM campaign**, **UTM term** and **UTM content** (added to its web destinations; see [Link-level UTM values](/links/url-parameters/#link-level-utm-values)), each up to 255 characters, then two checkboxes, both off by default: **Add the click id to website destinations**, which adds `adto_click` to the link's web URLs (never a store or an app scheme) for [`adto.js`](/sdk/web/) on that site, and **Pass the link's query parameters to website destinations**, which copies a tap's own parameters (such as `?ref=anna`) onto those URLs, over their own values and the link's UTMs (see [Your own parameters](/links/url-parameters/#your-own-parameters)). **Save changes** at the foot of the editor saves them with the editor's other changes; an emptied field clears the stored value.
+Permanent links only. The label, campaign, adgroup and creative from the create form, and the link's **UTM source**, **UTM medium**, **UTM campaign**, **UTM term** and **UTM content** (added to its web destinations; see [Link-level UTM values](/links/url-parameters/#link-level-utm-values)), each up to 255 characters, then one checkbox, off by default: **Pass the link's query parameters to website destinations**, which copies a tap's own parameters (such as `?ref=anna`) onto those URLs, over their own values and the link's UTMs (see [Your own parameters](/links/url-parameters/#your-own-parameters)). A web URL on one of your [websites](/dashboard/settings/#websites) gets `adto_click` by itself ([the click id on your links](/sdk/web/#the-click-id-on-your-links)). **Save changes** at the foot of the editor saves them with the editor's other changes; an emptied field clears the stored value.
 
 ### Expiry
 

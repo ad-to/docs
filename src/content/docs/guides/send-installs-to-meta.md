@@ -108,16 +108,18 @@ The install's country and the iPhone tracking prompt hold nothing back. Rows log
 
 ## Sign-ups (CompleteRegistration)
 
-The **Sign-ups** switch, on the **Events** tab, sends Meta's `CompleteRegistration` website event once per install: the first time your app [identifies](/sdk/events/#identify) its user on it, whether that is a new sign-up or a login. It is off by default, and only a first identification within 167 hours of the install counts.
+The **Sign-ups** switch, on the **Events** tab, sends one website event per install, Meta's `CompleteRegistration` unless you rename it: the first time your app [identifies](/sdk/events/#identify) its user on it, whether that is a new sign-up or a login. It is off by default, and only a first identification within 167 hours of the install counts.
+
+To rename it, press the pencil on the **Sign-ups** row, pick one of Meta's events or type your own name (not `Purchase`), and press **Save**. A sign-up still waiting goes under the new name, and nothing already sent goes again. Ad sets keep looking for the old name until you change them in Meta.
 
 The sign-up uses the same credited ad tap as the install and does not wait for further identification. The same [shared-link exception](#help-meta-match-more-installs) applies. Its `event_id` is `reg_` followed by the install id, so a retry is counted once. Its time is the time of the identification, or of the install if the app identified the person first. The same hold-back rules as for installs apply, and are checked again before every send and retry. A second identify, a later customer on the same install, or turning the switch on later sends nothing more.
 
 Two things to know before you turn it on:
 
-- **The event name.** The card refuses to turn the switch on while installs are sent as `CompleteRegistration`, because installs and sign-ups would then be the same event. Pick another name for installs, such as `Lead`.
-- **Your own CompleteRegistration.** Turn the switch on only if your app does not send `CompleteRegistration` to this dataset itself, through Meta's SDK or your site's pixel: Meta would count both.
+- **The event name.** Installs and sign-ups cannot share a name, because they would then be the same event: the card refuses to turn the switch on while installs are sent under the sign-ups' name. Give one of them another name.
+- **Your own event.** Turn the switch on only if your app does not send that name (`CompleteRegistration` unless you changed it) to this dataset itself, through Meta's SDK or your site's pixel: Meta would count both.
 
-Meta needs about 50 results a week in an ad set to finish learning; with fewer sign-ups than that, use them for reporting. With sign-ups on, the [Results](#results) tab also lists the ad sets that use `CompleteRegistration` on this dataset.
+Meta needs about 50 results a week in an ad set to finish learning; with fewer sign-ups than that, use them for reporting. With sign-ups on, the [Results](#results) tab also lists the ad sets that use the sign-up event on this dataset.
 
 ## Trials, subscriptions and purchases
 

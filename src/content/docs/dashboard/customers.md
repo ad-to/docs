@@ -1,19 +1,21 @@
 ---
 title: Customers
-description: The Customers screen lists the users your app identified with the SDK and shows, for each one, the click and install that brought them in, their devices, events and app opens.
+description: The Customers screen lists the users your app or website identified and shows, for each one, the click and install that brought them in, their sign-up on your website, their devices, events and app opens.
 sidebar:
   order: 5
 ---
 
-The Customers screen, at https://dashboard.adto.app/dashboard/customers, lists every customer your app has identified by calling `identify` in the SDK, together with the link that brought each one in. Its intro reads "Users your app identified with the SDK's `identify` — and the link that brought them in." The screen is read-only: there is no edit and no delete.
+The Customers screen, at https://dashboard.adto.app/dashboard/customers, lists every customer your app or your website has identified by calling `identify`, together with the link that brought each one in. Its intro reads "Users your app or website identified with `identify`, and the link that brought them in." The screen is read-only: there is no edit and no delete.
 
-A customer exists as soon as the SDK sends an `identify` event with a customer ID. How to send one, and what the server stores, is in [Events](/sdk/events/).
+A customer exists as soon as the SDK sends an `identify` event with a customer ID, or your website names one with [`adto.identify()`](/sdk/web/#sign-ups-and-sign-ins). How the app sends one, and what the server stores, is in [Events](/sdk/events/).
 
 ## The list
 
 | Element | Behavior |
 |---|---|
 | **Search** (placeholder "Search name, email, phone or ID") | Waits 250 ms after you stop typing, then searches on the server for the text anywhere inside the customer ID, name, email or phone. The query is cut to 200 characters. Every new search returns to page 1. |
+| **First seen** | Two day fields, from and to, both days included: the customers first seen in that range, in your browser's time zone. Either may stay empty. A range typed by hand that cannot be read shows "Enter days from 2000 to 2100." or "The end day is before the start day.", then "The list stays as it is until the range is valid." |
+| **Filters** | The filters in use, each as a chip such as **Country: Germany, France**, or "Every customer." with none. **Add filter** opens the editor; see [Filters](#filters). |
 | Rows | Clicking anywhere on a row opens the customer's detail page. The name is also a link, for keyboard users. |
 | Pagination | 50 customers per page, newest first. A footer reading `1–50 of 312` with **Previous** and **Next** appears only when there are more than 50 results. |
 
@@ -23,10 +25,50 @@ A customer exists as soon as the SDK sends an `identify` event with a customer I
 |---|---|
 | **First seen** | The date and time of the customer's first `identify`. |
 | **Customer** | The name, or the customer ID when there is no name. Under it: the email masked as `e****@domain.com` (the detail page shows it in full), or the ID in monospace when there is a name but no email. An amber **Shared device · {n}** chip appears when other customers sent events from one of this customer's devices; its tooltip reads "Shares a device with {n} other customer(s)". |
-| **Attributed link** | `/{slug}` of the link credited with the customer's install. When no link is credited and an [ad network](/api/clicks-and-installs/#ad-networks) has the install, a chip names the network and, when it says, the app its ad ran in, such as **Meta · Instagram** or **Apple Ads**; its tooltip names the campaign. **Organic** when neither has it (also when a blocked [fraud rule](/start/fraud-rules/) withheld a link's credit and no network has the install). **Unknown** when the customer's device data was deleted (see **Country**). |
-| **Country** | A flag and the name of the country the customer's install request came from, by the geolocation of its network address, for attributed and organic customers alike. **Device data deleted** when erasing the customer's device took its install and events, so neither the country nor the link is known any more; its tooltip gives the date and time. **Unknown** when no install is linked yet or its request had no country. |
+| **Attributed link** | `/{slug}` of the link credited with the customer's install. When no link is credited and an [ad network](/api/clicks-and-installs/#ad-networks) has the install, a chip names the network and, when it says, the app its ad ran in, such as **Meta · Instagram** or **Apple Ads**; its tooltip names the campaign. **Organic** when neither has it (also when a blocked [fraud rule](/start/fraud-rules/) withheld a link's credit and no network has the install). **Unknown** when the customer's device data was deleted (see **Country**). For a customer [known only from your website](#customers-known-only-from-your-website), the link their first sign-up there came through and a **Website** chip: `/{slug}`, the slug with a **deleted** chip for a link deleted since, **Deleted link** for one deleted with its history, or **Organic** without a link. |
+| **Country** | A flag and the name of the country the customer's install request came from, by the geolocation of its network address, for attributed and organic customers alike. **Device data deleted** when erasing the customer's device took its install and events, so neither the country nor the link is known any more; its tooltip gives the date and time. **Unknown** when no install is linked yet or its request had no country. For a customer known only from your website, the country their first sign-up there came from. |
 
-Empty states: "No customers match your search." for a search, "Every customer has an install." for the without-install filter, and for an account with no customer yet "No customers yet — call `AdTo.identify(customerId: …, name: …, email: …, phone: …)` in your app after sign-in." above three made-up rows in the list's columns, marked **Example**, to show what a customer row looks like.
+Empty states: "No customers match your search." for a search, "Every customer has an install." for the **Install** filter alone, "No customers match these filters." for any other filter, and for an account with no customer yet "No customers yet — call `AdTo.identify(customerId: …, name: …, email: …, phone: …)` in your app after sign-in." above three made-up rows in the list's columns, marked **Example**, to show what a customer row looks like.
+
+### Filters
+
+**Add filter** opens an editor under the line: **Filter on** ("Choose what to filter"), then the values, then **Add**. A chip opens the same editor on its filter, with **Apply**; its **×** removes it. **Clear filters** empties the filters, the search and the days.
+
+| Filter | Values | Keeps the customers |
+|---|---|---|
+| **Country** | Any country, searched by name or code. The list starts with the countries your customers are in, most first, each with its number of customers, then every other country by name. | Whose install request came from that country: the **Country** column. |
+| **Platform** | **iOS**, **Android** | Whose install is on that platform. |
+| **Source** | **A link**, **An ad network**, **Organic** | Whose install is credited to a link, is one an ad network has, or neither: what the **Attributed link** column shows. |
+| **Link** | Your links by slug, searched as you type, deleted and referral links too | Whose install is credited to one of those links. |
+| **Ad network** | **Apple Ads**, **Meta** | Whose install that network has. |
+| **Gender** | **Female**, **Male**, **Not set** | Of that gender, as `identify` sent it. |
+| **Paying** | **Paid** or **Not paid** | **Paid**: net revenue above 0, purchases minus refunds, in your revenue currency. **Not paid**: everyone else. |
+| **Missing details** | **Name**, **Email**, **Phone**, **Gender** | Missing any one of those chosen: "Customers missing any one of those chosen." |
+| **Install** | **Not arrived yet** | Whose events reached AdTo before their install did. The SDK sends the install again on the app's later launches, and the customer is linked to it when it arrives. |
+
+How they combine:
+
+- **Several values of one filter** keep a customer that any of them fits: **Country: Germany, France** is Germany or France.
+- **Different filters** must all fit: **Country: Germany** with **Paying: Paid** is paying customers in Germany.
+- **Source, Link and Ad network count together**, because an install has one source: a customer is kept when any of the three fits. With more than one set, a line under the filters says how it reads, such as "Source, Link and Ad network count together: through /spring-sale, or from Meta."
+- **A customer with no install yet** fits none of **Country**, **Platform**, **Source**, **Link** and **Ad network**.
+- **A customer [known only from your website](#customers-known-only-from-your-website)** is filtered by what their row shows, their first sign-up there: **Country** is that sign-up's country, **Link** the link it came through, and **Source** is **A link** or **Organic**. **Platform**, **Ad network** and **Source: An ad network** never keep them, and neither does **Install: Not arrived yet**: no install is on its way.
+
+With a filter or a **First seen** range on, a line above the list reads "{n} customers match these filters." With the **Install** filter alone it reads "{n} customers whose install has not arrived yet. Their events reached AdTo but the install request did not: the SDK tries again on the app's later launches, and each customer is linked to the install when it arrives."
+
+The filters are part of the page's address, so a filtered list can be bookmarked or sent to a teammate, and the browser's back button returns to the list as it was:
+
+```text
+https://dashboard.adto.app/dashboard/customers?country=DE,FR&platform=ios&paying=paid
+```
+
+The address also carries the search as `q`, the days as `from` and `to`, and the time zone they were picked in as `tz`, so the range means the same days for whoever opens it. The parameters are those of [`GET /api/admin/customers`](/api/admin-api/#filtering-the-customer-list).
+
+### Customers known only from your website
+
+A customer is known only from your website when [`adto.identify()`](/sdk/web/#sign-ups-and-sign-ins) named them there, they have no install, and no app has sent an event of theirs. Their row has the **Website** chip, and the list says under its filters: "**Website** means they signed up or in on your website, and AdTo has no app install for them." The row shows their first sign-up on the website: the one that made them a customer, else the earliest.
+
+Once an app sends an event of theirs or their install is found, the row shows the install like any other customer's, and the website sign-up stays on [their page](#web-sign-up). For such a customer with an organic install, hovering **Organic** reads "The install came through no link. Open the customer for website sign-ups."
 
 ### How a customer is tied to an install
 
@@ -57,13 +99,15 @@ Subtitle: "Set by identify(). A later call replaces each field it sends; fields 
 | **First seen** | When the customer record was created. |
 | **Last identified** | The last time an `identify` touched the record. |
 | **First event**, **Last event** | From the customer's events. |
-| **Referred by** | The customer whose referral this customer's signup recorded, and the link, such as `1042 via /invite`. The id opens that customer's page; it is plain text when the app has never identified that id (a `adto_referrer` can name anyone); a **rejected** chip when a referral rule the app blocks hit, and the referral's fraud flags. When the install's link or tap named a referrer but the signup recorded no referral, the referrer shows muted with a **not credited** chip and the reason under it: the device had the app before (a reinstall), the user already had the app and updated it to a build with AdTo (an app update), the customer existed before the install, they signed up more than 30 days after it, a blocked fraud rule withheld the install's credit, the link named the customer themself, or another customer signed up on the install first (an install credits one referral). See [Referral programs](/guides/referral-programs/#2-the-friend-installs-and-signs-up). |
-| **Referred** | The customers this customer referred, up to 50, newest first, each with its **rejected** chip and fraud flags. Each id opens that customer's page. |
+| **Referred by** | The customer whose referral this customer's signup recorded, the link, and where they signed up, such as `1042 via /invite · app` or `1042 via /r-3fa94c1b2e · website`. A website referral reads **website · not compared with the referrer's browser** when the sign-up or the referrer had no browser id, so the [browser rules](/guides/referral-programs/#when-the-browsers-could-not-be-compared) had nothing to compare, and **website · not checked for fraud** when it is from before the [website's fraud rules](/guides/referral-programs/#fraud-rules-on-a-website-referral) ran. The id opens that customer's page; it is plain text when the app has never identified that id (a `adto_referrer` can name anyone); a **rejected** chip when a referral rule the app blocks hit, and the referral's fraud flags. When the install's link or tap named a referrer but the signup recorded no referral, the referrer shows muted with a **not credited** chip and the reason under it: the device had the app before (a reinstall), the user already had the app and updated it to a build with AdTo (an app update), the customer existed before the install, they signed up more than 30 days after it, a blocked fraud rule withheld the install's credit, the link named the customer themself, or another customer signed up on the install first (an install credits one referral). See [Referral programs](/guides/referral-programs/#2-the-friend-installs-and-signs-up). |
+| **Referred** | The customers this customer referred, up to 50, newest first, each with where they signed up (**app** or **website**, with the same two notes as above), its **rejected** chip and fraud flags. Each id opens that customer's page. |
 | **Devices** | Up to 20 distinct device IDs seen on the customer's events, plus the install's device. |
 
 Empty fields are hidden. Name, email and phone are stored in plain text; see [Privacy and data](/guides/privacy-and-data/).
 
 ### Attribution
+
+For a customer known only from your website, [**Web sign-up**](#web-sign-up) takes this card's place.
 
 Subtitle: "The link click or the ad network that led to this customer's install. Open install shows why it matched or stayed organic." Empty state: "No install linked to this customer yet.", or, when the customer's device data was deleted, "This customer's device data was deleted on {date · time}: its install, with the attributed link and country, and its events."
 
@@ -90,6 +134,25 @@ Below the fields, **Open install** opens the [install detail](/dashboard/overvie
 
 What each match method and confidence means is explained in [How attribution works](/start/how-attribution-works/).
 
+### Web sign-up
+
+Shown when your website named the customer with [`adto.identify()`](/sdk/web/#sign-ups-and-sign-ins). It shows the first time: the sign-up that made them a customer, else the earliest. Subtitle: "The first time they signed up on your website, and the link that brought them there." ("signed in" for a customer AdTo already knew.) For a customer known only from your website it reads "They signed up on your website and AdTo has no app install for them. This is the first time, with the link that brought them."
+
+| Field | Value |
+|---|---|
+| **Signed up**, or **Signed in** | The date and time. **Signed up** when the call made a new customer. |
+| **New customer** | **Yes**, or **No, an existing user**: what [`new_customer`](/api/webhooks/#from-your-website) said in the webhook. |
+| **Website** | The website the call came from, such as `shop.example.com`. |
+| **Link** | `/{slug}` of the link whose tap brought them, as a link to its live URL; the slug with a **deleted** chip for a link deleted since; **Deleted link** for one deleted with its history; **Organic** when no tap counted. |
+| **Tapped at** | When that link was tapped. |
+| **Ad network**, **Click ID from**, **Ad campaign**, **UTM** | Read from the tap, as in [Attribution](#attribution). |
+| **Country** | Where the call came from, with its flag. |
+| **Browser & system** | The browser and operating system of the call. |
+
+Empty fields are hidden. The tap's fields are also hidden once [retention](/guides/scheduled-jobs-and-retention/) has removed the tap.
+
+**Later sign-ins** lists the other times, newest first, 10 at most (the heading then says "the newest 10 of {n}"): the date and time, the link or **No link**, the country, and the browser and system. Its note reads "One row for each link tap, and one for sign-ins with no tap: not every sign-in." A repeat after the same tap adds no row.
+
 ### Shared device
 
 Shown only when other customers share a device. Subtitle: "Other customers identified on one of this customer's devices — account sharing, multiple accounts, or a test device." A table of **Customer** (a link to that customer, with the email), **Device ID** and **Last seen on device**, up to 50 rows.
@@ -110,7 +173,7 @@ Titled **Events ({total})**, where the total counts every event of the customer.
 |---|---|
 | **When** | Date and time. |
 | **Type** | A chip: `conversion` (green), `lead` (orange), `identify` (blue) or `custom` (gray). |
-| **Name** | The event name, or `—`. |
+| **Name** | The event name, or `—`. An event your website sent has a **website** chip beside it. |
 | **Revenue** | The amount followed by its currency code, such as `9.99 EUR`, or `—`. A free trial's start shows a `trial` label and "free"; the purchase that converted it, a `trial converted` label. |
 | **Link** | `/{slug}` when the event is attributed, or `—`. |
 | **Metadata** | The event's JSON, shortened; hover to see it formatted in full. |
@@ -118,6 +181,8 @@ Titled **Events ({total})**, where the total counts every event of the customer.
 Empty state: "No events for this customer."
 
 ### Screens
+
+Hidden for a customer known only from your website: screens are the app's.
 
 Subtitle: "App sessions on this customer's devices, newest first, with the screens shown in each: the whole session, so the screens before sign-in too. Screen views count in no total." A session is one run of the app, by the SDK's session id; it belongs to the customer when they signed in (`identify`) during it or it ran signed in, so the screens before `identify` show with the rest. Each session shows its date and time (the device's clock at its first screen), the link that opened the app when there was one (**opened by** `/{slug}`), how many screens it had, and the screens in order, each with its time on hover. The 20 newest sessions are listed, with the first 50 screens of each and "and {n} more" beyond. The screens come from the SDK's [`trackScreenView` or its navigator observer](/sdk/events/#screen-views); without them the section says so. The install detail on [Overview](/dashboard/overview/#recent-installs) has the same list for one install.
 

@@ -13,7 +13,7 @@ The Settings screen, at https://dashboard.adto.app/dashboard/settings, groups it
 | **Team** | [Team](#team) |
 | **Billing** | [Plan](#plan) |
 | **Links & domains** | [Link configuration](#link-configuration), [Custom domain](#custom-domain), [QR code style](#qr-code-style) |
-| **Developers** | [Account key](#account-key), [SDK keys](#sdk-keys), [Flutter SDK quickstart](#flutter-sdk-quickstart), [Site keys](#site-keys), [Connected apps](#connected-apps) |
+| **Developers** | [Account key](#account-key), [SDK keys](#sdk-keys), [Flutter SDK quickstart](#flutter-sdk-quickstart), [Websites](#websites), [Web sign-ups](#web-sign-ups), [Connected apps](#connected-apps) |
 | **Audit log** | [Audit log](#audit-log) |
 
 Which you see depends on your [role](/dashboard/account-and-sign-in/#teams) in the account: **Account key** is for owners; **SDK keys**, **Test devices** and the **Team** and **Audit log** tabs are hidden from viewers; only owners can change the revenue currency and the retention window. **Billing** shows only where the deployment bills, as the hosted service does. A tab you cannot see opens **General** instead.
@@ -90,7 +90,7 @@ A new account starts with one SDK key, "App key". The card lists every key with 
 
 ### How the keys are stored
 
-Requests are authenticated with a SHA-256 hash of the key; the first characters are kept for display. The account key is stored that way only. SDK and site keys also keep an AES-256-GCM encrypted copy, under a key derived from the deployment's `JWT_SECRET`, so this page can show them again: an SDK key ships inside your app and a site key sits in your pages, so a copy gives nothing away that a build does not. On a deployment whose `JWT_SECRET` changed since a key was created, that key shows masked; revoke it and create another. How requests are authenticated and signed is in [API overview](/api/overview/).
+Requests are authenticated with a SHA-256 hash of the key; the first characters are kept for display. The account key is stored that way only. SDK keys also keep an AES-256-GCM encrypted copy, under a key derived from the deployment's `JWT_SECRET`, so this page can show them again: an SDK key ships inside your app, so a copy gives nothing away that a build does not. On a deployment whose `JWT_SECRET` changed since a key was created, that key shows masked; revoke it and create another. How requests are authenticated and signed is in [API overview](/api/overview/).
 
 ## Link configuration
 
@@ -104,9 +104,17 @@ Read-only facts about the deployment that serves your links.
 
 Both forms are explained in [Concepts](/start/concepts/).
 
-## Site keys
+## Websites
 
-Keys for [`adto.js`](/sdk/web/) on your website. **New site key** takes a name and the sites allowed to use it (origins such as `https://shop.example.com`, one per line). Each key shows its sites, when it was last used, the `<script>` snippet with **Copy snippet**, **Sites** to change the list and **Revoke**. A site key is public by design; it works only from its sites and only records leads, purchases and custom events.
+The websites [`adto.js`](/sdk/web/) reports from, at most 20. A link that sends a visitor to one of them adds [the click id](/sdk/web/#the-click-id-on-your-links) to the address. Enter an address (`shop.example.com`, or `localhost:3000` while you develop; only the host and port are kept), each subdomain on its own, and select **Add website**. Each row shows the address, when it was last used, the app it belongs to (a menu when the account has more than one) and **Delete**. Below the list is the snippet for those pages, with your account's username in `data-account`, and **Copy snippet**. When two or more of the addresses share a domain, a checkbox adds [`data-cookie-domain`](/sdk/web/#across-subdomains) to the snippet. Owners add, change and delete websites; everyone else reads the list. With a [custom link domain](#custom-domain), the card suggests that domain's own site (`example.com` and `www.example.com` for `go.example.com`) until the list holds an address of it. A line under the snippet links to [rejected requests](/dashboard/overview/#rejected-requests), where refused calls are listed.
+
+## Web sign-ups
+
+For [`adto.identify()`](/sdk/web/#sign-ups-and-sign-ins): the secrets your server signs its users with, and the code to copy. The card's text reads "Call `adto.identify()` when someone signs up on your website, and AdTo sends `customer.identified` to your webhooks. Your server signs each user with a secret, so nobody else can make users up."
+
+**Signing secret.** **Create signing secret** makes one, `idsec_` and 64 hex characters, and shows it once under "Copy your new secret now. You won't see it again.", with **Copy secret** and **Done**. After that the list shows each secret by its last four characters (`idsec_…cdef`), when it was created and when it was last used (to the hour), with **Delete**. An account holds at most two, any of which may sign: to change a secret, select **Create a second secret**, move your server to it, then delete the first. **Delete** asks first: signatures made with that secret stop working at once, and with the last one gone, website sign-ups are refused until your server uses a new one. The server keeps the secrets encrypted and never returns one again. Owners and members create and delete secrets; viewers read the list.
+
+**Set it up** gives the three steps with code filled in for your account: the signature on your server (**Node** and **Python** tabs), the page's call to `adto.identify()` after the snippet from Websites, and the **Web sign-ups and referrals** switch on your app's [webhook](/dashboard/apps/#webhooks). The same steps, with what each one does, are in [Website sign-ups and referrals](/guides/website-sign-ups-and-referrals/). The card ends with a link to [rejected requests](/dashboard/overview/#rejected-requests), for a sign-up that does not arrive.
 
 ## Connected apps
 
@@ -134,7 +142,7 @@ The phones and emulators your team tests the app on. No [fraud rule](/start/frau
 
 Every change to the account, newest first, 25 at a time (**Show older** loads more):
 
-- links, temporary links, apps, webhooks, SDK keys, site keys, the account key, the custom domain and the revenue currency, whether changed in the dashboard or through the API;
+- links, temporary links, apps, webhooks, SDK keys, websites, signing secrets, the account key, the custom domain and the revenue currency, whether changed in the dashboard or through the API;
 - a plan checkout or plan switch started, and every change to the subscription that follows (bought, plan changed, payment failing, cancelled, ended);
 - the warning for being over the plan's limit, its reminder, the pause and the resumption of SDK traffic, and a custom limit set by AdTo;
 - every sign-in, wrong password, sign-out and password reset;

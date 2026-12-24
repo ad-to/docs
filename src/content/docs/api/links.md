@@ -81,7 +81,7 @@ Every permanent-link route returns the full object, including fields you never s
 | `label`, `campaign`, `adgroup`, `creative` | string or null | Tracking defaults copied onto every click of this link. A `adto_<field>` query parameter on the tapped URL wins for that tap. See [URL parameters](/links/url-parameters/). |
 | `ios_tap_to_store`, `mobile_interstitial` | boolean or null | This link's iOS tap-to-store page and mobile interstitial. `null` follows the app's setting. When the app's tap-to-store switch is off, eligible in-app browser and iCloud Private Relay taps to the app's own App Store URL can still get the page. See [How a tap is routed](/links/how-a-tap-is-routed/#mobile-delivering-it). |
 | `desktop_qr` | boolean or null | What desktop visitors get: `true` the QR page (even with a fallback URL, which becomes the page's link on to the website), `false` the fallback URL first. `null` follows the app's setting. See [How a tap is routed](/links/how-a-tap-is-routed/#desktop-and-the-shared-tail). |
-| `append_click_id` | boolean or null | Whether the link adds `adto_click` to its web destinations, for [`adto.js`](/sdk/web/). `null` is off. |
+| `append_click_id` | null | **Deprecated.** Always `null`. A web destination on one of your [websites](/sdk/web/#the-click-id-on-your-links) gets `adto_click` by itself. |
 | `forward_query` | boolean or null | Whether the link copies the tapped URL's own query parameters onto its web destinations. See [Your own parameters](/links/url-parameters/#your-own-parameters). `null` is off. |
 | `routing_rules` | array or null | Geo and language rules, first match wins. See [Geo and language rules](#geo-and-language-rules). |
 | `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` | string or null | Added to the link's web destinations and stored on clicks whose URL has none. See [Link-level UTM values](/links/url-parameters/#link-level-utm-values). |
@@ -141,7 +141,7 @@ With **iOS tap-to-store** on, the [tap-to-store page](/links/how-a-tap-is-routed
 | `label`, `campaign`, `adgroup`, `creative` | string | no | Trimmed; at most 255 characters; no control characters. `""` stores `null`. |
 | `ios_tap_to_store`, `mobile_interstitial` | boolean or null | no | `true` or `false` overrides the app's setting for this link; `null` or absent follows it. Anything else answers `400 Invalid ios_tap_to_store: must be true, false or null (follow the app)`. |
 | `desktop_qr` | boolean or null | no | `true` or `false` overrides the app's desktop setting for this link; `null` or absent follows it. Anything else answers `400 Invalid desktop_qr: must be true, false or null (follow the app)`. |
-| `append_click_id` | boolean or null | no | `true` adds `adto_click=<click id>` to the link's web destinations (never stores, MMP links or schemes); `false` or `null` does not. Anything else answers `400 Invalid append_click_id: must be true, false or null`. |
+| `append_click_id` | any | no | **Deprecated**: accepted with any value and ignored (see [the click id on your links](/sdk/web/#the-click-id-on-your-links)). No value is refused, and the answer always has it as `null`. |
 | `forward_query` | boolean or null | no | `true` copies the tapped URL's own parameters (not `adto_*` or AdTo's markers; `utm_*` included) onto the link's web destinations, over the destination's own value and the link's `utm_*`. It never copies them onto stores or schemes. `false` or `null` does not. Anything else answers `400 Invalid forward_query: must be true, false or null`. |
 | `routing_rules` | array or null | no | Up to 20 rules; `null` or `[]` stores none. See below. |
 | `template_id` | | | No longer accepted: link templates were removed. A non-empty value answers `400 Link templates were removed: set the fields on the link itself`; `null` and `""` are ignored. |
@@ -325,7 +325,7 @@ Deleting is a soft delete. The link leaves the list (unless `include_deleted=tru
 
 The copy is checked like a create.
 
-**Copied:** the target, the app (exactly as the source has it, so a link with none gets none), metadata, social preview, deep-link paths, redirect and fallback URLs, label, campaign, adgroup and creative, UTMs, the page settings, `append_click_id`, `forward_query`, the routing rules and the link groups.
+**Copied:** the target, the app (exactly as the source has it, so a link with none gets none), metadata, social preview, deep-link paths, redirect and fallback URLs, label, campaign, adgroup and creative, UTMs, the page settings, `forward_query`, the routing rules and the link groups.
 
 **Not copied:**
 - the name;

@@ -1,0 +1,204 @@
+---
+title: Website sign-ups and referrals
+description: From an empty account to the first referral.converted for a user who signed up on your website. List the website, add adto.js, sign each user on your server, call adto.identify(), and turn the webhook's switch on.
+sidebar:
+  order: 4
+---
+
+import { Steps, Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+
+A link tapped on a computer cannot install an app. It can still bring you a user: the tap lands on your website, the visitor signs up there, and [`adto.identify()`](/sdk/web/#sign-ups-and-sign-ins) tells AdTo who they are. AdTo ties the user to the link, sends `customer.identified` to your webhook, and records a referral when the link was a referral link.
+
+This page goes from an empty account to the first `referral.converted`. The examples use the username `acme` and the website `example.com`.
+
+<Steps>
+
+1. ## Register your app
+
+   Sign up and add your app under **Apps**, as in steps 1 and 2 of the [Quickstart](/start/quickstart/). A referral link has no destination of its own: on a computer it goes where the app's settings send it. So an app is needed even while you test only the website.
+
+2. ## List your website
+
+   In [**Settings > Websites**](/dashboard/settings/#websites), enter the address your users sign up on, like `example.com`, and select **Add website**. Add each subdomain on its own: `www.example.com` and `app.example.com` are two addresses.
+
+   Two things follow from the list. AdTo takes calls only from a listed address, and a link that sends a visitor to one adds the click id to the address as `adto_click`.
+
+3. ## Send desktop taps to your website
+
+   In [**Apps > General**](/dashboard/apps/#general), set the **Fallback URL** to the page a new visitor should land on, on a listed website: `https://example.com/signup`. Under [**Desktop**](/dashboard/apps/#desktop), keep **Fallback URL** selected, then select **Save changes**.
+
+   A tap on a computer now lands on `https://example.com/signup?adto_click=…`. With **QR page** selected instead, the QR page's link on to the website carries the click id in the same way.
+
+   On a phone the link opens the app or the store once those are set up in **Apps**, and the app's own `identify` records the sign-up and the referral. Until then a phone lands on the website too.
+
+4. ## Add the script
+
+   Put the snippet on every page, before your own code that calls it. **Copy snippet** in Settings > Websites has your username in it.
+
+   ```html
+   <script>window.adto = window.adto || [];</script>
+   <script src="https://api.adto.app/adto.js" data-account="acme" async></script>
+   ```
+
+   When the visitor lands on one host and signs up on another (`www.example.com`, then `app.example.com`), add [`data-cookie-domain="example.com"`](/sdk/web/#across-subdomains) to the tag on both, so the second host still has the click.
+
+   <Aside type="caution" title="A redirect must keep the query string">
+     If your site redirects the visitor before the page loads (to `www.`, to a language path), `adto_click` has to survive it. Open one of your links on a computer and look for `adto_click` in the address you end up on. See [a site that redirects and drops the query](/sdk/web/#a-site-that-redirects-and-drops-the-query).
+   </Aside>
+
+5. ## Create a signing secret
+
+   In [**Settings > Web sign-ups**](/dashboard/settings/#web-sign-ups), select **Create signing secret** and copy it: `idsec_` and 64 hex characters, shown once. Keep it on your server, in an environment variable or a secret store. It never goes into the page.
+
+6. ## Sign each user on your server
+
+   A page can say anything, so AdTo counts a user only with a signature your server made. Make one when your server answers a sign-up or a sign-in, and hand it to the page with the user. To have your AI coding agent do this whole setup in your project's language, select **Copy steps for your AI assistant** in [**Settings > Web sign-ups**](/dashboard/settings/#web-sign-ups) and paste the prompt into it.
+
+   <Tabs syncKey="server">
+     <TabItem label="Laravel">
+
+       ```php
+       <?php
+       // app/Services/AdtoSignature.php
+       namespace App\Services;
+
+       use DateTimeInterface;
+
+       class AdtoSignature
+       {
+           // $accountCreatedAt: when this user's account was made.
+           public static function for(int|string $customerId, DateTimeInterface $accountCreatedAt, ?int $now = null): string
+           {
+               $secret = config('services.adto.identify_secret'); // idsec_…
+               $account = 'acme'; // your username, as in data-account
+               $created = $accountCreatedAt->getTimestamp();
+               $signed = $now ?? time();
+               $mac = hash_hmac('sha256', "v1.{$account}.{$created}.{$signed}.{$customerId}", $secret);
+
+               return "v1.{$created}.{$signed}.{$mac}";
+           }
+       }
+
+       // config/services.php: add this to its array.
+       'adto' => ['identify_secret' => env('ADTO_IDENTIFY_SECRET')],
+
+       // Your controller, for the signed-in user:
+       // add "use App\Services\AdtoSignature;" at its top,
+       // and send $signature to the page.
+       $user = $request->user();
+       $signature = AdtoSignature::for($user->id, $user->created_at);
+       ```
+
+       The Laravel code reads the secret through `config()`, because after `php artisan config:cache` an `env()` call outside the config files returns `null`.
+
+     </TabItem>
+     <TabItem label="Node">
+
+       ```js
+       import { createHmac } from 'node:crypto';
+
+       const SECRET = process.env.ADTO_IDENTIFY_SECRET; // idsec_…
+       const ACCOUNT = 'acme'; // your username, as in data-account
+
+       // accountCreatedAt: the Date this user's account was made.
+       export function adtoSignature(customerId, accountCreatedAt, now = new Date()) {
+         const created = Math.floor(accountCreatedAt.getTime() / 1000);
+         const signed = Math.floor(now.getTime() / 1000);
+         const mac = createHmac('sha256', SECRET)
+           .update(`v1.${ACCOUNT}.${created}.${signed}.${customerId}`)
+           .digest('hex');
+         return `v1.${created}.${signed}.${mac}`;
+       }
+       ```
+
+     </TabItem>
+   </Tabs>
+
+   [The signature](/sdk/web/#the-signature) has it in Python too, with the exact text that is signed and a test value to check your own code against. Four rules matter here:
+
+   - Sign only the user who is signed in on your server, with the id from your own database. Never sign an id the browser sent: anyone could then name any user.
+   - Pass the time the user's account was really made. It decides whether the user is new.
+   - A signature works for one hour, so make a new one each time.
+   - Never put a signature in a page that a cache or CDN keeps. It expires after an hour, and another visitor could get it.
+
+7. ## Call identify on the page
+
+   Call it when the account is made and at every sign-in, with the id your app passes to `identify`:
+
+   ```js
+   window.adto.push(['identify', {
+     customerId: user.id,
+     name: user.name,
+     email: user.email,
+     signature: user.adtoSignature, // from step 6
+   }]);
+   ```
+
+   The script sends the click the visitor landed with by itself. [Sign-ups and sign-ins](/sdk/web/#sign-ups-and-sign-ins) lists every field.
+
+8. ## Turn the webhook's switch on
+
+   In [**Apps > Integrations > Webhooks**](/dashboard/apps/#webhooks), select **Add webhook** (or **Edit** on the one you have), turn on **Web sign-ups and referrals**, and keep `customer.identified`, `event.lead` and `referral.converted` ticked. Copy the webhook's signing secret when it is shown; [Webhooks](/api/webhooks/#verifying-the-signature) has the code that checks a delivery.
+
+   The switch is off until you turn it on, because these events have no install: `install` and `install_id` are `null`, and a `web` object names the website, the tap and the link. Turn it on once your handler reads them that way. [From your website](/api/webhooks/#from-your-website) shows both payloads.
+
+9. ## Give a user their referral link
+
+   From your server, with an SDK key, [signed](/api/overview/#request-signing) like every API request:
+
+   ```text
+   POST /api/v1/referral-links
+   {"customer_id": "u_1042"}
+   ```
+
+   The answer has the link's `url`, like `https://acme.adto.app/r-4131890c7c`: `201` the first time, `200` with the same link afterwards. The app does the same with `createReferralLink`. See [Referral programs](/guides/referral-programs/#1-give-each-user-their-referral-link).
+
+10. ## Test it
+
+    Add [`data-debug`](/sdk/web/#see-what-is-sent) to the script tag while you test. Then, in a browser on a computer:
+
+    1. Open the referral link of step 9. You land on your sign-up page with `adto_click` in the address.
+    2. Sign up as a user AdTo has never seen. The account has to be made after the tap, as a real new user's is.
+    3. The browser console shows the request and the server's answer:
+
+       ```text
+       adto: 200 {"accepted":true,"duplicate":false,"new_customer":true,"credited_slug":"r-4131890c7c"}
+       ```
+
+    Your webhook then gets three deliveries: `customer.identified` with `new_customer: true`, `event.lead` (the `signup` lead of the link) and `referral.converted`, with `referrer_customer_id` `u_1042` and the new user as `referee_customer_id`.
+
+    One tap makes one referral. For a second test, open the link again and sign up as another new user. Take `data-debug` out when you are done.
+
+    Tests in one browser trip the [fraud rules](/guides/referral-programs/#fraud-rules-on-a-website-referral), where the browser allows storing: the second test user's referral has `referral_shared_browser` in `fraud_flags`, because the first one signed up in the same browser. If you signed in on your website as the referrer in that browser, it has `referral_same_browser`. A flag changes nothing unless the app rejects on that rule, and the [test device list](/start/fraud-rules/#test-devices) does not cover the website.
+
+</Steps>
+
+## When nothing arrives
+
+| What you see | Look at |
+|---|---|
+| No `adto_click` in the address after the tap | The Fallback URL is not on a listed website (scheme, host and port must match), or a redirect of yours dropped the query string. |
+| The console shows `403` and `origin_not_allowed` | The page's address is not in Settings > Websites, or `data-account` is wrong. |
+| The console shows `422` and a `signature_…` reason | [When a call is refused](/sdk/web/#when-a-call-is-refused) says what each one means. |
+| The console shows `adto: identify not sent, it needs signature` (or `customerId`) | The page called `identify` without that value. Check that your server's answer reaches the page. |
+| Nothing in the console | The call was not made, or the same values were already sent on this page. `data-debug` has to be on the tag. Also check that a Content-Security-Policy or an ad blocker does not block `adto.js`, and turn on **Preserve log** if the page changes after the sign-up. |
+| The answer is `200`, the webhook gets nothing, or only `event.lead` | **Web sign-ups and referrals** is off on the webhook, or the event is not ticked. With `"duplicate": true`, this user and tap were sent before. |
+| The answer has `"credited_slug": null` | No tap counted: the page had no click (a redirect, another subdomain or another browser lost it, or the visitor said no to cookies), or the tap is older than the window. |
+| `customer.identified` arrives, `referral.converted` does not | `new_customer` is `false` (see [what counts as new](#what-counts-as-new)), `credited_slug` is `null`, the tap was not on a referral link, the user tapped their own link, or another new user already signed up through the same tap: open the link again. Or the app rejects on a [fraud rule](/guides/referral-programs/#fraud-rules-on-a-website-referral) that hit: the customer's page then shows the referral with a **rejected** chip. |
+
+Refused calls, except `origin_not_allowed`, are also listed in the dashboard, under [Overview > Quality > Rejected requests](/dashboard/overview/#rejected-requests), with the route `POST /api/v1/web-identify` and the reason. Each delivery to your webhook is in **Apps > Integrations > Webhooks > Deliveries**.
+
+## What counts as new
+
+A referral, and the `signup` lead, need a **new customer**. On the website that means two things:
+
+- AdTo did not know this `customerId`, from the app or from the website.
+- The account was made after the tap: the `account_created_at` your server signed is not earlier than the tap, less 5 minutes.
+
+So a user who already had an account, taps a friend's link and signs in is not referred, and neither is a test user you made yesterday. The tap also has to be recent: within the app's **Pasted-link, Meta and web sign-up window** ([Apps > Advanced](/dashboard/apps/#advanced)), 7 days by default.
+
+## Before you pay rewards
+
+A customer is referred once, on the website or in the app, whichever comes first.
+
+A website referral is checked against [three fraud rules](/guides/referral-programs/#fraud-rules-on-a-website-referral), and `fraud_flags` lists the ones that hit. They catch a referrer who signs up again in the same browser. They do not catch one real person with several real accounts, so read [what these rules cannot do](/guides/referral-programs/#what-these-rules-cannot-do) before you decide what a referral earns: ask for a verified phone number, pay the reward after the first purchase, and cap the rewards of one referrer.

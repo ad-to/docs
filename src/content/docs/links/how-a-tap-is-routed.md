@@ -49,11 +49,11 @@ Each routing field can come from several places. For one tap the first one that 
 |---|---|---|
 | 1 | The tapped URL's `adto_*` parameters | the custom redirect (`adto_redirect`, `adto_redirect_<os>`), the desktop fallback (`adto_fallback`), the in-app route (`adto_deeplink`), the tracking values. See [URL parameters](/links/url-parameters/). |
 | 2 | The link's first matching geo or language rule | `target`, the iOS and Android URLs for phones without the app, `fallback_url`, the iOS and Android deep-link paths. A rule replaces field by field: one that sets only the iOS URL leaves Android taps on the link's own. See [Geo and language routing](#geo-and-language-routing). |
-| 3 | The link | every routing field, the tracking defaults and UTM values, the tap-to-store page, the interstitial and the click id on web destinations |
+| 3 | The link | every routing field, the tracking defaults and UTM values, the tap-to-store page and the interstitial |
 | 4 | The link's app (or the account's default app) | the store URLs, the Fallback URL, the schemes, the tap-to-store page and the interstitial |
 | 5 | The deployment | the branded QR page, `UNKNOWN_HOST_REDIRECT` |
 
-The tapped URL's own `utm_*` beat the link's on the click row; the link's UTM values are added to every web destination that lacks them. See [URL parameters](/links/url-parameters/#link-level-utm-values).
+The tapped URL's own `utm_*` beat the link's on the click row; the link's UTM values are added to every web destination that lacks them, and a destination on one of your [websites](/sdk/web/#the-click-id-on-your-links) gets the click id. See [URL parameters](/links/url-parameters/#link-level-utm-values).
 
 ### Geo and language routing
 
