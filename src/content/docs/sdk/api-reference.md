@@ -17,15 +17,15 @@ Everything below is exported by `package:flutter_adto/flutter_adto.dart`. Nullab
 
 | Member | Signature | Notes |
 |---|---|---|
-| `initialize` | `Future<void> initialize(AdtoConfig config)` | Once per process. Throws `configuration` when called twice; a failed call can be retried. Starts handling the cold-start link without waiting for it to resolve. On the first launch it waits until the install registration has finished or failed; a failed one is tried again later. |
-| `dispose` | `Future<void> dispose()` | Cancels link listening, closes both streams, flushes the event queue, closes the HTTP client. The SDK cannot be initialized again afterwards. |
+| `initialize` | `Future<void> initialize(AdtoConfig config)` | Once per process. Throws `configuration` when called twice; a failed call can be retried. Starts handling the cold-start link without waiting for link resolution. On the first launch it waits for the install registration's first try (one that fails is tried again later in the session and on later launches). |
+| `dispose` | `Future<void> dispose()` | Cancels link listening and install retries, closes both streams, flushes the event queue (which can wait for an install try, as `flush` does), closes the HTTP client. The SDK cannot be initialized again afterwards. |
 
 ### Links
 
 | Member | Signature | Endpoint |
 |---|---|---|
-| `onLinkClick` | `Stream<AdtoLinkClick> get onLinkClick` | Broadcast stream. Emits for links opened while running and for the cold-start link. With no listener, the SDK holds the most recent valid click and gives it to the first listener that subscribes within 60 seconds, even after `initialize()` returns. A `handleUrl` click is not held. |
-| `getInitialLink` | `Future<AdtoLinkClick?> getInitialLink()` | The link that launched the app, consumed once per process; `null` without one or after a relaunch from the Android recents screen. A click read this way is not held for a later `onLinkClick` listener. If the platform does not answer within 1.5 seconds, it returns a click with an `error` instead. |
+| `onLinkClick` | `Stream<AdtoLinkClick> get onLinkClick` | Broadcasts the launch link and later opens. With no listener, the SDK holds the most recent valid click and delivers it to the first listener that subscribes within 60 seconds, even after `initialize()` returns. A `handleUrl` click is not held. Route on this or on `getInitialLink`, not both. |
+| `getInitialLink` | `Future<AdtoLinkClick?> getInitialLink()` | Returns the latest click for the launch URL, or `null` without one or after a relaunch from the Android recents screen. A click read this way is not held for a later `onLinkClick` listener. Reading does not log another open. If the platform does not answer within 1.5 seconds, it returns a click with an `error` instead. |
 | `handleUrl` | `Future<AdtoLinkClick?> handleUrl(String url)` | An AdTo link tapped inside the app's own UI (chat, feed), which the system never hands back to the app: routed like an incoming link (`onLinkClick` emits it once, `inApp: true`) and counted as an app open, not a click. The return value is the click: it is not replayed to a listener that subscribes later. `null` for a URL that is not an AdTo link, and for an authentication callback. |
 | `resolveLink` | `Future<AdtoLinkResolution> resolveLink(String username, String slug)` | `GET /api/v1/resolve/{username}/{slug}`, public, unsigned. |
 
@@ -50,24 +50,24 @@ Everything below is exported by `package:flutter_adto/flutter_adto.dart`. Nullab
 |---|---|---|
 | `onAppInstalled` | `Stream<AdtoAppInstallResponse> get onAppInstalled` | Replays the latest verdict to late subscribers. Emits the first-launch verdict and every claim that upgraded it. |
 | `currentAppInstall` | `AdtoAppInstallResponse? get currentAppInstall` | The latest emitted verdict, or `null`. |
-| `getAttributionData` | `Future<AdtoAppInstallResponse?> getAttributionData()` | The cached verdict, else `GET /api/v1/attribution?device_id=` (device tier on) or `?install_id=`. Organic installs come back with `matched: false`; `null` when the server knows no install for this device, or when neither id is available. |
+| `getAttributionData` | `Future<AdtoAppInstallResponse?> getAttributionData()` | The cached verdict, else `GET /api/v1/attribution?device_id=` (device tier on) or `?install_id=`. Organic installs come back with `matched: false`; `null` when the server knows no install for this device, or when neither id is available. Throws an `AdtoError` of type `network` when the request fails before the server answers (no connection, a failed DNS lookup, the 30-second timeout): the verdict is unknown then, not organic, so ask again later. |
 | `willShowPasteboardPrompt` | `Future<bool> willShowPasteboardPrompt({Set<AdtoCollection>? collect})` | Whether this launch's pasteboard read would show the iOS 16 alert. Callable before `initialize`; `collect` stands in for the config's until then. Always `false` on Android. |
 
 ### Events
 
 | Member | Signature | Notes |
 |---|---|---|
-| `identify` | `Future<void> identify({required String customerId, String? name, String? email, String? phone, AdtoGender? gender})` | Queues an `identify` event unless identical to the previous one; persists the customer id. Pass `name`, `email` and `phone` whenever the app has them: the dashboard's Customers page shows and searches them. `gender` is optional: `AdtoGender.female` or `AdtoGender.male`. |
-| `trackConversion` | `Future<void> trackConversion({required double revenue, String? currency, String? eventName, String? productId, String? transactionId, String? originalTransactionId, AdtoStore? store, AdtoPurchaseType? purchaseType, int? quantity, String? appStoreJws, AdtoTransactionType transactionType = AdtoTransactionType.purchase, Map<String, dynamic>? metadata})` | Queues a `conversion` event; `eventName` defaults to `purchase` (or `refund` / `cancel`). With `transactionId` and `store` a purchase reported twice counts once; a renewal names its first purchase as `originalTransactionId` and is credited to the same link; a refund is subtracted, a cancel counts nothing. `appStoreJws` is a StoreKit 2 `jwsRepresentation`: the server verifies it and takes the transaction id, price and currency from it. A `revenue` that is NaN or infinite tracks nothing. `metadata` is made safe for JSON, as `trackEvent`'s `data` is. See [Revenue](#revenue-types). |
-| `trackEvent` | `Future<void> trackEvent(String eventName, {Map<String, dynamic>? data})` | Queues a `custom` event. `data` is made safe for JSON: a `DateTime` becomes ISO 8601 text in UTC, an enum its name, and an object with `toJson()` what that returns. Values JSON cannot carry, such as NaN, are left out (`null` inside a list). |
+| `identify` | `Future<void> identify({required String customerId, String? name, String? email, String? phone, AdtoGender? gender, AdtoSignInMethod signInMethod = AdtoSignInMethod.unknown})` | Queues an `identify` event unless identical to the previous one; persists the customer id. Pass `name`, `email` and `phone` whenever the app has them: the dashboard's Customers page shows and searches them. `gender` is an [AdtoGender](#customer-types), optional. `signInMethod` is an [AdtoSignInMethod](#customer-types): how the customer signed up or signed in, for example `AdtoSignInMethod.google`; `unknown`, the default, is not sent. |
+| `trackConversion` | `Future<void> trackConversion({required double revenue, String? currency, String? eventName, String? productId, String? transactionId, String? originalTransactionId, AdtoStore? store, AdtoPurchaseType? purchaseType, int? quantity, String? appStoreJws, AdtoTransactionType transactionType = AdtoTransactionType.purchase, Map<String, dynamic>? metadata})` | Queues a `conversion` event; `eventName` defaults to `purchase` (or `refund` / `cancel`). With `transactionId` and `store` a purchase reported twice counts once; a renewal names its first purchase as `originalTransactionId` and is credited to the same link; a refund is subtracted, a cancel counts nothing. `appStoreJws` is a StoreKit 2 `jwsRepresentation`: the server verifies it and takes the transaction id, price and currency from it. A `revenue` that is NaN or infinite tracks nothing. `metadata` is made JSON-safe as `trackEvent`'s `data` is. See [Revenue](#revenue-types). |
+| `trackEvent` | `Future<void> trackEvent(String eventName, {Map<String, dynamic>? data})` | Queues a `custom` event. `data` is sent as JSON: a `DateTime` as its ISO-8601 UTC string, an enum as its name, an object with `toJson()` as what it returns; NaN and infinite numbers and other objects are left out (`null` inside a list). Never throws for its values. |
 | `trackScreenView` | `Future<void> trackScreenView(String name, {Map<String, Object?>? params})` | Queues a `screen_view` event: `name` (trimmed, cut to 200 characters; an empty name sends nothing), the previous screen reported, and `params` reduced to strings (cut to 256 characters), finite numbers and booleans. Screen views count in no event total; the dashboard's **Screens after open** lists what people reached in the 30 minutes after a link opened the app, and a customer's and an install's **Screens** list their app sessions with the screens in each. `AdtoNavigatorObserver` calls it for you. |
-| `flush` | `Future<void> flush()` | Sends up to 100 queued events now (`POST /api/v1/events`). |
+| `flush` | `Future<void> flush()` | Sends up to 100 queued events now (`POST /api/v1/events`). Before the install is registered, the batch first waits, at most 45 seconds, for an install try that is in flight or due, so it can carry the install id. |
 | `logout` | `Future<void> logout()` | Flushes, then forgets the customer id. |
-| `setEnabled` | `Future<void> setEnabled(bool enabled)` | Persisted; until the app first calls it, `AdtoConfig.enabled` decides (default `true`). `false` makes no request of the SDK's own: no click, app-open, install, claim, attribution, settings, resolve or device-ping request, no pasteboard read. Events are held on the device (up to the queue's 7 days), and the click and open of a link that arrives are held in memory. Links are still delivered to `onLinkClick`, as parsed, without `linkResolution`. `true` starts sending: the held events, the install registration if it never was, and the held link reports. A `false` in between keeps them held. Calls the app makes itself (`createLink`, `getLinks`, `createTempLink`, `resolveLink`, …) still go out. |
+| `setEnabled` | `Future<void> setEnabled(bool enabled)` | Persisted; until the app first calls it, `AdtoConfig.enabled` decides (default `true`). `false` makes no request of the SDK's own: no click, app-open, install, claim, attribution, settings, resolve or device-ping request, no pasteboard read. Events are held on the device (up to the queue's 7 days), and the click and open of a link that arrives are held in memory. Links are still delivered to `onLinkClick`, as parsed, without `linkResolution`. `true` starts sending: the held events, the install registration if it never was, and the held link reports. A `false` in between drops the held link reports, not the held events. Calls the app makes itself (`createLink`, `getLinks`, `createTempLink`, `resolveLink`, …) still go out. |
 | `diagnostics` | `Future<AdtoDiagnostics> diagnostics()` | Compares this build with the dashboard's record of the app (`GET /api/v1/sdk-config`): bundle ID or package, the iOS URL scheme in `CFBundleURLTypes`, and on Android 12+ the App Links verification of each link host. Returns the warnings and logs them with `enableDebugLogging`; never blocks the SDK. |
 | `isEnabled` | `Future<bool> isEnabled()` | The stored choice, else `AdtoConfig.enabled`. |
 
-Background calls the SDK makes on its own, none of them while collection is off: `POST /api/v1/clicks` and `POST /api/v1/app-opens` for every recognized link open, `POST /api/v1/app-installs` on the first launch, `POST /api/v1/app-installs/{id}/claim` for late signals, `POST /api/v1/device-ping` on the first initialize of each UTC day with the device tier on (the server keeps one row per device per day), `POST /api/v1/events` for the queue, `GET /api/v1/sdk-config` for the dashboard's settings, and `GET /api/v1/resolve/…` for a link's details.
+Background calls the SDK makes on its own, none of them while collection is off: `POST /api/v1/clicks` and `POST /api/v1/app-opens` for every recognized link open, `POST /api/v1/app-installs` on the first launch (and, when that try fails, again later in the session — after a wait, when the app comes back to the foreground, or once a queued event goes through — and on later launches, until the install is 14 days old; a retry says why the try before it failed, in `previous_error`; the app's return and a delivered event start a try early only after a failed connection, while a server's refusal keeps its back-off and its `Retry-After`), `POST /api/v1/app-installs/{id}/claim` for late signals, `POST /api/v1/device-ping` on the first initialize of each UTC day with the device tier on (the server keeps one row per device per day), `POST /api/v1/events` for the queue, `GET /api/v1/sdk-config` for the dashboard's settings, and `GET /api/v1/resolve/…` for a link's details.
 
 ## AdtoConfig
 
@@ -268,7 +268,7 @@ The per-click `adto_*` overrides, and the URL's own parameters.
 | `tracker` | `String?` | `adto_tracker` |
 | `query` | `Map<String, String>?` | The URL's own parameters (`?product=camera&ref=u_1`): data a share adds to a link, there after the install too. Without `adto_*`, `utm_*` and `_ch` / `_ipad` / `_ref`; a repeated key at its first valid value, the pairs taken in URL order; at most 20 keys and 2 KB, a key over 64 or a value over 256 characters left out; `null` when none is left. A warm open reads it from the opened URL with the server's rules. On a `medium`-confidence install (`matched: false`) it is on `routing.clickParams` instead. |
 
-`bool get isEmpty`, `AdtoClickParams.fromJson(Map<String, dynamic>)` (the server's `click_params` shape), `static AdtoClickParams? fromUri(Uri uri)` (`null` when the URL carries none), `Map<String, dynamic> toJson()`.
+`bool get isEmpty`, `AdtoClickParams.fromJson(Map<String, dynamic>)` (the server's `click_params` shape), `static AdtoClickParams? fromUri(Uri uri)` (`null` when the URL carries no `adto_*` value and no own parameter), `Map<String, dynamic> toJson()`.
 
 ## Install models
 
@@ -299,6 +299,7 @@ The verdict on `onAppInstalled`, `currentAppInstall`, `getAttributionData()` and
 | `claim` | `String?` | | `'upgraded'`, `'unchanged'` or `'rejected'` on claim responses |
 | `claimReason` | `String?` | | `'click_reuse'`, `'click_not_found'`, `'no_signal'`, `'already_deterministic'` or `'stale_click'` |
 | `appleSearchAds` | `AdtoAppleSearchAds?` | | `null` until a token was ever sent |
+| `network` | `AdtoAdNetwork?` | | The ad network that has the install; `null` while none was asked (Apple Ads is asked when the SDK sends the AdServices token) |
 | `lastOpen` | `AdtoAppOpen?` | | Only on attribution re-pulls |
 
 ### AdtoDeferredRoute
@@ -344,9 +345,43 @@ The verdict on `onAppInstalled`, `currentAppInstall`, `getAttributionData()` and
 | `isPending` | `bool get` | `status == 'pending'` |
 | `isAttributed` | `bool get` | `attribution == true` |
 
+### AdtoAdNetwork
+
+Which ad network has the install, in one shape for every network. A network has it only when no AdTo link is credited (`matched` is false) and the install is not an app update; `matched` and `type` keep their meanings, so an install Apple Ads has reads `matched: false`, `type: 'organic'`. A credited link keeps the install whatever a network answers later, and a later claim that credits a link takes it from the network.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `status` | `String` | `'pending'` until every network asked has answered, then `'resolved'` |
+| `touch` | `AdtoAdNetworkTouch?` | The ad behind the install when a network has it; `null` when an AdTo link has the install, or nobody does |
+| `isPending` | `bool get` | `status == 'pending'` |
+
+### AdtoAdNetworkTouch
+
+| Field | Type | Meaning |
+|---|---|---|
+| `network` | `String` | `'apple_ads'` or `'meta'` |
+| `kind` | `String` | `'click'` (the user tapped the ad) or `'view'` (the user saw it) |
+| `touchedAt` | `DateTime?` | When, as the network reports it; Apple sends a time only when the user allowed tracking, Meta always |
+| `campaignId`, `adGroupId`, `adId` | `String?` | The network's ids as text (Apple's numbers, Meta's 18-digit ids exactly). On Meta the campaign is the Ads Manager campaign, the ad group the ad set, the ad the ad |
+| `campaignName`, `adGroupName`, `adName` | `String?` | The names, when the network reports them: Meta does, Apple sends none (`null`) |
+| `publisher`, `placement` | `String?` | Where the ad ran and the place in it, when the network says: Meta's app (`'instagram'`, `'facebook'`, `'messenger'`, `'whatsapp'`, `'audience_network'`) and placement (`'instagram_reels'`, `'instagram_stories'`, `'status'`…); `null` from Apple |
+| `claimId` | `String?` | The network's own id for its claim; none from Apple or Meta |
+| `isClick`, `isView` | `bool get` | `kind == 'click'`, `kind == 'view'` |
+
+`status`, `network` and `kind` are kept as sent: a later server adds networks and kinds, and this version parses them.
+
 ### AdtoAppInstallRequest and AppInfo
 
 `AdtoAppInstallRequest` is the wire model of the install registration (every field the SDK can send, all optional, `toJson` emits only non-null values). `AppInfo` carries the `package_info_plus` values the SDK reads (`appName`, `packageName`, `version`, `buildNumber`, `buildSignature`, `installerStore`, `installTime`, `updateTime`, with `installTimeMs` and `updateTimeMs` getters). Both are exported so the payload is inspectable, but the SDK builds them itself; you never construct them.
+
+## Customer types
+
+Arguments of `identify`.
+
+| Enum | Values (wire) | Meaning |
+|---|---|---|
+| `AdtoGender` | `female` (`f`), `male` (`m`) | A customer's gender |
+| `AdtoSignInMethod` | `unknown` (not sent), `email`, `google`, `apple`, `facebook`, `github`, `phone`, `guest`, `other` | How a customer signed up or signed in; `email` is email and password |
 
 ## Revenue types
 
@@ -357,12 +392,6 @@ Arguments of `trackConversion`, sent as their `wire` value.
 | `AdtoStore` | `appStore` (`app_store`), `play` (`play`) | The store of the transaction. A transaction id is unique per store. |
 | `AdtoPurchaseType` | `oneTime` (`one_time`), `subscription` (`subscription`) | What was bought |
 | `AdtoTransactionType` | `purchase`, `refund`, `cancel` | A `refund` subtracts its `revenue` from net revenue; a `cancel` (auto-renew turned off) counts nothing |
-
-## Customer types
-
-| Type | Values | Notes |
-|---|---|---|
-| `AdtoGender` | `female` (`f`), `male` (`m`) | A customer's gender, for `identify` |
 
 ## App settings
 
@@ -400,14 +429,15 @@ At `initialize` the SDK reads the app's settings from the server (`GET /api/v1/s
 
 | Field | Type | Meaning |
 |---|---|---|
-| `message` | `String` | The server's `error.message` for API errors, else the SDK's description |
+| `message` | `String` | The server's `error.message` for API errors, else the SDK's description. A network error's message leaves out the request URL and the ids the request sent, also after a redirect |
 | `statusCode` | `int?` | HTTP status for API errors |
 | `code` | `String?` | The server's `error.code` for API errors, such as `conflict`, `invalid_request`, `rate_limited` or `invalid_signature` ([Errors](/api/overview/#errors)); null otherwise |
 | `requestId` | `String?` | The server's `error.request_id`, else the `x-request-id` header; quote it when reporting a problem |
 | `type` | `AdtoErrorType` | |
 | `details` | `Map<String, dynamic>?` | Every field of the server's `error` object (for example `slug` on a 409); `retry_after_ms` is added when the response carried `Retry-After` |
+| `cause` | `Object?` | For a `network` error, the exception the request failed with: a `SocketException` when the phone has no connection, a `TimeoutException` after the 30-second timeout; null otherwise. Its own text can carry the request URL, query and device id included, so report `message` |
 
-Factories: `AdtoError.apiError({required String message, required int statusCode, Map<String, dynamic>? details, String? code, String? requestId})`, `AdtoError.fromResponse({required int statusCode, required String body, required String fallbackMessage, String? headerRequestId, Map<String, dynamic> extraDetails})` (parses the server's error envelope), `AdtoError.networkError(String message)`, `AdtoError.configError(String message)`, `AdtoError.linkError(String message)`. `toString()` renders `AdtoError: <message> (Status: <status>, <code>) [request <requestId>] Details: <details>`.
+Factories: `AdtoError.apiError({required String message, required int statusCode, Map<String, dynamic>? details, String? code, String? requestId})`, `AdtoError.fromResponse({required int statusCode, required String body, required String fallbackMessage, String? headerRequestId, Map<String, dynamic> extraDetails})` (parses the server's error envelope), `AdtoError.networkError(String message, {Object? cause})`, `AdtoError.configError(String message)`, `AdtoError.linkError(String message)`. `toString()` renders `AdtoError: <message> (Status: <status>, <code>) [request <requestId>] Details: <details>`.
 
 ### AdtoErrorType
 
@@ -449,3 +479,5 @@ A `NavigatorObserver` for `MaterialApp(navigatorObservers: [...])` or `GoRouter(
 ## Package version
 
 `flutter_adto` sends `x-adto-sdk: flutter_adto/<version>` on every signed call, and also reports its version in the `User-Agent` header (`AdtoSDK/<version> (<platform>)`) and in the `flutter_plugin_version` metadata of clicks and installs. The version constants are internal (`lib/src/version.dart`) and match `pubspec.yaml`.
+
+Signed calls carry the time they were made, which the server accepts within 30 minutes of its own. A phone whose clock is a minute or more off (a wrong time zone, a time set by hand) learns the server's time from the `Date` header of the API's answers and signs on it, and its events' times go on it too. A call the server refused for the clock (`stale_timestamp`) is sent once more on the server's time, within the call's own timeout, and a link report only while collection is on; an event batch waits for the queue's next send instead. Each event's times move by the gap known when it was recorded, so a clock changed before the send does not move them. The gap is not stored: each launch learns it again from its first answer.
