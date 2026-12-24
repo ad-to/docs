@@ -42,6 +42,7 @@ Empty states: "No customers match your search." for a search, "Every customer ha
 | **Link** | Your links by slug, searched as you type, deleted and referral links too | Whose install is credited to one of those links. |
 | **Ad network** | **Apple Ads**, **Meta** | Whose install that network has. |
 | **Gender** | **Female**, **Male**, **Not set** | Of that gender, as `identify` sent it. |
+| **Sign-up method** | **Email**, **Google**, **Apple**, **Facebook**, **GitHub**, **Phone**, **Guest**, **Other**, **Unknown** | Who first signed up that way: **Signed up with** on [their page](#profile). **Unknown** is those whose sign-up named no method. |
 | **Paying** | **Paid** or **Not paid** | **Paid**: net revenue above 0, purchases minus refunds, in your revenue currency. **Not paid**: everyone else. |
 | **Email** | **Hidden by Apple** | Whose email Apple made because they chose **Hide My Email** in Sign in with Apple: it ends in `@privaterelay.appleid.com`. |
 | **Missing details** | **Name**, **Email**, **Phone**, **Gender** | Missing any one of those chosen: "Customers missing any one of those chosen." |
@@ -91,11 +92,13 @@ Four tiles: **Events**, **Leads** (events of type `lead`), **Conversion events**
 
 ### Profile
 
-Subtitle: "Set by identify(). A later call replaces each field it sends; fields it leaves out keep their value."
+Subtitle: "Set by identify(). A later call replaces each field it sends; fields it leaves out keep their value. How they signed up changes only for a guest, to their first other method."
 
 | Field | Value |
 |---|---|
 | **Name**, **Email**, **Phone** | As sent by `identify`. A later `identify` that sends a field overwrites the stored value; a field the later call omits keeps its old value. The subtitle's "first-seen values win" describes only the install association: the first install a customer was identified on stays attached. The email is shown in full here. |
+| **Signed up with** | How the customer first signed up, from the sign-in method `identify` sent: **Email** (email and password), **Google**, **Apple**, **Facebook**, **GitHub**, **Phone**, **Guest** or **Other**. It is set once and never changes, except for a guest: the first other method they sign in with takes its place. Your website's signature says when the account was made, so an older account that signs in there has **Unknown**; an app cannot say it, so there it is the first method AdTo heard of. An `identify` that names no method leaves room for one that comes within 10 minutes; after that it stays **Unknown**. |
+| **Last sign-in** | The method of their latest sign-in, by the time the app or website sent it. An `identify` without a method changes nothing. |
 | **Customer ID** | Your identifier. |
 | **First seen** | When the customer record was created. |
 | **Last identified** | The last time an `identify` touched the record. |
@@ -106,7 +109,7 @@ Subtitle: "Set by identify(). A later call replaces each field it sends; fields 
 
 An email that Apple made for **Hide My Email** has a **Hidden by Apple** label. Press it to read: "Apple made this address for your app. Emails reach the person only if your sender address is registered with Apple." On a wide screen the list shows the label too. A hidden address from iCloud+ ends in `@icloud.com`, like a normal one, and has no label.
 
-Empty fields are hidden. Name, email and phone are stored in plain text; see [Privacy and data](/guides/privacy-and-data/).
+Empty fields are hidden, except **Signed up with** and **Last sign-in**, which read **Unknown**: customers from before your app or website sent the method have none until their next sign-in, and their sign-up stays **Unknown**, unless that sign-in is as a guest: then the next other method is how they signed up. Name, email and phone are stored in plain text; see [Privacy and data](/guides/privacy-and-data/).
 
 ### Attribution
 

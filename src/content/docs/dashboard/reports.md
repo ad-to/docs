@@ -54,7 +54,7 @@ A preset is counted from the day the report runs, so a saved **Last 30 days** al
 
 A filter keeps only the values chosen. Click its chip to change it; × removes it. A filter made through the API can leave values out instead; its chip then reads "not".
 
-**Split the links by**, a picker of the same dimensions, adds a table of each link split by one dimension, such as platform or country.
+**Split the links by**, a picker of the same dimensions, adds a table of each link split by one dimension, such as platform or country. **Sign-up method** splits what a customer did, such as leads, purchases and revenue, by how that customer first signed up, with **Unknown** for the rest; clicks, installs, opens and LTV show **—**.
 
 ### What it shows
 
