@@ -43,6 +43,7 @@ Empty states: "No customers match your search." for a search, "Every customer ha
 | **Ad network** | **Apple Ads**, **Meta** | Whose install that network has. |
 | **Gender** | **Female**, **Male**, **Not set** | Of that gender, as `identify` sent it. |
 | **Paying** | **Paid** or **Not paid** | **Paid**: net revenue above 0, purchases minus refunds, in your revenue currency. **Not paid**: everyone else. |
+| **Email** | **Hidden by Apple** | Whose email Apple made because they chose **Hide My Email** in Sign in with Apple: it ends in `@privaterelay.appleid.com`. |
 | **Missing details** | **Name**, **Email**, **Phone**, **Gender** | Missing any one of those chosen: "Customers missing any one of those chosen." |
 | **Install** | **Not arrived yet** | Whose events reached AdTo before their install did. The SDK sends the install again on the app's later launches, and the customer is linked to it when it arrives. |
 
@@ -102,6 +103,8 @@ Subtitle: "Set by identify(). A later call replaces each field it sends; fields 
 | **Referred by** | The customer whose referral this customer's signup recorded, the link, and where they signed up, such as `1042 via /invite · app` or `1042 via /r-3fa94c1b2e · website`. A website referral reads **website · not compared with the referrer's browser** when the sign-up or the referrer had no browser id, so the [browser rules](/guides/referral-programs/#when-the-browsers-could-not-be-compared) had nothing to compare, and **website · not checked for fraud** when it is from before the [website's fraud rules](/guides/referral-programs/#fraud-rules-on-a-website-referral) ran. The id opens that customer's page; it is plain text when the app has never identified that id (a `adto_referrer` can name anyone); a **rejected** chip when a referral rule the app blocks hit, and the referral's fraud flags. When the install's link or tap named a referrer but the signup recorded no referral, the referrer shows muted with a **not credited** chip and the reason under it: the device had the app before (a reinstall), the user already had the app and updated it to a build with AdTo (an app update), the customer existed before the install, they signed up more than 30 days after it, a blocked fraud rule withheld the install's credit, the link named the customer themself, or another customer signed up on the install first (an install credits one referral). See [Referral programs](/guides/referral-programs/#2-the-friend-installs-and-signs-up). |
 | **Referred** | The customers this customer referred, up to 50, newest first, each with where they signed up (**app** or **website**, with the same two notes as above), its **rejected** chip and fraud flags. Each id opens that customer's page. |
 | **Devices** | Up to 20 distinct device IDs seen on the customer's events, plus the install's device. |
+
+An email that Apple made for **Hide My Email** has a **Hidden by Apple** label. Press it to read: "Apple made this address for your app. Emails reach the person only if your sender address is registered with Apple." On a wide screen the list shows the label too. A hidden address from iCloud+ ends in `@icloud.com`, like a normal one, and has no label.
 
 Empty fields are hidden. Name, email and phone are stored in plain text; see [Privacy and data](/guides/privacy-and-data/).
 
