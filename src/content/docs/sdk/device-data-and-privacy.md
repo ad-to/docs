@@ -197,7 +197,7 @@ Since flutter_adto 1.5.2, `setEnabled(false)` is an opt-out, as in [react-native
 
 Turning collection on again sends nothing from before or during the opt-out, so call `identify` again after a yes. Calls your app makes itself, such as `createLink`, are not affected.
 
-Earlier versions held events and link reports on `setEnabled(false)` and sent them on a later yes. After an update, events still queued under a saved no are deleted at the first start.
+Earlier versions held events on `setEnabled(false)` and sent them on a later yes. If your app calls `setEnabled(false)` at start to mean "not asked yet", use `enabled: false` in the config instead. After an update, events still queued under a saved no are deleted at the first start.
 
 ### When `setEnabled` fails
 
@@ -213,7 +213,7 @@ try {
 
 `setEnabled(false)` throws when the choice could not be saved or the queued events could not be cleared. Collection stays off, and `setEnabled(true)` throws too until `setEnabled(false)` succeeds. A failed answer holds only while the app runs: if the opt-out was not saved, the next launch reads the previous choice again, and after a saved yes it collects and sends what is queued. So call `setEnabled` until it succeeds, and if you use a consent manager, call it at every start-up with the answer it holds.
 
-If the saved choice cannot be read, the SDK sends nothing on its own until it can read it, or until the app calls `setEnabled`. A damaged file that names no choice stays off until `setEnabled` is called. The [API reference](/sdk/api-reference/#events) has every case.
+If the saved choice cannot be read, the SDK sends nothing on its own until it can read it, or until the app calls `setEnabled`. A damaged file that names no choice stays off until `setEnabled` is called, so an app without a consent manager calls `setEnabled(true)` when `isEnabled()` is false and nobody opted out. The [API reference](/sdk/api-reference/#events) has every case.
 
 ## Local storage
 
