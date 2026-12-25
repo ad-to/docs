@@ -170,16 +170,18 @@ await adto.setEnabled(true);
 While collection is off, the SDK makes no request of its own:
 
 - no click, app-open, install, claim, attribution, settings, resolve or device-ping request, and no pasteboard read;
-- events you track are held in the on-disk queue, up to the queue's 7 days;
-- a link that opens the app still reaches `onLinkClick`, as parsed from the URL: `slug`, `username`, `clickParams` and the query, without `linkResolution`. Its click and open are held in memory for this process.
+- a link that opens the app still reaches `onLinkClick`, as parsed from the URL: `slug`, `username`, `clickParams` and the query, without `linkResolution`.
 
-`setEnabled(true)` then sends the held events, registers the install if it never was, and reports the held links with the time they arrived. The store referrer still attributes the install deterministically; the fingerprint window has usually passed by then. Events held longer than 7 days are dropped, never sent.
+Until the app first calls `setEnabled`, the SDK also keeps what a yes would send:
+
+- events you track (`identify` too) wait in the on-disk queue, up to the queue's 7 days;
+- the click and open of the last ten links wait in memory for this process.
+
+`setEnabled(true)` then sends the held events, registers the install if it never was, and reports the held links with the time they arrived. The store referrer still attributes the install deterministically; the fingerprint window has usually passed by then. Events held longer than 7 days are dropped, never sent. A first answer of `false` discards what waits.
 
 Calls your app makes itself still go out while collection is off: `createLink`, `getLinks`, `createTempLink`, `createReferralLink`, `resolveLink` and the other link-management methods. They carry no device data.
 
 ## Turning collection off
-
-This section describes the Flutter SDK. In react-native-adto 1.2.0, `setEnabled(false)` discards what waits instead of holding it; see [Opting out](/react-native/#opting-out).
 
 ```dart
 await adto.setEnabled(false);      // persisted across launches
@@ -187,7 +189,31 @@ final on = await adto.isEnabled();
 await adto.setEnabled(true);       // resume
 ```
 
-`setEnabled(false)` stops the same requests as above, from the next call on; a request already on its way completes. Events stay held on the device and link reports stay held in memory, and a later `setEnabled(true)` sends them.
+Since flutter_adto 1.5.2, `setEnabled(false)` is an opt-out, as in [react-native-adto](/react-native/#opting-out). Collection stops at once and the choice is saved. Then the SDK discards the queued events, the held link reports, the customer, the last link open and the previous screen. Until `setEnabled(true)`:
+
+- `identify`, `logout` and the track calls do nothing;
+- links still reach `onLinkClick` as parsed from the URL, but are neither reported nor resolved;
+- the SDK starts and repeats no request of its own (one already sent can finish).
+
+Turning collection on again sends nothing from before or during the opt-out, so call `identify` again after a yes. Calls your app makes itself, such as `createLink`, are not affected.
+
+Earlier versions held events on `setEnabled(false)` and sent them on a later yes. If your app calls `setEnabled(false)` at start to mean "not asked yet", use `enabled: false` in the config instead. After an update, events still queued under a saved no are deleted at the first start.
+
+### When `setEnabled` fails
+
+`setEnabled` can throw an `AdtoError` of type `configuration`, so handle the error:
+
+```dart
+try {
+  await adto.setEnabled(false);
+} on AdtoError {
+  // Collection is off for now. Call setEnabled(false) again.
+}
+```
+
+`setEnabled(false)` throws when the choice could not be saved or the queued events could not be cleared. Collection stays off, and `setEnabled(true)` throws too until `setEnabled(false)` succeeds. A failed answer holds only while the app runs: if the opt-out was not saved, the next launch reads the previous choice again, and after a saved yes it collects and sends what is queued. So call `setEnabled` until it succeeds, and if you use a consent manager, call it at every start-up with the answer it holds.
+
+If the saved choice cannot be read, the SDK sends nothing on its own until it can read it, or until the app calls `setEnabled`. A damaged file that names no choice stays off until `setEnabled` is called, so an app without a consent manager calls `setEnabled(true)` when `isEnabled()` is false and nobody opted out. The [API reference](/sdk/api-reference/#events) has every case.
 
 ## Local storage
 
@@ -197,15 +223,17 @@ Everything the SDK persists lives in one private, backup-excluded directory:
 |---|---|
 | Android | `Context.getNoBackupFilesDir()/adto/` |
 | iOS | Application Support `/adto/`, flagged `NSURLIsExcludedFromBackupKey` |
-| Fallback | Application Support, or the documents directory when `path_provider` fails |
+
+The SDK uses no other folder. If it cannot find this one, it treats the saved consent choice as unreadable and sends nothing.
 
 | File | Contents |
 |---|---|
 | `.adto_install.json` | The install sentinel: attempt id, status, attempts, timestamps, server install id, referrer and Apple Search Ads delivery flags |
 | `.adto_sdk_state.json` | Customer id, the last identify fingerprint, the `enabled` flag, the install id |
 | `.adto_event_queue.jsonl` | Queued events, one JSON object per line |
+| `.adto_logout.json` | A `logout` made while the saved choice could not be read, until it is applied |
 
-Uninstalling the app removes all three. A restored backup never contains them, so a restored app registers as a fresh install.
+Uninstalling the app removes them all. A restored backup never contains them, so a restored app registers as a fresh install.
 
 ## Transport
 

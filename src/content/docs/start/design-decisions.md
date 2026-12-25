@@ -68,9 +68,10 @@ lockout, which lets anyone lock a user out by failing on purpose.
 
 **9. `setEnabled` replaces `optOut`.** One persisted switch, and
 `AdtoConfig(enabled: false)` to start off until consent. While off the SDK
-makes no request of its own and reads no pasteboard; it holds events on the
-device and the launch link's report in memory, and turning it on sends them and
-registers an install that a disabled launch skipped. A revoke keeps both held.
+makes no request of its own and reads no pasteboard. Before the first choice it
+holds events on the device and the launch link's report in memory, and turning
+it on sends them and registers an install that a disabled launch skipped. A no,
+first or later, discards both.
 *Rejected:* keeping `optOut`, which never stopped clicks or the install, next to
 a second consent API.
 

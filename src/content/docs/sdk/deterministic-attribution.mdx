@@ -34,7 +34,9 @@ Only Google Play documents how it hands the `referrer` parameter of a store URL 
 
 **Play retries.** The Play reader makes up to three connection attempts 3 seconds apart on the transient responses (`SERVICE_UNAVAILABLE`, `SERVICE_DISCONNECTED`, `DEVELOPER_ERROR`), with a 5-second watchdog per attempt so a service that never calls back cannot hang the read. `FEATURE_NOT_SUPPORTED`, `PERMISSION_ERROR`, a missing Play Store and Play's own organic marker (`utm_source=google-play&utm_medium=organic`) are definitive answers.
 
-**Winner.** Among stores that returned a non-empty, non-organic referrer, the one whose install began last wins; Google Play wins ties. The verdict's `referrerSource` names it.
+**Winner.** Among stores that returned a non-empty, non-organic referrer, one that names a click (`adto_click`) wins; then the one whose install began last, and Google Play wins ties. The verdict's `referrerSource` names it.
+
+**The store that installed the app.** While it has not answered (`service_unavailable`, `timeout` or `error`) and no referrer names a click, the read takes its status, so later launches read again. A referrer from another store is still sent with the registration.
 
 **Both clocks.** Play's device-clock and server-side click and install-begin timestamps are both sent (`referrer_click_ts`, `install_begin_ts`, `referrer_click_server_ts`, `install_begin_server_ts`). The server's fraud timing trusts only the server pair.
 
@@ -53,7 +55,7 @@ Only Google Play documents how it hands the `referrer` parameter of a store URL 
 | `timeout` | Still running when the deadline passed | yes |
 | `error` | Anything else | yes |
 
-**Late delivery.** When the registration shipped before the read finished, the SDK keeps waiting in the background and sends the result as a late claim (`claim_source: late_referrer`) in the same process. A non-definitive status is re-read on up to five later launches. The sentinel marks the referrer as delivered only after the server acknowledged the claim. An upgraded verdict is re-emitted on `onAppInstalled`; see [Install attribution](/sdk/install-attribution/).
+**Late delivery.** When the registration shipped before the read finished, the SDK keeps waiting in the background and sends the result as a late claim (`claim_source: late_referrer`) in the same process. A non-definitive status is re-read on up to five later launches. A referrer that comes with such a status is claimed only once, and only while the server has none from this install. The sentinel marks the question settled only after the server acknowledged a definitive answer. An upgraded verdict is re-emitted on `onAppInstalled`; see [Install attribution](/sdk/install-attribution/).
 
 **Custom source.** `installReferrerProvider` replaces the built-in readers with your own callback returning the raw Play referrer string (or `null`). It is a string only: no timestamps, no OEM stores, and an empty value or Play's organic marker counts as organic. Use it only when another SDK already owns the referrer read.
 
