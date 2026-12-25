@@ -20,6 +20,8 @@ sidebar:
 npx expo install react-native-adto
 ```
 
+Updating an app to 1.2.0 needs a new native build, not only a JavaScript (OTA) update: part of the [consent](#consent) fix is in the Swift and Kotlin code.
+
 `react-native-adto` 1.1.0 adds `iosRedirectUrl` and `androidRedirectUrl` to `AdtoLinkFields`, `AdtoLink` and `AdtoRoutingRule`. Use them for [phones without the app](/api/links/#without-the-app). The deprecated `redirectUrl` still sends `redirect_url` for any platform you omit. AdTo always returns `null` for `redirectUrl` on links and rules. The next major SDK version will remove it.
 
 Setting up an Expo app from scratch? The [Expo setup guide](/react-native/expo/) goes from this command to the first attributed install, with the common errors.
@@ -82,6 +84,8 @@ The SDK defaults to `https://api.adto.app` and links on `{username}.adto.app`. `
 
 For an AdTo link tapped inside the app (a chat message, a push), `Adto.handleUrl(url)` routes it the same way and reports it as an open, not a click. `getInitialLink()` returns the cold-start link.
 
+Since 1.2.0, the link that opened the app also reaches a first `onLinkClick` listener that subscribes late: it waits up to 60 seconds, and a newer tap takes its place. Route from the listener or from `getInitialLink()`, not both, or the app can open the same screen twice.
+
 ## Deferred deep links and attribution
 
 On the first launch `initialize` registers the install, once per install, with an idempotency key it keeps until the server answers; a failure is retried on later launches with the same key. It reads the deterministic signals first: the Google Play, Huawei, Samsung, Xiaomi and vivo install referrers on Android, a copied AdTo link on iOS, Meta's on-device referrer when the app has a Facebook App ID, and the Apple Search Ads token when `collect` names it. The verdict arrives on `onAppInstalled`:
@@ -101,13 +105,14 @@ Adto.onAppInstalled((verdict) => {
 ## Events
 
 ```ts
-// Pass name, email and phone whenever the app has them; the first identify on a new install is the signup lead
-await Adto.identify({ customerId: user.id, name: user.name, email: user.email, phone: user.phone });
+// Pass name, email, phone and gender whenever the app has them; the first identify on a new install is the signup lead.
+// signInMethod is for right after a sign-up or sign-in.
+await Adto.identify({ customerId: user.id, name: user.name, email: user.email, phone: user.phone, gender: user.gender, signInMethod: 'google' });
 await Adto.trackConversion({ revenue: 9.99, currency: 'USD', transactionId: purchase.id, store: 'app_store' });
 await Adto.trackEvent('level_up', { level: 3 });
 ```
 
-`identify` follows the Flutter SDK's rules: pass `name`, `email` and `phone` whenever the app has them, leave out the ones it does not (never a placeholder such as `"N/A"`; `user.phone ?? undefined` when the app's field can be `null`), and call it after sign-up, after every sign-in and at launch when a session is restored (an identical call is skipped).
+`identify` follows the Flutter SDK's rules: pass `name`, `email` and `phone` whenever the app has them, leave out the ones it does not (never a placeholder such as `"N/A"`; `user.phone ?? undefined` when the app's field can be `null`), and call it after sign-up, after every sign-in and at launch when a session is restored (an identical call is skipped). Since 1.2.0 it also takes `gender`, `'female'` or `'male'` (any other value is not sent), and `signInMethod`, how the user signed up or signed in: `'email'` (email and password), `'google'`, `'apple'`, `'facebook'`, `'github'`, `'phone'`, `'guest'` or `'other'`. Leave `signInMethod` out when the app does not know it, as when it restores a session at launch.
 
 Events wait in a durable queue on the device and go out in batches of up to 100, at 20 events or every 30 seconds; each carries the customer id, the link that last opened the app and a `client_event_id`, so a resent batch is stored once. Conversions take the store transaction fields described on [Revenue](/sdk/revenue/), including a StoreKit 2 `appStoreJws`. The rules are the Flutter SDK's; see [Events](/sdk/events/).
 
@@ -136,7 +141,39 @@ await Adto.initialize({ apiKey, enabled: false }); // nothing is sent until the 
 await Adto.setEnabled(true);                        // the install, held events and the link report go out
 ```
 
-While collection is off the SDK makes no request of its own and never reads the pasteboard. Events wait on the device for up to seven days; the click and open of a link that opened the app wait in memory, and the link still reaches `onLinkClick`. The choice is stored and wins over `enabled` on later launches; `setEnabled(false)` stops collection again and drops held link reports, not held events. See [Device data and privacy](/sdk/device-data-and-privacy/) for what each tier sends.
+Until the app first calls `setEnabled`, `enabled: false` makes the SDK send nothing on its own and never read the pasteboard. Events (`identify` too) wait on the device for up to seven days, and up to ten link reports wait in memory. A link still reaches `onLinkClick`, without `linkResolution`. `setEnabled(true)` sends what waits and registers the install. A first answer of `false` discards it. The choice is stored and wins over `enabled` on later launches.
+
+### Opting out
+
+Since 1.2.0, `setEnabled(false)` is an opt-out. Collection stops at once and the choice is saved. Then the SDK discards the queued events, the held link reports, the customer, the last link open and the previous screen. Until `setEnabled(true)`:
+
+- `identify`, `logout` and the track calls do nothing;
+- links still reach `onLinkClick` as parsed from the URL, but are neither reported nor resolved;
+- the SDK starts and repeats no request of its own (one already sent can finish).
+
+Turning collection on again sends nothing from before or during the opt-out, so call `identify` again after a yes. Calls your app makes itself, such as `createLink`, are not affected.
+
+After updating to 1.2.0, make a new native build. Part of this is in the Swift and Kotlin code, so a JavaScript-only (OTA) update on an older binary does not include it.
+
+The Flutter SDK differs: flutter_adto 1.5.1 still holds events and link reports on `setEnabled(false)` and sends them on `setEnabled(true)`, until its own update.
+
+### When `setEnabled` fails
+
+`setEnabled` can reject with an `AdtoError` of type `configuration`, so handle the error:
+
+```ts
+try {
+  await Adto.setEnabled(false);
+} catch (e) {
+  // Collection is off for now. Call setEnabled(false) again.
+}
+```
+
+`setEnabled(false)` rejects when the choice could not be saved or the queued events could not be cleared. Collection stays off, and `setEnabled(true)` rejects too until `setEnabled(false)` succeeds. A rejected answer holds only while the app runs: if the opt-out was not saved, the next launch reads the previous choice again, and after a saved yes it collects and sends what is queued. So call `setEnabled` until it succeeds, and if you use a consent manager, call it at every start-up with the answer it holds.
+
+If the saved choice cannot be read, the SDK sends nothing until it can read it, or until the app calls `setEnabled`. A damaged file that names no choice stays off until `setEnabled` is called. The [API reference](/react-native/api-reference/#events) has every case.
+
+See [Device data and privacy](/sdk/device-data-and-privacy/) for what each tier sends.
 
 ## The iOS paste alert
 
@@ -156,4 +193,4 @@ The same as the Flutter SDK, under the same switches, named in `AdtoConfig.colle
 
 ## Differences from the Flutter SDK
 
-The behaviour is the same; the shape is JavaScript's. Methods take option objects (`createLink({ slug, target })`), listeners return a subscription with `remove()`, times are `Date` objects and absent values `null`, `collect` is an array, and the referrer wait is `installReferrerTimeoutMs`. The paste button is a component, and React Navigation and Expo Router tracking is `trackNavigation` instead of a navigator observer.
+The behaviour is the same, except for `setEnabled(false)`: react-native-adto 1.2.0 [discards what waits](#opting-out), and flutter_adto 1.5.1 holds it. The shape is JavaScript's. Methods take option objects (`createLink({ slug, target })`), listeners return a subscription with `remove()`, times are `Date` objects and absent values `null`, `collect` is an array, and the referrer wait is `installReferrerTimeoutMs`. The paste button is a component, and React Navigation and Expo Router tracking is `trackNavigation` instead of a navigator observer.

@@ -179,6 +179,8 @@ Calls your app makes itself still go out while collection is off: `createLink`, 
 
 ## Turning collection off
 
+This section describes the Flutter SDK. In react-native-adto 1.2.0, `setEnabled(false)` discards what waits instead of holding it; see [Opting out](/react-native/#opting-out).
+
 ```dart
 await adto.setEnabled(false);      // persisted across launches
 final on = await adto.isEnabled();
