@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://adto.app"><img src=".github/adto-readme.png" alt="AdTo: Documentation" width="800"></a>
+  <a href="https://adto.app/?utm_source=docs&amp;utm_medium=readme"><img src=".github/adto-readme.png" alt="AdTo: Documentation" width="800"></a>
 </p>
 
 <div align="center">
@@ -17,7 +17,7 @@
 
 </div>
 
-This repository holds the canonical documentation for [AdTo](https://adto.app), the hosted
+This repository holds the canonical documentation for [AdTo](https://adto.app/?utm_source=docs&utm_medium=readme), the hosted
 deep linking and install attribution service: quickstart, link routing, the Flutter and React
 Native SDKs, the dashboard and the REST API. It is built with
 [Astro Starlight](https://starlight.astro.build) and served as a static site on Render.
