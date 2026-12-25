@@ -63,20 +63,20 @@ Without `collect`: the device tier on, the pasteboard and OEM referrers as set o
 
 | Member | Signature | Notes |
 |---|---|---|
-| `initialize` | `initialize(config: AdtoConfig): Promise<void>` | Reads the SDK's state, registers the install on the first launch (once per install, retried on later launches), reports the link that opened the app and starts listening for links. A second call rejects; a failed call can be retried. |
-| `dispose` | `dispose(): Promise<void>` | Stops listening and flushes once; queued events stay on disk. |
+| `initialize` | `initialize(config: AdtoConfig): Promise<void>` | Reads the SDK's state, registers the install on the first launch (once per install), reports the link that opened the app and starts listening for links. Resolves after the cold-start link and, on the first launch, the install registration's first try. One that fails is tried again later in the session (after a wait, 30 s and then longer; after a failed connection also when the app comes back to the foreground or once a queued event goes through, while a server's 5xx, 408 or 429 keeps the waits and a longer `Retry-After`) and on later launches, until the install is 14 days old; a retry says why the try before it failed, in `previous_error`. A second call rejects; a failed call can be retried. |
+| `dispose` | `dispose(): Promise<void>` | Stops listening and the install retries, and flushes once (which can wait for an install try, as `flush` does); queued events stay on disk. |
 | `diagnostics` | `diagnostics(): Promise<AdtoDiagnostics>` | Compares this build with the dashboard's record: bundle ID or package, the iOS URL scheme in `CFBundleURLTypes`, Android App Links verification of each link host, the key's environment. Never blocks the SDK. |
 
 ## Links that open the app
 
 | Member | Signature | Notes |
 |---|---|---|
-| `onLinkClick` | `onLinkClick(listener: (click: AdtoLinkClick) => void): AdtoSubscription` | Every AdTo link that opens the app; the cold-start link once per process. Subscribe before `initialize` to receive the cold-start link. |
-| `getInitialLink` | `getInitialLink(): Promise<AdtoLinkClick \| null>` | The cold-start link, processed once per process; null after a relaunch from the Android recents screen. |
-| `handleUrl` | `handleUrl(url: string): Promise<AdtoLinkClick \| null>` | An AdTo link tapped inside the app (a chat message, a push): reported as an open, not a click, and emitted once. Null when the URL is not an AdTo link or is an auth callback. |
-| `onAppInstalled` | `onAppInstalled(listener: (verdict: AdtoAppInstallResponse) => void): AdtoSubscription` | The install verdict on the first launch, again when a late signal upgrades it. A late subscriber gets the current verdict at once. |
+| `onLinkClick` | `onLinkClick(listener: (click: AdtoLinkClick) => void): AdtoSubscription` | Subscribe before `initialize()` to receive every open. With no listener, only the latest valid system click waits up to 60 seconds from resolution for the first listener. Delivery is asynchronous and happens once. A newer click supersedes an older one even if it resolves first. `dispose()` cancels pending delivery. |
+| `getInitialLink` | `getInitialLink(): Promise<AdtoLinkClick \| null>` | Returns the latest click for the launch URL, or null for an Android relaunch from recents. Route on this result or listen with `onLinkClick`. A later listener will not receive the returned click again. |
+| `handleUrl` | `handleUrl(url: string): Promise<AdtoLinkClick \| null>` | Returns the click for an in-app tap and reports an open. Current listeners receive the click once. It is never replayed to a later listener. Returns null for a non-AdTo URL or an auth callback. |
+| `onAppInstalled` | `onAppInstalled(listener: (verdict: AdtoAppInstallResponse) => void): AdtoSubscription` | The install verdict on the first launch (later, when its first try failed and a retry went through), again when a late signal upgrades it. A late subscriber gets the current verdict at once. |
 | `currentAppInstall` | `readonly currentAppInstall: AdtoAppInstallResponse \| null` | The verdict this process received. |
-| `getAttributionData` | `getAttributionData(): Promise<AdtoAppInstallResponse \| null>` | The verdict this process received, else pulled from the server by device id (device tier) or install id. Null when the server knows no install for this device. |
+| `getAttributionData` | `getAttributionData(): Promise<AdtoAppInstallResponse \| null>` | The verdict this process received, else pulled from the server by device id (device tier) or install id. Null when the server knows no install for this device. Rejects with an `AdtoError` of type `network` when the request fails before the server answers (no connection, the 30-second timeout): the verdict is unknown then, not organic, so ask again later. |
 | `willShowPasteboardPrompt` | `willShowPasteboardPrompt(options?: { collect?: AdtoCollection[] }): Promise<boolean>` | Whether this launch's pasteboard read would show the iOS 16+ paste alert, so the app can explain it first. Callable before `initialize`. Always false on Android. |
 
 `type AdtoSubscription = { remove(): void }`
@@ -105,25 +105,29 @@ Link URLs the SDK recognises: `https://{username}.{root}/{slug}`, `{baseHost}/r/
 
 | Member | Signature | Notes |
 |---|---|---|
-| `identify` | `identify(input: { customerId: string; name?: string; email?: string; phone?: string }): Promise<void>` | Names the user; later events carry the id until `logout()`. The first identify of a new user on a fresh install is their signup lead. An identify with the same fields as the last one is skipped. Pass `name`, `email` and `phone` whenever the app has them: the dashboard's Customers page shows and searches them. |
+| `identify` | `identify(input: { customerId: string; name?: string; email?: string; phone?: string; gender?: AdtoGender; signInMethod?: AdtoSignInMethod }): Promise<void>` | Names the user; later events carry the id until `logout()`. The first identify of a new user on a fresh install is their signup lead. An identify with the same fields as the last one is skipped; before the first consent answer, one the same as the latest queued is skipped. Ignored after `setEnabled(false)`. Pass `name`, `email` and `phone` whenever the app has them: the dashboard's Customers page shows and searches them. `gender` is `'female'` or `'male'`; any other value is not sent. `signInMethod` is how the customer signed up or signed in, for example `'google'`; `'unknown'`, the default, is not sent, and any other value counts as unknown. |
 | `trackConversion` | `trackConversion(conversion: AdtoConversion): Promise<void>` | A purchase, renewal, refund or cancel. With `transactionId` and `store`, one purchase reported twice counts once; a refund subtracts, a cancel counts nothing. |
 | `trackEvent` | `trackEvent(eventName: string, data?: object): Promise<void>` | A custom event; `data` becomes its metadata. |
 | `trackScreenView` | `trackScreenView(name: string, params?: Record<string, unknown>): Promise<void>` | A screen the app showed, outside every event total; the dashboard lists the screens people reached after a link opened the app, and each customer's and install's app sessions with their screens. The name is cut to 200 characters (an empty one sends nothing); `params` keeps strings (cut to 256), finite numbers and booleans. Carries the previous screen reported. |
 | `trackNavigation` | `trackNavigation(ref: NavigationRefLike \| null \| undefined, options?: ScreenTrackingOptions): AdtoSubscription` | Reports every screen a React Navigation or Expo Router container shows: after 350 ms on top (`debounceMs`), once per screen in a row, by route name (`nameOf`), with only the params `captureParams` names. |
-| `flush` | `flush(): Promise<void>` | Sends up to 100 queued events now (otherwise at 20 events or every 30 s). |
-| `logout` | `logout(): Promise<void>` | Flushes, then forgets the customer id. |
-| `setEnabled` | `setEnabled(enabled: boolean): Promise<void>` | Collection consent, persisted; until the app first calls it, `AdtoConfig.enabled` decides. `false`: no request of the SDK's own and no pasteboard read; events wait on the device (up to seven days), a link's click and open wait in memory, links still reach `onLinkClick` without `linkResolution`. `true`: the held events, the install registration if it never ran, and the held link reports go out. A `false` in between drops the held link reports, not the events. The app's own calls (`createLink`, `resolveLink`, …) are not affected. |
-| `isEnabled` | `isEnabled(): Promise<boolean>` | The stored choice, else `AdtoConfig.enabled`. |
+| `flush` | `flush(): Promise<void>` | Sends up to 100 queued events now (otherwise at 20 events or every 30 s). Before the install is registered, the batch first waits, at most 45 seconds, for an install try that is in flight or due, so it can carry the install id. |
+| `logout` | `logout(): Promise<void>` | Flushes (which can wait for an install try, as `flush` does), then forgets the customer id. While the saved consent choice cannot be read, the logout is recorded and applied once it can (see `setEnabled`). |
+| `setEnabled` | `setEnabled(enabled: boolean): Promise<void>` | Collection consent, persisted; until the app first calls it, `AdtoConfig.enabled` decides. Before that first call, `enabled: false` holds events (`identify` too) on the device for up to seven days and up to ten link reports in memory; `true` sends them and registers the install if it never ran. `false` is an opt-out: collection stops at once, the choice is saved (tried twice), then the queued events, the held link reports, the customer, the last link open and the previous screen are discarded. Until `true`, `identify`, `logout` and the track calls do nothing, links reach `onLinkClick` as parsed but are neither reported nor resolved, and the SDK starts and repeats no request of its own (one already sent can finish). `true` after that sends nothing from before or during the opt-out; call `identify` again. Rejects with an `AdtoError` of type `configuration` when the opt-out could not be saved, or was saved but the queued events could not be cleared: collection stays off in this process, and `true` rejects until a `false` succeeds. An unsaved opt-out is lost on restart: the previous choice and the queued events stay on the device, and the next launch reads that choice again (after a saved yes it collects and sends them). A saved opt-out is finished by the next `initialize`, which rejects if the clearing fails again. A saved choice that cannot be read (a read error) is not taken for no choice: the SDK is off as after `false`, but what is stored is neither sent nor cleared, and it reads again when the app next comes to the foreground (unless `setEnabled` has been called) and on the next launch. A file that is not valid JSON (a write cut short) gives the choice it still names; one that names none (an empty file), or is valid JSON of the wrong shape, is corrupt and stays off on every launch until `setEnabled` is called, so call it at start-up with the answer your consent manager holds. A warning is printed even with `debug` off. Either answer replaces an unreadable choice, and once it is saved, nothing stored before it is sent. `true` first clears the stored events: collection stays off and calls are ignored until the queue cleanup succeeds (await it), and if the clearing fails it rejects with a `configuration` error, stays off and can be called again. That holds for this process only: the saved choice and the queued events stay on the device, and the next launch reads that choice again. The app's own calls (`createLink`, `resolveLink`, …) are not affected. |
+| `isEnabled` | `isEnabled(): Promise<boolean>` | The app's last `setEnabled` choice, else `AdtoConfig.enabled` (`true` by default); `false` while the saved choice cannot be read and the app has not called `setEnabled`. |
 
 `AdtoConversion`: `revenue` (required, ≥ 0), `currency`, `eventName` (default the transaction type), `productId`, `transactionId`, `originalTransactionId` (a renewal or refund names its first purchase), `store` (`'app_store' | 'play'`), `purchaseType` (`'one_time' | 'subscription'`), `quantity`, `appStoreJws` (iOS: a StoreKit 2 `jwsRepresentation`; the server verifies it and takes the transaction id, price and currency from it), `transactionType` (`'purchase' | 'refund' | 'cancel'`, default `'purchase'`), `metadata`.
 
+`type AdtoGender = 'female' | 'male'`
+
+`type AdtoSignInMethod = 'unknown' | 'email' | 'google' | 'apple' | 'facebook' | 'github' | 'phone' | 'guest' | 'other'` (`email` is email and password)
+
 `NavigationRefLike` is structural: `addListener('state', callback)`, `getCurrentRoute()` and optionally `isReady()`, as React Navigation's and Expo Router's container refs have. The SDK depends on neither library. `ScreenTrackingOptions`: `debounceMs` (350), `captureParams` (none), `nameOf` (`route.name`; null skips the route).
 
-The SDK queues events durably (at most 1000, batches of 100, an event over 32 KB dropped) and sends each once at least; every event carries a `client_event_id`, so a resent batch is stored once. Events also carry the customer id, the device clock, this process's session and the link that last opened the app.
+The SDK queues events durably (at most 1000, batches of 100, an event over 32 KB dropped) and sends each once at least; every event carries a `client_event_id`, so a resent batch is stored once. Events also carry the customer id, the time on the device clock (on the server's clock when the phone's is a minute or more off, see below), this process's session and the link that last opened the app.
 
 ## Link models
 
-`AdtoLink`: `id`, `slug`, `target` (null when the link follows its app's fallback URL), `url`, `appId`, `clickCount`, `createdAt`, `updatedAt`, `metadata`, `ogTitle`, `ogDescription`, `ogImageUrl`, `iosDeepLinkPath`, `androidDeepLinkPath`, `iosRedirectUrl`, `androidRedirectUrl`, `redirectUrl` (deprecated), `fallbackUrl`, `label`, `campaign`, `adgroup`, `creative`, `referrerCustomerId`, `iosTapToStore`, `mobileInterstitial`, `appendClickId` (null is off), `routingRules` (`AdtoRoutingRule[]`: `name`, `countries`, `languages`, `percent`, `startsAt`, `endsAt`, `target`, `iosRedirectUrl`, `androidRedirectUrl`, `redirectUrl` (deprecated), `fallbackUrl`, `iosDeepLinkPath`, `androidDeepLinkPath`; a rule that sets one platform's URL leaves the other on the link's own), `templateId` (always `null`: link templates were removed), `utmSource`, `utmMedium`, `utmCampaign`, `utmTerm`, `utmContent`, `externalId`, `expiresAt`, `expiredUrl`, `disabledAt`, `disabledReason`, `archivedAt`, `deletedAt`.
+`AdtoLink`: `id`, `slug`, `target` (null when the link follows its app's fallback URL), `url`, `appId`, `clickCount`, `createdAt`, `updatedAt`, `metadata`, `ogTitle`, `ogDescription`, `ogImageUrl`, `iosDeepLinkPath`, `androidDeepLinkPath`, `iosRedirectUrl`, `androidRedirectUrl`, `redirectUrl` (deprecated), `fallbackUrl`, `label`, `campaign`, `adgroup`, `creative`, `referrerCustomerId`, `iosTapToStore`, `mobileInterstitial`, `appendClickId` (null follows the app's setting), `routingRules` (`AdtoRoutingRule[]`: `name`, `countries`, `languages`, `percent`, `startsAt`, `endsAt`, `target`, `iosRedirectUrl`, `androidRedirectUrl`, `redirectUrl` (deprecated), `fallbackUrl`, `iosDeepLinkPath`, `androidDeepLinkPath`; a rule that sets one platform's URL leaves the other on the link's own), `templateId` (always `null`: link templates were removed), `utmSource`, `utmMedium`, `utmCampaign`, `utmTerm`, `utmContent`, `externalId`, `expiresAt`, `expiredUrl`, `disabledAt`, `disabledReason`, `archivedAt`, `deletedAt`.
 
 `AdtoLinkPage`: `links`, `nextCursor` (pass to `getLinks({ cursor })`; null on the last page), `hasMore`.
 
@@ -176,7 +180,24 @@ A null platform URL on `AdtoLink` leaves that link-level override unset. A null 
 | `replayed` | `boolean` | The server returned the stored verdict of a retried registration. |
 | `claim`, `claimReason` | `string \| null` | A late claim's outcome (`upgraded`, …). |
 | `appleSearchAds` | `AdtoAppleSearchAds \| null` | `status` (`pending` until Apple answers), `attribution`, `campaignId`, `adGroupId`, `keywordId`, … |
+| `network` | `AdtoAdNetwork \| null` | The ad network that has the install; `null` while none was asked (Apple Ads is asked when the SDK sends the AdServices token). |
 | `lastOpen` | `AdtoAppOpen \| null` | The link that last re-opened the app: `username`, `slug`, `clickId`, `openedAt`. |
+
+`AdtoAdNetwork` says which ad network has the install, in one shape for every network: `status` is `'pending'` until every network asked has answered, then `'resolved'`, and `touch` is the ad behind the install when a network has it, else `null` (an AdTo link has the install, or nobody does). A network has it only when no AdTo link is credited (`matched` is false) and the install is not an app update; `matched` and `type` keep their meanings, so an install Apple Ads has reads `matched: false`, `type: 'organic'`. A credited link keeps the install whatever a network answers later, and a later claim that credits a link takes it from the network.
+
+`AdtoAdNetworkTouch`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `network` | `string` | `'apple_ads'` or `'meta'` |
+| `kind` | `string` | `'click'` (the user tapped the ad) or `'view'` (the user saw it) |
+| `touchedAt` | `Date \| null` | When, as the network reports it; Apple sends a time only when the user allowed tracking, Meta always |
+| `campaignId`, `adGroupId`, `adId` | `string \| null` | The network's ids as text (Apple's numbers, Meta's 18-digit ids exactly). On Meta the campaign is the Ads Manager campaign, the ad group the ad set, the ad the ad |
+| `campaignName`, `adGroupName`, `adName` | `string \| null` | The names, when the network reports them: Meta does, Apple sends none (`null`) |
+| `publisher`, `placement` | `string \| null` | Where the ad ran and the place in it, when the network says: Meta's app (`'instagram'`, `'facebook'`, `'messenger'`, `'whatsapp'`, `'audience_network'`) and placement (`'instagram_reels'`, `'instagram_stories'`, `'status'`…); `null` from Apple |
+| `claimId` | `string \| null` | The network's own id for its claim; none from Apple or Meta |
+
+`status`, `network` and `kind` are strings kept as sent, not closed unions: a later server adds networks and kinds, and this version parses them.
 
 ## App settings
 
@@ -188,7 +209,7 @@ A null platform URL on `AdtoLink` leaves that link-level override unset. A null 
 
 ## Errors
 
-`class AdtoError extends Error`: `message`, `type` (`'api' | 'network' | 'configuration' | 'linkResolution' | 'unknown'`), `statusCode`, `code` (the server's stable reason, e.g. `invalid_request`, `conflict`, `rate_limited`), `requestId` (quote it when reporting a problem), `details` (every field of the server's error object, plus `retry_after_ms` when the server asked for a back-off).
+`class AdtoError extends Error`: `message`, `type` (`'api' | 'network' | 'configuration' | 'linkResolution' | 'unknown'`), `statusCode`, `code` (the server's stable reason, e.g. `invalid_request`, `conflict`, `rate_limited`), `requestId` (quote it when reporting a problem), `details` (every field of the server's error object, plus `retry_after_ms` when the server asked for a back-off), `cause` (for a `network` error, what the request failed with: the error `fetch` rejected with, such as a `TypeError` when the phone has no connection; `undefined` when the SDK's own timeout ended the request, and for every other type).
 
 ## Components
 
@@ -208,3 +229,5 @@ type AdtoPasteButtonProps = {
 ## Package version
 
 `SDK_VERSION` is the package version. Every signed call sends `x-adto-sdk: react-native-adto/<version>`, which the server stores on installs, events and clicks.
+
+Signed calls carry the time they were made, which the server accepts within 30 minutes of its own. A phone whose clock is a minute or more off (a wrong time zone, a time set by hand) learns the server's time from the `Date` header of the API's answers and signs on it, and its events' times go on it too. A call the server refused for the clock (`stale_timestamp`) is sent once more on the server's time, within the call's own timeout, and a link report only while collection is on; an event batch waits for the queue's next send instead. Each event's times move by the gap known when it was recorded, so a clock changed before the send does not move them. The gap is not stored: each launch learns it again from its first answer.
