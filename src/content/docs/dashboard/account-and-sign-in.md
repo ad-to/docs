@@ -5,7 +5,7 @@ sidebar:
   order: 7
 ---
 
-Sign-in lives at https://dashboard.adto.app/login. The page is titled **Dashboard Access** ("Sign in — or create an account — to manage your deep links") and has two tabs, **Log in** and **Sign up**. `https://dashboard.adto.app/login?tab=signup` opens the Sign up tab directly. A browser that already holds a valid session is sent straight to the dashboard.
+Sign-in lives at [dashboard.adto.app/login](https://dashboard.adto.app/login?utm_source=docs&utm_medium=page). The page is titled **Dashboard Access** ("Sign in — or create an account — to manage your deep links") and has two tabs, **Log in** and **Sign up**. `https://dashboard.adto.app/login?tab=signup` opens the Sign up tab directly. A browser that already holds a valid session is sent straight to the dashboard.
 
 ## Sign up
 
