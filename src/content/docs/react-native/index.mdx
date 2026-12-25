@@ -155,7 +155,7 @@ Turning collection on again sends nothing from before or during the opt-out, so 
 
 After updating to 1.2.0, make a new native build. Part of this is in the Swift and Kotlin code, so a JavaScript-only (OTA) update on an older binary does not include it.
 
-The Flutter SDK differs: flutter_adto 1.5.1 still holds events and link reports on `setEnabled(false)` and sends them on `setEnabled(true)`, until its own update.
+The Flutter SDK does the same since flutter_adto 1.5.2.
 
 ### When `setEnabled` fails
 
@@ -193,4 +193,4 @@ The same as the Flutter SDK, under the same switches, named in `AdtoConfig.colle
 
 ## Differences from the Flutter SDK
 
-The behaviour is the same, except for `setEnabled(false)`: react-native-adto 1.2.0 [discards what waits](#opting-out), and flutter_adto 1.5.1 holds it. The shape is JavaScript's. Methods take option objects (`createLink({ slug, target })`), listeners return a subscription with `remove()`, times are `Date` objects and absent values `null`, `collect` is an array, and the referrer wait is `installReferrerTimeoutMs`. The paste button is a component, and React Navigation and Expo Router tracking is `trackNavigation` instead of a navigator observer.
+The behaviour is the same, except for the Android [store referrers](/links/app-stores-and-oem-routing/#how-the-sdk-reads-the-referrer-back). react-native-adto 1.2.0 never reads Samsung Galaxy Store's, can lose Xiaomi GetApps' in a release build with R8 on (the default in Expo SDK 58), and among several referrers takes the one whose install began last. The shape is JavaScript's. Methods take option objects (`createLink({ slug, target })`), listeners return a subscription with `remove()`, times are `Date` objects and absent values `null`, `collect` is an array, and the referrer wait is `installReferrerTimeoutMs`. The paste button is a component, and React Navigation and Expo Router tracking is `trackNavigation` instead of a navigator observer.

@@ -24,8 +24,8 @@ await adto.identify(
 - Pass `name`, `email` and `phone` whenever the app has them (the signed-in profile, the sign-up form, the auth provider), not the id alone: the dashboard's [Customers](/dashboard/customers/) page shows and searches them, and a customer identified by id alone appears as that id. Leave out a field the app does not have and never send a placeholder such as `"N/A"`: a blank is ignored, but any other value overwrites the stored one. Call `identify` after sign-up, after every sign-in and at launch when a session is restored, so users who were already signed in are identified too.
 
 - `signInMethod` says how the customer signed up or signed in: `AdtoSignInMethod.email` (email and password), `google`, `apple`, `facebook`, `github`, `phone`, `guest` or `other`. Pass it at sign-up and at every sign-in, and leave it out when the app does not know it, as when it restores a session at launch: the default, `unknown`, is not sent.
-- The id is persisted and stamped onto every later event until `logout()`.
-- A repeat call with the same `customerId`, `name`, `email`, `phone`, `gender` and `signInMethod` as the previous one sends nothing, so calling `identify` on every launch is safe. Any changed field or a `logout()` in between sends a new identify. A call made while collection is off is held, and the same call after `setEnabled(true)` sends it once more.
+- The id is persisted and stamped onto every later event until `logout()` or an [opt-out](#turning-collection-off).
+- A repeat call with the same `customerId`, `name`, `email`, `phone`, `gender` and `signInMethod` as the previous one sends nothing, so calling `identify` on every launch is safe. Any changed field or a `logout()` in between sends a new identify. A call made before the first `setEnabled`, with `enabled: false`, is held, and the same call after `setEnabled(true)` sends it once more. After `setEnabled(false)`, `identify` does nothing.
 - The server upserts the customer record. A field you send again **overwrites** the stored value; a field you omit keeps its old value. Only the install association is first-seen: the customer stays attached to the install it was first identified on.
 - `name`, `email` and `phone` are stored in plain text on the server until the retention cutoff. They are contact info linked to the user: declare them in the store privacy forms (App Store: Contact Info; Google Play: Personal info).
 
@@ -125,13 +125,13 @@ When an AdTo link opens the already-installed app, the SDK remembers it (`slug`,
 
 ## Turning collection off
 
-This section describes the Flutter SDK. In react-native-adto 1.2.0, `setEnabled(false)` discards what waits instead of holding it; see [Opting out](/react-native/#opting-out).
-
 ```dart
 await adto.setEnabled(false);
 ```
 
-Stops the sender and every other report: clicks, app opens, install registration and the device ping. Events tracked from then on are held in the on-disk queue with the ones already there, and go out after `setEnabled(true)`, unless they are older than 7 days by then. It is persisted; `isEnabled()` reads the flag. To start with collection off until the user agrees, pass `AdtoConfig(enabled: false)`. See [Waiting for consent](/sdk/device-data-and-privacy/#waiting-for-consent).
+Stops the sender and every other report: clicks, app opens, install registration and the device ping. Since flutter_adto 1.5.2 it also discards the queued events and the held link reports and forgets the customer, and the track calls do nothing until `setEnabled(true)`. It is persisted; `isEnabled()` reads the flag. It can throw, see [When `setEnabled` fails](/sdk/device-data-and-privacy/#when-setenabled-fails).
+
+To start with collection off until the user agrees, pass `AdtoConfig(enabled: false)`. Events then wait on the device for the answer. See [Waiting for consent](/sdk/device-data-and-privacy/#waiting-for-consent).
 
 ## Attribution re-pull
 
