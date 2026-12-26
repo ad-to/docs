@@ -34,7 +34,7 @@ For each signal that names a click id:
 
 When every signal is exhausted, the ladder's outcome is `reuse` if any signal pointed at a consumed click, else `not_found` if any pointed at an unknown click, else `none`. Only `reuse` leaves a mark: the fraud flag `click_reuse`, and no fingerprint for this install.
 
-A win sets `match_source` to `referrer` (store and Meta) or `clipboard`, `referrer_source` to the store name or `meta` (null for the clipboard) and `match_confidence` to `guaranteed`. A store referrer has no time window: a very old click still matches, and `stale_referrer` flags it when it is older than 30 days.
+A win sets `match_source` to `referrer` (store and Meta) or `clipboard`, `referrer_source` to the store name or `meta` (null for the clipboard) and `match_confidence` to `guaranteed`, or to `high` when the click's `origin` is `synthesized_referrer` (this signal or an earlier one created it) or the credit passes to an earlier click with that origin. A store referrer has no time window: a very old click still matches, and `stale_referrer` flags it when it is older than 30 days.
 
 **Deterministic window.** A pasted link and Meta's referrer are bounded by `deterministicWindowHours`: the app's `deterministic_window_hours`, else 168 hours (7 days), never more than 30 days. The app is the clicked link's app, else the install's own. The age is measured from Meta's `meta_referrer_ts` when present, else the click row's `clicked_at`; a click synthesized from the tag carries the install time and is never stale. An older win is demoted (`staleSignalFlag`): it earns the flag `stale_clipboard` or `stale_meta`, consumes nothing, and the fingerprint decides as if no signal had matched. When the fingerprint neither credits nor routes, the stale click becomes `routing_click_id` with `match_confidence = 'medium'`, so the app still opens the link's content. When the app blocks the rule (`fraud_block_rules`), the stale click does not route either. A claim carrying a stale signal is `rejected` with `claim_reason: "stale_click"`.
 
@@ -158,6 +158,7 @@ Every rule is measured to the install's first launch (`created_at`), so a claim 
 | `signing_cert_mismatch` | Android; `signing_cert_sha256` (normalized from `metadata.build_signature`, either SDK's spelling) is set; the install's own app (`appOfInstall`) lists `android_sha256_fingerprints`; `package_name` equals that app's `android_package` exactly; the caller is not a test environment; and the certificate is none of the fingerprints |
 | `install_velocity_ip` | At least 5 other installs (25 when the install reports `cellular`) from the same hashed IP in the 24 hours up to the first launch, the install itself excluded: the 6th (or 26th) install, on a first launch and on a claim alike. Skipped when the install has no IP hash. |
 | `click_storm_ip` | The matched click's hashed IP produced more than 100 clicks in the hour up to that click |
+| `unrecorded_tap` | The matched click, or the earlier click it passes the credit to, has `origin = 'synthesized_referrer'` |
 | `stale_referrer` | `match_source` is `referrer` or `clipboard` and the matched tap is more than 30 days before the first launch |
 | `stale_clipboard` | A pasted link's click is older than the deterministic window (7 days by default, per app). The install is routed to the link but not credited. |
 | `stale_meta` | The same for Meta's install referrer, timed by Meta's own click timestamp |
@@ -202,7 +203,7 @@ Each row is a golden scenario the worker's test suite runs end to end on every c
 | Scenario | What happens | Verdict |
 |---|---|---|
 | Android store referrer names the click | tap on android (Pixel 9); install i1 (store referrer; other network) | i1: `matched: true`, `match_source: referrer`, `match_confidence: guaranteed` |
-| A self-describing referrer stands in for a click row that never landed | no recorded tap; install i1 (store referrer) | i1: `matched: true`, `match_source: referrer`, `match_confidence: guaranteed` |
+| A self-describing referrer stands in for a click row that never landed | no recorded tap; install i1 (store referrer) | i1: `matched: true`, `match_source: referrer`, `match_confidence: high`, `fraud_flags: [unrecorded_tap]` |
 | iOS pasteboard link with the click id | tap on ios, no model hint; install i1 (pasteboard link; other network) | i1: `matched: true`, `match_source: clipboard`, `match_confidence: guaranteed` |
 | Fingerprint with a device-model match is credited | tap on android (Pixel 9); install i1 (no signal; same network) | i1: `matched: true`, `match_source: fingerprint`, `match_confidence: high` |
 | Fingerprint without corroboration routes but does not credit | tap on android, no model hint; install i1 (no signal; same network) | i1: `matched: false`, `match_source: null`, `match_confidence: medium`, routing routes to promo |
@@ -233,7 +234,7 @@ Then, in order:
 4. `reuse`: `click_reuse` is merged into the flags, `claim: "rejected"`, `claim_reason: "click_reuse"`.
 5. `not_found` / `none`: `claim: "rejected"` with `click_not_found` / `no_signal`.
 6. A pasted link or Meta referrer older than the deterministic window: its flag (`stale_clipboard` / `stale_meta`) is merged, `claim: "rejected"`, `claim_reason: "stale_click"`.
-7. Otherwise the deterministic click wins over whatever the fingerprint had guessed (the old click is released by no longer being referenced) and over organic: `matched = 1`, `match_source`, `referrer_source`, `match_confidence = 'guaranteed'`, `routing_click_id = NULL`, `claimed_at = now`. The install is judged again against the new tap: the install and click rules run afresh (flags about the released tap go), the ladder's own flags (`stale_*`, `click_reuse`) stay, `match_details.fraud_checks` is rewritten and `blocked_by` recomputed; a blocked rule that hits again withholds the credit as above. The webhook fires with `app.install_updated`. Response: `claim: "upgraded"`.
+7. Otherwise the deterministic click wins over whatever the fingerprint had guessed (the old click is released by no longer being referenced) and over organic: `matched = 1`, `match_source`, `referrer_source`, `match_confidence = 'guaranteed'` (`'high'` for a synthesized click), `routing_click_id = NULL`, `claimed_at = now`. The install is judged again against the new tap: the install and click rules run afresh (flags about the released tap go), the ladder's own flags (`stale_*`, `click_reuse`) stay, `match_details.fraud_checks` is rewritten and `blocked_by` recomputed; a blocked rule that hits again withholds the credit as above. The webhook fires with `app.install_updated`. Response: `claim: "upgraded"`.
 
 An `asa_token` on a claim restarts the Apple round-trip unless the row is already `resolved` or `no_attribution`; `invalid` and `expired` rows accept a new token.
 
