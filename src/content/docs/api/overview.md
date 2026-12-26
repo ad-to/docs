@@ -211,7 +211,7 @@ A request body may be up to 1 MB. These routes differ:
 | `POST /api/v1/web-identify` | 16 KB |
 | `PUT /api/admin/settings/qr-style` and its preview | 365,000 bytes |
 
-A larger body answers `413` with code `payload_too_large` and the limit in the message:
+A larger body answers `413` with code `payload_too_large` and, on most routes, the limit in the message:
 
 ```json
 { "error": { "code": "payload_too_large", "message": "The request body is too large: at most 1 MB (1048576 bytes)" } }

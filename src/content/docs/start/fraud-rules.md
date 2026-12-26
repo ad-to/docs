@@ -114,6 +114,6 @@ Testing trips the rules: an emulator, a reinstall seconds after a tap, a build i
 
 ## What the rules cannot catch
 
-The SDK key that signs requests ships inside your app, so anyone who extracts it can send requests that look like the SDK's, with any values they like. These rules catch abuse through the real SDK: emulators, modified or re-signed builds, sideloaded copies, device farms on one network, taps fired after a download began. `unrecorded_tap` also marks a request that names a tap AdTo never saw, but not one that names a tap somebody really made. The rules do not prove that a request came from a genuine device. Device attestation (Play Integrity, App Attest) is not part of AdTo yet.
+The SDK key that signs requests ships inside your app, so anyone who extracts it can send requests that look like the SDK's, with any values they like. These rules catch abuse through the real SDK: emulators, modified or re-signed builds, sideloaded copies, device farms on one network, taps fired after a download began. The rules do not prove that a request came from a genuine device. Device attestation (Play Integrity, App Attest) is not part of AdTo yet.
 
 The website's referral rules catch honest mistakes and simple cheating. They do not catch one real person with several real accounts, and a browser id is a cookie that anyone can clear. [What these rules cannot do](/guides/referral-programs/#what-these-rules-cannot-do) lists the limits and what to do about them.

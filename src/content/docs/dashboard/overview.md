@@ -112,7 +112,7 @@ One row per campaign and platform: the platform's mark, the full name, its new i
 - An install an [ad network](/api/clicks-and-installs/#ad-networks) has counts under that network's campaign instead of `Organic`. The network has it when Apple Ads attributed it or Meta's install referrer named the ad. The campaign is its name, or its id when there is no name (Apple Ads sends ids only), or **No campaign** when the network named none. It shares a row with the links' clicks and installs of the same platform and name.
 - Clicks are grouped the same way by their own platform and campaign, so a campaign with clicks but no installs still appears, with a bar of 0.
 - Conversion per bucket is new installs from a link ÷ clicks, one decimal.
-- The list shows the top 8 buckets, sorted by new installs, then reinstalls. **Show all** lists the rest.
+- The list shows the top 8 buckets, sorted by new installs, then clicks.
 - A Meta campaign with iPhone taps also shows what App Store Connect calls it, as **App Store:** and the name, when the app has a [provider token](/dashboard/apps/#app-store-campaign-counts).
 - A row adds **flagged for fraud** when any: new installs from a tap on that campaign that tripped a [fraud rule](/start/fraud-rules/), whether credited or not. An install whose credit a blocked rule withheld is counted under `Organic` for installs but under its tap's campaign here, so a campaign that only draws fraud still shows it. If an ad network has the withheld install, its installs count under the network instead of `Organic`. A flagged install with no tap counts under its ad network's campaign, else `Organic`.
 

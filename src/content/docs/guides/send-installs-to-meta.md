@@ -84,7 +84,7 @@ Each install event's `event_id` is the AdTo install id. If your own server also 
 Meta matches an install on the click id, and on what it knows about the person. Your app can give AdTo more for Meta to match on: [identify](/sdk/events/#identify) the user with their email address, phone number and name, as soon as you have them.
 
 - **Phone numbers need the country code.** Pass them starting with `+` or `00`, such as `+447700900123`. A number without one is not used.
-- **Identify early.** After an install, AdTo waits up to fifteen minutes for your app to identify the person. It sends the install as soon as the app does, else after the fifteen minutes with what it has. If the app identifies them without a name or gender, AdTo gives it five minutes from that identify to send the rest. Meanwhile the card counts the install as waiting.
+- **Identify early.** After an install, AdTo waits up to fifteen minutes for your app to identify the person. It sends the install as soon as the app does, else after the fifteen minutes with what it has. If the app identifies them without both a name and a gender, AdTo gives it five minutes from that identify to send the rest. Meanwhile the card counts the install as waiting.
 - **Shared links are the exception.** On a [shared landing page](/sdk/web/#the-link-that-brought-the-visitor-keeps-the-install), the link that gets the credit may be one someone else tapped and shared. AdTo then sends the install without the customer's details, and without waiting.
 
 The [privacy policy](https://adto.app/privacy) describes what the hosted service sends to Meta.
@@ -112,7 +112,7 @@ The **Sign-ups** switch, on the **Events** tab, sends one website event per inst
 
 To rename it, press the pencil on the **Sign-ups** row, pick one of Meta's events or type your own name (not `Purchase`), and press **Save**. A sign-up still waiting goes under the new name, and nothing already sent goes again. Ad sets keep looking for the old name until you change them in Meta.
 
-The sign-up uses the same credited ad tap as the install. It waits only when the identification gave no name or gender: then it goes five minutes after that identification, with the details the person has by then. The same [shared-link exception](#help-meta-match-more-installs) applies. Its `event_id` is `reg_` followed by the install id, so a retry is counted once. Its time is the time of the identification, or of the install if the app identified the person first. The same hold-back rules as for installs apply, and are checked again before every send and retry. A second identify, a later customer on the same install, or turning the switch on later sends nothing more.
+The sign-up uses the same credited ad tap as the install. It waits only when the identification did not give both a name and a gender: then it goes five minutes after that identification, with the details the person has by then. The same [shared-link exception](#help-meta-match-more-installs) applies. Its `event_id` is `reg_` followed by the install id, so a retry is counted once. Its time is the time of the identification, or of the install if the app identified the person first. The same hold-back rules as for installs apply, and are checked again before every send and retry. A second identify, a later customer on the same install, or turning the switch on later sends nothing more.
 
 Two things to know before you turn it on:
 

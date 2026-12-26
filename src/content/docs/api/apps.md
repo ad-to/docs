@@ -32,7 +32,7 @@ Deleting an app is not in the API: it unbinds the app's links and drops its webh
 | `desktop_qr` | `true`: desktop visitors get [the QR page](/links/social-previews-and-qr/#the-qr-page) even with a `fallback_url`, which becomes the page's link on to the website. `false` (default): the `fallback_url` first. |
 | `ios_app_scheme`, `android_app_scheme` | A custom URL scheme without `://`. |
 | `og_title`, `og_description`, `og_image_url` | The default social preview of the app's links. |
-| `lead_event` | The event reports [count as a lead](/api/events-and-attribution/#what-each-type-does): a name of at most 200 characters. `signup` (the default), `null` or `""` for the default. Changing it recounts past leads. |
+| `lead_event` | The event reports [count as a lead](/api/events-and-attribution/#what-each-type-does): a name of at most 200 characters. `signup` (the default), `null` or `""` for the default. Changing it recounts past leads, as far back as events are kept. |
 | `mobile_interstitial`, `ios_tap_to_store`, `fb_app_id`, OEM store links, attribution windows, `mmp_handoff`, `mmp_pid`, `fraud_block_rules` | As in the [Apps editor](/dashboard/apps/). |
 | `reinstall_new_after_days` | Days since a device's last counted install before a reinstall counts as a new install: 30 to 365, `0` turns the rule off, `null` the default (90). See [A reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install). |
 | `reinstall_new_inactive_days` | Days the device must have gone without opening the app before that reinstall: 1 to 30, `null` the default (14). |

@@ -176,8 +176,8 @@ A file can be up to 1 MB and 10,000 lines. If any line is wrong, nothing is impo
 
 For each network, the days from the first to the last one in the file count as imported. A campaign with no line on one of those days spent nothing, unless an earlier import has it. Put all your ad accounts of a network in one file. Before you import, the preview lists campaigns from earlier files that this one leaves out.
 
-A day counts once it is imported after it ended, by the date where you choose the file. Export the file after its last day ended in your ad account's time zone. A line for today shows as spend so far, only for today, so import that day again once it is over. A line imported before its day ended stays unknown until you import it again. If you upload through the API, send `local_date`, your date; without it, only days that have ended everywhere in the world count.
+A day counts once it is imported after it ended, by the date where you choose the file. Export the file after its last day ended in your ad account's time zone. A line for today shows as spend so far, only for today, so import that day again once it is over. A line imported before its day ended stays unknown until you import it again.
 
-A campaign's cost counts from the first day AdTo saw a tap or an install of it. A campaign with none yet is not counted. If a report covers a day that no file covers, its spend shows as unknown. Today is the exception: a longer period shows spend up to yesterday, so today's costs per install read a little low.
+A campaign's cost counts from the first day AdTo saw a tap or an install of it. A campaign with none yet is not counted. If a report covers a day that no file covers, its spend shows as unknown. Today is the exception: a longer period shows spend up to yesterday but counts today's installs, so its costs read a little low.
 
 Importing a day again replaces the older value. Deleting an import brings the older value back. Campaigns match by ID, or by a name that only one campaign on that network has. If AdTo reads your Meta spend, leave Meta out of the file: those lines are refused.
