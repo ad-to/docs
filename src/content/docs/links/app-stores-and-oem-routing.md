@@ -54,19 +54,21 @@ The same rules apply to custom redirects from the tapped URL, the matching rule 
 
 ### Which campaign App Store Connect shows
 
-Look for `adto-` in **App Store Connect › Analytics › Campaigns**. For example, a link with the slug `invite` and no campaign set appears as `adto-invite`. A tap on `/invite?utm_campaign=summer%20sale` uses `adto-summer_sale` instead. [Link health](/links/how-a-tap-is-routed/#the-app-store-campaign-note) shows the exact name for a tap without overrides.
+In **App Store Connect › Analytics › Campaigns**, AdTo's own links start with `adto-`; an ad partner's campaigns appear under their own names. For example, a link with the slug `invite` and no campaign set appears as `adto-invite`. A share of `/invite?utm_campaign=summer%20sale` uses `adto-summer_sale` instead. [Link health](/links/how-a-tap-is-routed/#the-app-store-campaign-note) shows the exact name for a tap without overrides.
 
 AdTo leaves an existing `ct` alone, even when it is empty. For other URLs, AdTo uses the [App Store provider token](/dashboard/apps/#app-store-campaign-counts) first, then the URL’s own `pt`. Either must be 1 to 20 digits. With a valid token, AdTo picks the first nonblank name in this order.
 
-1. the tapped URL's `adto_campaign`, then its `utm_campaign` (an ad network fills these with the ad's campaign name, for example `Leads_ios_ksa_ADTO`);
+1. the tapped URL's `adto_campaign`, then its `utm_campaign` (an ad network fills these with the ad's campaign name or ID, for example `Leads_ios_ksa_ADTO`; for a Meta ID, App Store Connect shows the campaign's name once AdTo has read it);
 2. the link's **campaign**, then its **UTM campaign**;
 3. the link's slug.
 
 For a repeated query key, the first value applies. This also holds when a phone scans a QR code and overrides the desktop campaign. A routing rule can change the destination. Neither the rule nor `forward_query` changes the order above.
 
-AdTo keeps ASCII letters, digits, `_`, `-` and `.` and turns other characters into `_`. It merges repeated `_` and removes `_` at both ends. If nothing remains, as with an Arabic name or a name that is only `adto-`, AdTo uses the cleaned slug.
+AdTo keeps ASCII letters, digits, `_`, `-` and `.` and turns other characters into `_`. It merges repeated `_` and removes `_` at both ends. If nothing remains, as with an Arabic name or a name that is only `adto-`, AdTo uses the cleaned slug. For an ad partner, a name with no letter or digit counts as nothing left: a Meta campaign shows under its ID, and a written name gives way to `adto-<slug>`.
 
-AdTo adds `adto-` once. It recognizes the prefix regardless of case, so `ADTO-Summer` becomes `adto-Summer`. The five characters of the prefix count toward the **30-character limit**. AdTo keeps up to 25 characters after the prefix and drops a trailing `_` left by the cut. A slug made entirely of underscores becomes `adto-_`.
+An ad partner's tap carries no `adto-`, only up to 30 characters of the name. A Meta ID keeps the first name AdTo read for it, so a rename in Meta does not split the campaign. A campaign that was already running as `adto-<ID>` keeps it, and a second campaign with the same name, or one named with another ID, keeps its ID.
+
+For other taps, AdTo adds `adto-` once. It recognizes the prefix regardless of case, so `ADTO-Summer` becomes `adto-Summer`. The five characters of the prefix count toward the **30-character limit**. AdTo keeps up to 25 characters after the prefix and drops a trailing `_` left by the cut. A slug made entirely of underscores becomes `adto-_`.
 
 App Store Connect keeps earlier counts under their original names. If you previously saw `invite`, look under `adto-invite` for new taps.
 

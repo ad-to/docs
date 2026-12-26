@@ -61,7 +61,7 @@ For `utm_campaign`, AdTo picks the first nonblank name in this order.
 2. The link's **Campaign**, then its `utm_campaign`.
 3. The link's slug.
 
-As on iOS, AdTo cleans the name with the same character rules, adds the `adto-` prefix once and limits the whole campaign to 30 characters, trimming any trailing underscore. If the name cleans to nothing, AdTo uses the cleaned slug. An all-underscore slug becomes `adto-_`. Different names can produce the same tag.
+As on iOS, AdTo cleans the name with the same character rules, adds the `adto-` prefix once, for ad partners too, and limits the whole campaign to 30 characters, trimming any trailing underscore. If the name cleans to nothing, AdTo uses the cleaned slug. An all-underscore slug becomes `adto-_`. Different names can produce the same tag.
 
 **Your campaign wins.** AdTo skips all three tags when the saved referrer contains even one of these fields, in any letter case.
 

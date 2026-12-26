@@ -217,7 +217,7 @@ Below the checks, a table says what a tap does on an iPhone, an Android phone an
 
 The note appears above the passing checks when the app has an [App Store provider token](/dashboard/apps/#app-store-campaign-counts), or the URL it reads has a `pt`. It reads one saved URL: the link's custom iOS URL when it has one, else the app's App Store URL. It says what a tap's [campaign naming](/links/app-stores-and-oem-routing/#which-campaign-app-store-connect-shows) does to that URL:
 
-- **AdTo generates the campaign name.** The note shows the exact name to look up in App Store Connect, such as `adto-invite`. A tap with its own `adto_campaign` or `utm_campaign` uses that value with the same `adto-` prefix. If the `pt` comes from the URL and the app's provider token is empty, the note asks you to save it on the app too.
+- **AdTo generates the campaign name.** The note shows the exact name to look up in App Store Connect, such as `adto-invite`. A tap with its own `adto_campaign` or `utm_campaign` uses that value with the same `adto-` prefix; an ad partner's tap goes without it, as do taps of a link whose `utm_source` names an ad partner, unless the tapped URL names another source. If the `pt` comes from the URL and the app's provider token is empty, the note asks you to save it on the app too.
 - **The URL has its own `ct`.** It goes out as saved, so with a `pt` every tap through it counts toward that one campaign, and without one App Store Connect counts no campaign for it.
 - **The URL has an empty `ct`.** It goes out as saved and no campaign is added.
 - **No campaign can be added**, because the URL is not an `apps.apple.com` or `itunes.apple.com` page, or the `pt` or provider token is not 1 to 20 digits.
