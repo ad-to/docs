@@ -17,7 +17,7 @@ This is the public API of `AdtoSDK` `1.0.0-beta.1`. It is a beta, so it can stil
 static let shared: Adto
 ```
 
-Calls that give an answer and are `throws` fail with an [`AdtoError`](#adtoerror), also before `initialize`. Calls that give nothing back and come before `initialize` are dropped, with one warning in the console.
+Calls marked `throws` fail with an [`AdtoError`](#adtoerror), also before `initialize`. Calls that give nothing back and are not `throws` are dropped before `initialize`, with one warning in the console.
 
 ### Start
 
@@ -102,7 +102,7 @@ func createReferralLink(customerId: String, campaign: String? = nil) async throw
 func resolveLink(username: String, slug: String) async throws -> AdtoLinkResolution
 ```
 
-`createLink` needs an SDK key with links:write, else it throws with `statusCode` 403. `createReferralLink` gives the customer's link for inviting others: the same customer and campaign give the same link. `resolveLink` reads where a link leads, without counting a click. All three throw `AdtoError`, or `CancellationError` when the caller's task is cancelled. A cancelled `createLink` can still have made the link.
+`createLink` needs an SDK key with links:write, else it throws with `statusCode` 403. `createReferralLink` gives the customer's link for inviting others. Each customer has one: `campaign` is used only when the first call makes it. `resolveLink` reads where a link leads, without counting a click. All three throw `AdtoError`, or `CancellationError` when the caller's task is cancelled. A cancelled `createLink` can still have made the link.
 
 ### Diagnostics
 

@@ -149,7 +149,7 @@ dependencies {
 
 4. ### Make a link to test with
 
-   In **Dashboard → Links**, make a link and set its **Android deep link path** to a place in your app, such as `products/42`. Your app gets it as `linkResolution.deepLinkPath`. Below, `YOUR_SLUG` is this link.
+   In **Dashboard → Links**, make a link. Under **Advanced options**, set its **Android deep link path** to a place in your app, such as `products/42`. Your app gets it as `linkResolution.deepLinkPath`. Below, `YOUR_SLUG` is this link.
 
 </Steps>
 
@@ -354,7 +354,7 @@ suspend fun openFirstLink() {
 }
 ```
 
-Open the first link from here or from `linkClicks`, not from both. The answer comes only after the app's first screen, so do not wait for it before you show one. When there is no link, `null` can take up to 2.5 seconds after that. `handleUrl` waits for the first screen too.
+Open the first link from here or from `linkClicks`, not from both. When a link started the app, the answer comes only after the first screen, so do not wait for it before you show one. When the app was started without a link, `null` comes at once. `handleUrl` waits for the first screen too.
 
 ## Install attribution
 
@@ -498,7 +498,7 @@ fun report(purchase: Purchase) {
 - Without a connection they wait on the phone for up to 7 days, at most 1,000 of them.
 - An event over 32 KB is dropped.
 
-To count uninstalls, set the Firebase user property `adto_install_id` to `installId`, as in [Uninstall tracking](/guides/uninstall-tracking/).
+To count uninstalls, set the Firebase user property `adto_install_id` to `installId` at every launch: from `installs` at the first one, and from `getAttributionData()` later. The rest is on [Uninstall tracking](/guides/uninstall-tracking/).
 
 ## Consent
 
@@ -549,7 +549,7 @@ public class Consent {
 
 ## Create links
 
-Each customer has one referral link, or one for each `campaign` that you pass. The first call makes it, and later calls give the same one:
+Each customer has one referral link. The first call makes it, and later calls give the same one. `campaign` counts only at that first call; without it the campaign is `referral`:
 
 <Tabs syncKey="android-lang">
 <TabItem label="Kotlin">
@@ -641,7 +641,7 @@ fun startAdto(app: Application) {
 }
 ```
 
-Its links are on `t-YOUR_USERNAME.adto.app`, so add that host to the manifest of the debug build, for example in `src/debug/AndroidManifest.xml`.
+The test environment is a separate account. Its links are on `t-YOUR_USERNAME.adto.app`, so add that host to the manifest of the debug build, for example in `src/debug/AndroidManifest.xml`. Switch to **Test** at the top of the dashboard's sidebar and make a link there: an install with the test key never matches a link of your live account. Your apps are copied when you create the environment, so make later changes in both.
 
 ### Check the setup
 
@@ -666,7 +666,7 @@ suspend fun checkAdto() {
 
 The two App Links lines come only on Android 12 or later. With `debugLogging` the SDK also writes what it does to the log (`adb logcat -s AdTo`). After `diagnostics()`, a line that starts with `Diagnostics:` says whether the install is registered.
 
-In **Dashboard → Apps → your app → Setup**, the [Mobile SDK check](/dashboard/apps/#check-setup) shows a beta as **version unverified**: AdTo compares plain version numbers only.
+In **Dashboard → Apps → your app → Setup**, the [Mobile SDK check](/dashboard/apps/#check-setup) says whether your app reports the newest beta.
 
 ### Test a link
 

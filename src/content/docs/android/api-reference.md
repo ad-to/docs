@@ -11,7 +11,7 @@ Everything is in the package `app.adto`. Signatures are in Kotlin. In Java, read
 
 ## Adto
 
-`object Adto`. In Java its functions are static. Every function can be called from any thread, returns at once or suspends, and works in the order of the calls. Calls that give an answer fail with an [`AdtoError`](#adtoerror). Calls that come before `initialize` and give nothing back are ignored, with a warning in the log.
+`object Adto`. In Java its functions are static. Every function can be called from any thread, returns at once or suspends, and works in the order of the calls. `setEnabled`, `getAttributionData`, `createLink`, `createReferralLink` and `resolveLink` can fail with an [`AdtoError`](#adtoerror), and always do before `initialize`. The other calls never fail. Before `initialize`, `isEnabled` gives `false`, `getInitialLink` and `handleUrl` give `null`, `diagnostics` says that the SDK is not started, and the rest do nothing.
 
 ### Start
 
@@ -101,7 +101,7 @@ suspend fun resolveLink(username: String, slug: String): AdtoLinkResolution
 fun resolveLink(username: String, slug: String, callback: AdtoCallback<AdtoLinkResolution>)
 ```
 
-`createLink` needs an SDK key with links:write, else it fails with `statusCode` 403. `createReferralLink` gives the customer's link for inviting others: the same customer and campaign give the same link. `resolveLink` reads what AdTo knows about a link.
+`createLink` needs an SDK key with links:write, else it fails with `statusCode` 403. `createReferralLink` gives the customer's link for inviting others. Each customer has one: `campaign` is used only when the first call makes it. `resolveLink` reads what AdTo knows about a link.
 
 ### Diagnostics
 
@@ -211,7 +211,7 @@ With `collect` left `null`: the device tier, and the store referrers unless the 
 | `eventName: String?` | `eventName(value: String?)` | Default: `purchase`, or the transaction type. |
 | `productId: String?` | `productId(value: String?)` | |
 | `transactionId: String?` | `transactionId(value: String?)` | The store's id. With it, a purchase reported twice counts once. |
-| `originalTransactionId: String?` | `originalTransactionId(value: String?)` | For a renewal: the id of the subscription's first purchase. |
+| `originalTransactionId: String?` | `originalTransactionId(value: String?)` | On Google Play: the whole purchase token (`purchase.purchaseToken`). It stays the same across renewals, and AdTo finds the purchase by it. |
 | `store: AdtoStore?` | `store(value: AdtoStore?)` | |
 | `purchaseType: AdtoPurchaseType?` | `purchaseType(value: AdtoPurchaseType?)` | |
 | `quantity: Int?` | `quantity(value: Int?)` | |
@@ -527,7 +527,7 @@ val isOk: Boolean               // Both are empty.
 
 ## AdtoError
 
-`class AdtoError : Exception`. Its `message` names no id of the user or the phone, so it can go to a crash reporter.
+`class AdtoError : Exception`.
 
 ```kotlin
 val type: AdtoError.Type
