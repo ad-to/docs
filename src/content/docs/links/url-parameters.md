@@ -109,7 +109,7 @@ The Overview's **Installs by campaign** and **Installs by source** charts group 
 
 ## `utm_*` parameters
 
-`utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content` are stored on the click verbatim. A key the tapped URL does not carry is taken from the link's own UTM values, when it has them (see below). They are kept as long as the click (the retention window) and drive two Overview charts: installs grouped by the matched click's `utm_campaign` (`(direct)` when the click had none, `Organic` when the install matched nothing) and by its `utm_source`. The SDK sends the same five keys when it reports a click from an opened URL.
+`utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content` are stored on the click as sent, up to 255 characters each; a longer value is cut there. A key the tapped URL does not carry is taken from the link's own UTM values, when it has them (see below). They are kept as long as the click (the retention window) and drive two Overview charts: installs grouped by the matched click's `utm_campaign` (`(direct)` when the click had none, `Organic` when the install matched nothing) and by its `utm_source`. The SDK sends the same five keys when it reports a click from an opened URL.
 
 ### Link-level UTM values
 

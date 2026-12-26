@@ -178,7 +178,7 @@ SDKs also send `x-adto-sdk: <name>/<version>`: `flutter_adto/1.0.0`, `react-nati
 
 Every authenticated `/api/v1` response reports the account limit in `x-ratelimit-limit` (3000). They describe the account counter only; the device and IP counters below can refuse a request first.
 
-AdTo counts the account, device, IP and beacon limits in fixed one-minute windows aligned to the clock, kept by each server process; the response carries only `x-ratelimit-limit`. Several counters apply to one request.
+AdTo counts the account, device, IP, beacon and tap limits in fixed one-minute windows aligned to the clock, kept by each server process; the response carries only `x-ratelimit-limit`. Several counters apply to one request.
 
 | Limit | Window | Counter key | Applies to |
 |---|---|---|---|
@@ -186,6 +186,7 @@ AdTo counts the account, device, IP and beacon limits in fixed one-minute window
 | 60 requests | 60 s | `dev:<account id>:<device_id>` (first 128 characters) | requests that name a device: `device_id` in the JSON body, or `?device_id=` on `GET` and `HEAD` |
 | 600 requests | 60 s | `ip:<account id>:<hashed IP>` | authenticated requests that name no device, so every link and temp-link call and any install or event call sent without `device_id` |
 | 120 requests | 60 s | `webcollect:<hashed IP>` | `POST /_/collect`, the interstitial beacon |
+| 120 taps | 60 s | `tap:<hashed IP>` | [taps written down](/links/how-a-tap-is-routed/#when-the-click-is-recorded); a tap over it is still routed, never answered with 429 |
 | 5 requests | 1 hour | `contact:<hashed IP>` | `POST /api/contact` (its 429 carries no `Retry-After`) |
 
 The hashed IP is `sha256(IP_SALT + ":" + ip)` with IPv6 addresses cut to their /64 prefix, so a whole IPv6 network shares one counter.
