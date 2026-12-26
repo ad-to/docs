@@ -5,7 +5,7 @@ import starlightLlmsTxt from 'starlight-llms-txt';
 import starlightLinksValidator from 'starlight-links-validator';
 
 const description =
-	'Deep links, install attribution and real-time analytics for mobile apps: the Flutter and React Native SDKs, the REST API and the dashboard.';
+	'Deep links, install attribution and real-time analytics for mobile apps: the Flutter, React Native, iOS and Android SDKs, the REST API and the dashboard.';
 
 // https://astro.build/config
 export default defineConfig({
@@ -68,6 +68,8 @@ export default defineConfig({
 				{ label: 'Links & routing', collapsed: true, items: [{ autogenerate: { directory: 'links' } }] },
 				{ label: 'Flutter SDK', collapsed: true, items: [{ autogenerate: { directory: 'sdk' } }] },
 				{ label: 'React Native SDK', collapsed: true, items: [{ autogenerate: { directory: 'react-native' } }] },
+				{ label: 'iOS SDK', collapsed: true, items: [{ autogenerate: { directory: 'ios' } }] },
+				{ label: 'Android SDK', collapsed: true, items: [{ autogenerate: { directory: 'android' } }] },
 				{ label: 'Dashboard', collapsed: true, items: [{ autogenerate: { directory: 'dashboard' } }] },
 				{ label: 'REST API', collapsed: true, items: [{ autogenerate: { directory: 'api' } }] },
 				{ label: 'Guides', collapsed: true, items: [{ autogenerate: { directory: 'guides' } }] },
@@ -79,8 +81,8 @@ export default defineConfig({
 					description,
 					details: [
 						'AdTo is a hosted deep-linking and install-attribution service: short links that open an installed app or route visitors through the app stores, deferred deep linking for new installs, post-install events and a real-time dashboard.',
-						'The site lives at https://adto.app (API at https://api.adto.app, links on `{username}.adto.app`). The Flutter SDK `flutter_adto` and the React Native SDK `react-native-adto` are MIT and default to those hosts.',
-						'These pages describe the behaviour of flutter_adto 1.5.2, react-native-adto 1.2.0 and the AdTo service.',
+						'The site lives at https://adto.app (API at https://api.adto.app, links on `{username}.adto.app`). The Flutter SDK `flutter_adto`, the React Native SDK `react-native-adto` and, in beta, the Swift SDK `AdtoSDK` and the Android SDK `app.adto:adto-android` are MIT and default to those hosts.',
+						'These pages describe the behaviour of flutter_adto 1.5.2, react-native-adto 1.2.0, the iOS and Android SDKs 1.0.0-beta.1 and the AdTo service.',
 					].join('\n\n'),
 					optionalLinks: [
 						{
@@ -107,6 +109,8 @@ export default defineConfig({
 					customSets: [
 						{ label: 'Flutter SDK', paths: ['sdk/**'], description: 'Installing and using the Flutter SDK.' },
 						{ label: 'React Native SDK', paths: ['react-native/**'], description: 'Installing and using the React Native and Expo SDK.' },
+						{ label: 'iOS SDK', paths: ['ios/**'], description: 'Installing and using the Swift SDK (beta).' },
+						{ label: 'Android SDK', paths: ['android/**'], description: 'Installing and using the Android SDK for Kotlin and Java (beta).' },
 						{ label: 'REST API', paths: ['api/**'], description: 'The REST API: links, attribution, events, raw export and webhooks.' },
 					],
 				}),

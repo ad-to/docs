@@ -1,6 +1,6 @@
 ---
 title: Contributing
-description: Repository layout of the Flutter and React Native SDKs and these docs, how to run their checks, how to propose changes, and the licenses.
+description: Repository layout of the SDKs and these docs, how to run their checks, how to propose changes, and the licenses.
 sidebar:
   order: 1
 ---
@@ -11,6 +11,8 @@ AdTo is a hosted service. Its server, dashboard and website (`ad-to/adto`) are p
 |---|---|---|
 | `ad-to/flutter_adto` | The Flutter SDK, the `flutter_adto` package ([on pub.dev](https://pub.dev/packages/flutter_adto)) | MIT |
 | `ad-to/react-native-adto` | The React Native and Expo SDK, the [`react-native-adto`](https://www.npmjs.com/package/react-native-adto) package on npm | MIT |
+| `ad-to/adto-ios` | The Swift SDK for iOS (beta) | MIT |
+| `ad-to/adto-android` | The Android SDK for Kotlin and Java (beta) | MIT |
 | `ad-to/docs` | This site | Content CC BY 4.0, site code MIT |
 
 ## Repository layout
@@ -48,6 +50,17 @@ A port of `flutter_adto` on the same contract and fixtures; [Porting the SDK](/c
 | `example/` | An Expo app with the plugin configured; `expo prebuild` generates its native projects |
 | `doc/api-reference.md`, `llms.txt` | The API reference this site syncs, and the agent index (`npm run llms`) |
 
+### `adto-ios` and `adto-android` (SDKs, beta)
+
+Ports of `flutter_adto` in Swift and Kotlin. Each repository's `CONTRIBUTING.md` describes its layout, and `Example/` is a sample app.
+
+| Path | What it is |
+|---|---|
+| `adto-ios/Sources/AdtoSDK/` | The Swift SDK |
+| `adto-ios/Sources/AdtoShared/Copied/` | Copies of the shared Swift files and the privacy manifest |
+| `adto-android/adto/src/main/kotlin/app/adto/` | The Android library: the public API, with the SDK in `internal/` |
+| `adto-android/adto/src/main/kotlin/app/adto/core/` | Copies of the shared native reads |
+
 ### `docs` (this site)
 
 | Path | What it is |
@@ -63,6 +76,8 @@ A port of `flutter_adto` on the same contract and fixtures; [Porting the SDK](/c
 # SDKs
 cd flutter_adto && flutter pub get && flutter analyze && flutter test
 cd react-native-adto && npm ci && npm test && npm run typecheck && npm run sync:check
+cd adto-ios && tool/sync_shared.sh --check && swift test --package-path HostTests --scratch-path build/host
+cd adto-android && tool/sync_shared.sh --check && ./gradlew :adto:check
 
 # Docs
 cd docs && npm ci && npm run build            # fails on broken internal links
@@ -80,8 +95,8 @@ To try an SDK change end to end, run its example app against AdTo with an SDK ke
 ## Proposing a change
 
 1. Open an issue on the repository the change belongs to. For behavior changes, describe the current behavior and the one you want before writing code.
-2. Fork, branch, and keep the checks above green. An SDK change needs a test in `test/`.
-3. Keep the prose in step with the code. The pages of this site and each SDK's `doc/api-reference.md` and `llms.txt` describe the same behavior; update the ones your change affects, and bump the version note in `src/components/Footer.astro` when an SDK version changes.
+2. Fork, branch, and keep the checks above green. An SDK change needs a test.
+3. Keep the prose in step with the code. The pages of this site, the Flutter and React Native SDKs' `doc/api-reference.md` and `llms.txt`, and the native SDKs' READMEs describe the same behavior; update the ones your change affects, and bump the version note in `src/components/Footer.astro` when an SDK version changes.
 4. Never commit secrets. `env/dev.json` and OAuth client secret files stay out of commits.
 5. Open a pull request. The docs site builds every pull request; a merged change reaches docs.adto.app with the next deploy.
 
@@ -90,5 +105,5 @@ Documentation fixes are the quickest contribution: every page has an "Edit page"
 ## Licenses
 
 - The server, dashboard and website (`ad-to/adto`) are proprietary: all rights reserved.
-- The Flutter and React Native SDKs (`ad-to/flutter_adto`, `ad-to/react-native-adto`) are licensed under the MIT License.
+- The SDKs (`ad-to/flutter_adto`, `ad-to/react-native-adto`, `ad-to/adto-ios`, `ad-to/adto-android`) are licensed under the MIT License.
 - These docs: the content under `src/content` is licensed under CC BY 4.0 (reuse it with attribution); the site code (configuration, components, styles) is MIT.

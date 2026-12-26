@@ -18,8 +18,8 @@
 </div>
 
 This repository holds the canonical documentation for [AdTo](https://adto.app/?utm_source=docs&utm_medium=readme), the hosted
-deep linking and install attribution service: quickstart, link routing, the Flutter and React
-Native SDKs, the dashboard and the REST API. It is built with
+deep linking and install attribution service: quickstart, link routing, the Flutter, React
+Native, iOS and Android SDKs, the dashboard and the REST API. It is built with
 [Astro Starlight](https://starlight.astro.build) and served as a static site on Render.
 
 Every page describes what the code does today. Where the product's own wording and the code
@@ -30,6 +30,8 @@ disagree, the docs follow the code and say so.
 | `ad-to/adto` | The server, dashboard and website (private) |
 | [`ad-to/flutter_adto`](https://github.com/ad-to/flutter_adto) | The Flutter SDK |
 | [`ad-to/react-native-adto`](https://github.com/ad-to/react-native-adto) | The React Native and Expo SDK |
+| [`ad-to/adto-ios`](https://github.com/ad-to/adto-ios) | The Swift SDK for iOS (beta) |
+| [`ad-to/adto-android`](https://github.com/ad-to/adto-android) | The Android SDK for Kotlin and Java (beta) |
 | `ad-to/docs` | This site |
 
 ## Working on the docs
@@ -59,7 +61,7 @@ npm run preview    # serves dist/ on http://localhost:4321 (production-like)
    ```
 
 3. The sidebar groups are fixed in `astro.config.mjs` (`start`, `links`, `sdk`, `react-native`,
-   `dashboard`, `api`, `guides`, `contributing`); pages inside a group are
+   `ios`, `android`, `dashboard`, `api`, `guides`, `contributing`); pages inside a group are
    picked up automatically and ordered by `sidebar.order`.
 4. Link to other pages with absolute paths and a trailing slash: `/api/links/`. Broken internal
    links fail the build.
@@ -90,7 +92,7 @@ The site wears the adto.app identity on top of Starlight:
 - State behaviour, not intentions: numbers, limits, defaults and error strings come from the
   server and SDK source, and the page says which.
 - The footer on every page states the versions the docs apply to (`flutter_adto` 1.5.2,
-  `react-native-adto` 1.2.0 and the AdTo service). When that changes, bump it in
+  `react-native-adto` 1.2.0, the iOS and Android SDKs 1.0.0-beta.1 and the AdTo service). When that changes, bump it in
   `src/components/Footer.astro` and in the `starlightLlmsTxt` `details` in `astro.config.mjs`,
   which feed `llms.txt`.
 - `https://docs.adto.app/llms.txt` and `/llms-full.txt` are generated at build time for AI

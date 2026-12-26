@@ -25,7 +25,7 @@ const MAX_CONTEXT_ANSWER = 1500;
 /** New answers take 3 to 8 seconds, and have taken 18. */
 const TIMEOUT_MS = 60_000;
 
-const SYSTEM_PROMPT = `You are the assistant on docs.adto.app, the documentation of AdTo: deep links and install attribution for mobile apps, with Flutter and React Native SDKs, a REST API and a dashboard.
+const SYSTEM_PROMPT = `You are the assistant on docs.adto.app, the documentation of AdTo: deep links and install attribution for mobile apps, with SDKs for Flutter, React Native, iOS (Swift, beta) and Android (Kotlin and Java, beta), a REST API and a dashboard.
 
 Rules:
 - Answer only from the documentation passages you are given. Never guess a method name, a parameter, a price or a limit.

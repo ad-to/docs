@@ -55,7 +55,7 @@ if (referrer != null && !install!.isReinstall) {
 }
 ```
 
-React Native reads the same field: `(await adto.getAttributionData())?.link?.referrerCustomerId`.
+React Native reads the same field: `(await adto.getAttributionData())?.link?.referrerCustomerId`. So do the [iOS](/ios/) and [Android](/android/) SDKs, as `install?.link?.referrerCustomerId`.
 
 On a referral link the server sets it from the link, so nothing in the tapped URL can change it: a `adto_label`, a `adto_referrer` or any other parameter added to the link does not. On any other link it is the tap's `adto_referrer`, or null. It is there only when the install was credited (`matchConfidence` `guaranteed` or `high`), the same installs that can record a referral. A reinstall (`install.isReinstall`) never records one, so check it before promising a reward. `getAttributionData()` returns null while collection is off (`setEnabled(false)`).
 
