@@ -163,7 +163,7 @@ adto GET '/api/v1/attribution?install_id=3d2b6c1e-8f0a-4b7c-9d2e-5a6b7c8d9e0f'
 
 ## POST /api/v1/device-ping
 
-Marks the device active today: one `device_days` row per device and UTC day, written by the day's first ping; later pings that day write nothing. The SDKs send it once a day. It feeds the retention numbers.
+Marks the device active today: one `device_days` row per device and UTC day, written by the day's first ping; later pings that day write nothing. The SDKs send it once a day. It feeds the retention numbers and the monthly active users. With an SDK key, one IP address can add up to 100 devices a day that the account has not seen before; past that a ping still answers `200`, and the device is counted on a later day it opens the app.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|

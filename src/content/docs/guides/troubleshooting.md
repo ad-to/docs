@@ -110,9 +110,9 @@ Start with the [AASA validator](https://adto.app/tools/aasa-validator). It check
 
 | Limit | Scope | Behavior |
 |---|---|---|
-| 3000 per minute | The account | `{"error":{"code":"rate_limited","message":"Rate limit exceeded"}}` with `Retry-After` |
+| 3000 per minute | The account key, or the account's SDK keys together: two separate allowances | `{"error":{"code":"rate_limited","message":"Rate limit exceeded"}}` with `Retry-After` |
 | 60 per minute | A `device_id` (SDK calls) | Same |
-| 600 per minute | The account plus the caller's IP, for calls without a `device_id` (every link call from a script) | Same |
+| 600 per minute | The account plus the caller's IP, for calls with an SDK key. The account key has no limit per IP | Same |
 | 120 per minute | The interstitial beacon `POST /_/collect`, per IP | 429 with an empty body; this limiter also returns 429 when its database write fails |
 | 5 per hour | The contact form, per IP | `Too many messages — try again later`, no `Retry-After` |
 

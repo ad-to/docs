@@ -22,7 +22,7 @@ AdTo runs a [Model Context Protocol](https://modelcontextprotocol.io) server at 
 
 - **Transport:** Streamable HTTP. Every answer is plain JSON. There is no session and no event stream, so `GET /mcp` answers 405.
 - **Sign-in:** add the server with no key and your browser opens to sign in to AdTo and approve it (OAuth with PKCE). Or send `Authorization: Bearer <account key>`. An SDK key also works, but only within its scopes and without the account tools marked below.
-- **Limits:** each MCP message counts once against the account's 3000 requests a minute. Each link or attribution tool then makes one API call, which counts again, exactly as the same call from a script would.
+- **Limits:** each MCP message counts once against the 3000 requests a minute of the key you use; a browser sign-in shares the account key's. Each link or attribution tool then makes one API call, which counts again, exactly as the same call from a script would.
 
 Connect Claude Code:
 
@@ -279,9 +279,10 @@ Every key is always present. Temporary links return `click_count`, `metadata` an
 
 | Limit | Scope | Notes |
 |---|---|---|
-| 3000 per minute | The account | Shared with every app build that uses the key |
-| 600 per minute | The account plus your IP | Applies to every call without a `device_id`, so every link call from a script |
-| 60 per minute | A `device_id` | SDK calls only |
+| 3000 per minute | The account key | Shared by your scripts, servers and MCP clients, not by your apps |
+| 3000 per minute | The account's SDK keys together | Your apps' own allowance |
+| 600 per minute | The account plus the IP | Calls with an SDK key only |
+| 60 per minute | A `device_id` | Calls that name a device |
 
 A 429 returns `{"error":{"code":"rate_limited","message":"Rate limit exceeded"}}` with `Retry-After` set to the seconds left in the current minute window, at least 1. If the limiter's database is unavailable the request goes through. See [API overview](/api/overview/).
 

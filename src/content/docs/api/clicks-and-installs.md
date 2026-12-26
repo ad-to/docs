@@ -314,7 +314,7 @@ The removal and its `app.uninstalled` event are stored together. A report that f
 - **Shown** as `uninstalled_at` on the install in the dashboard, in the [export](/api/export/) and in a device's data export.
 - **Not changed**: the verdict, `is_reinstall`, `counted_as`, and whether a later reinstall [counts as a new install](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install).
 
-A report names no device, so it is held to the [rate limit](/api/overview/#rate-limits) per account and IP address, 600 a minute.
+A report sent with an SDK key is held to the [rate limit](/api/overview/#rate-limits) per account and IP address, 600 a minute. With the account key only that key's 3,000 a minute applies.
 
 ## Apple Search Ads
 

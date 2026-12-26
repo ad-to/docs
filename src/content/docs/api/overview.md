@@ -78,7 +78,7 @@ signature = HMAC-SHA256( key = the API key, message = "<timestamp>.<sha256hex(ra
 - The timestamp must be within 1,800 seconds (30 minutes) of the server clock, in either direction. The signature binds the timestamp to the body, so inside that window a captured request can only be repeated as it was, never altered. Creates answer 409 on a repeat and installs replay their stored verdict; clicks and events are recorded again, so do not retry those blindly.
 - With a public SDK key (`adto_pub_…`), the calls a repeat cannot change are served however far off the clock is, as long as the signature matches: `GET /api/v1/sdk-config`, `GET /api/v1/attribution`, `POST /api/v1/events`, `POST /api/v1/device-ping`, `POST /api/v1/app-installs` and `POST /api/v1/app-installs/:id/claim`. A phone's clock can be hours or weeks off (a wrong time zone, a daylight-saving mix-up, a date set by hand), and that key ships inside the app, so the window only kept real phones out. Such a call moves its events' own times (`client_timestamp`, `open_at`) back by the gap, and every event in it needs a `client_event_id` (one without it comes back in `rejected`). Clicks, app opens and every call with the account key keep the window, and a timestamp before 1970 or after 2100 (milliseconds sent as seconds) is refused on every route.
 - Every response carries the server's time in its `Date` header, next to `x-request-id`. A client whose clock may be off can sign on that time instead of its own. The SDKs do this when the phone's clock is a minute or more off: they move each queued event's times to the server's clock by the gap they knew when the event was recorded, and send a call refused with `stale_timestamp` once more on the learned time, within that call's own timeout. An event batch is not sent again on the spot; it waits for the queue's next send.
-- The checks run in this order and stop at the first failure: Bearer key, then signature, then the account rate limit, then the device or IP rate limit, then the route handler.
+- The checks run in this order and stop at the first failure: Bearer key, then signature, then the [rate limits](#rate-limits) (IP, device, then the key's own), then the route handler. A call one limit refuses is not counted by the next.
 
 | Status | `code` | `message` | When |
 |---|---|---|---|
@@ -176,15 +176,16 @@ SDKs also send `x-adto-sdk: <name>/<version>`: `flutter_adto/1.0.0`, `react-nati
 
 ## Rate limits
 
-Every authenticated `/api/v1` response reports the account limit in `x-ratelimit-limit` (3000). They describe the account counter only; the device and IP counters below can refuse a request first.
+The account key and the SDK keys have separate allowances, so traffic from your apps never uses up your server's. Every authenticated `/api/v1` response reports the limit of the key that called in `x-ratelimit-limit` (3000). The device and IP counters below can refuse a request first.
 
 AdTo counts the account, device, IP, beacon and tap limits in fixed one-minute windows aligned to the clock, kept by each server process; the response carries only `x-ratelimit-limit`. Several counters apply to one request.
 
 | Limit | Window | Counter key | Applies to |
 |---|---|---|---|
-| 3,000 requests | 60 s | the account id | every authenticated `/api/v1` request |
+| 3,000 requests | 60 s | the account id | requests with the account key, and MCP clients signed in to the account |
+| 3,000 requests | 60 s | `sdk:<account id>` | requests with an SDK key, all of the account's SDK keys together |
 | 60 requests | 60 s | `dev:<account id>:<device_id>` (first 128 characters) | requests that name a device: `device_id` in the JSON body, or `?device_id=` on `GET` and `HEAD` |
-| 600 requests | 60 s | `ip:<account id>:<hashed IP>` | authenticated requests that name no device, so every link and temp-link call and any install or event call sent without `device_id` |
+| 600 requests | 60 s | `ip:<account id>:<hashed IP>` | requests with an SDK key, whether or not they name a device. The account key has no limit per IP |
 | 120 requests | 60 s | `webcollect:<hashed IP>` | `POST /_/collect`, the interstitial beacon |
 | 120 taps | 60 s | `tap:<hashed IP>` | [taps written down](/links/how-a-tap-is-routed/#when-the-click-is-recorded); a tap over it is still routed, never answered with 429 |
 | 5 requests | 1 hour | `contact:<hashed IP>` | `POST /api/contact` (its 429 carries no `Retry-After`) |

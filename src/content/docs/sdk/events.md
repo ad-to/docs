@@ -115,7 +115,7 @@ Each queued event carries a `client_timestamp` (device clock, ISO 8601), a `clie
 | `currency` | truncated to 8 characters, upper-cased |
 | `client_timestamp` | truncated to 64 characters |
 
-The SDK only produces `identify`, `conversion` and `custom` events (`lead` is accepted by the API but never sent by the SDK). The rate limits of the API (3000 requests per minute per account, 60 per minute per device, 600 per minute per account and IP) apply; a 429 keeps the batch queued and the SDK retries on the next tick. See [Events and attribution](/api/events-and-attribution/) for the wire format.
+The SDK only produces `identify`, `conversion` and `custom` events (`lead` is accepted by the API but never sent by the SDK). The rate limits of the API (3000 requests per minute for the account's SDK keys together, 60 per minute per device, 600 per minute per account and IP) apply; a 429 keeps the batch queued and the SDK retries on the next tick. See [Events and attribution](/api/events-and-attribution/) for the wire format.
 
 ## How events reach a link
 
