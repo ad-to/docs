@@ -363,7 +363,7 @@ One query answers "how many, by what, where": any of the metrics over a window, 
 | `limit` | 100 | Rows (or, by time and a dimension, values of the dimension), 1 to 1000; past it `truncated` is true |
 | a dimension | none | A filter: `country=US,DE` keeps those values, `country=-US` leaves them out. One dimension cannot do both. Spaces at a value's ends are dropped. A comma inside a value, a hyphen that starts one, or a space at either end takes a backslash before it: `network_campaign=TR\, Reels`, `network_campaign=\-test`, `network_campaign=\ Spring`. |
 
-The dimensions are `link`, `campaign`, `adgroup`, `creative` (the link's tracking fields or the URL's `adto_*` values), `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `country`, `region`, `city`, `browser`, `referrer`, `channel`, `device` (`ios`, `android`, `desktop`, `other`), `os`, `os_version`, `lang`, `app_version`, `match_source`, `network` (the ad network that has the install, as its verdict names it: `apple_ads`, `meta`), `network_campaign` (that network's campaign: the name, else the id), `install_store`, `install_source`, `routing_rule` (the rule that routed the tap: a geo, language, schedule or A/B variant), `cta` (the button a visitor took on a link page: `cta_ios`, `cta_android`, `cta_open`, `cta_web`), `event_source` (events only: `app`, `web` for [`adto.js`](/sdk/web/), `store`) and `sign_up_method` (events only: how the event's customer first signed up, `unknown` when that is not known or the event names no customer). Clicks, installs, reinstalls, opens, LTV and uninstalls have no sign-up method: they are `null` when the query groups or filters by it.
+The dimensions are `link`, `ad_campaign`, `ad_platform`, `campaign`, `adgroup`, `creative` (the link's tracking fields or the URL's `adto_*` values), `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `country`, `region`, `city`, `browser`, `referrer`, `channel`, `device` (`ios`, `android`, `desktop`, `other`), `os`, `os_version`, `lang`, `app_version`, `match_source`, `network` (the ad network that has the install, as its verdict names it: `apple_ads`, `meta`), `network_campaign` (that network's campaign: the name, else the id), `install_store`, `install_source`, `routing_rule` (the rule that routed the tap: a geo, language, schedule or A/B variant), `cta` (the button a visitor took on a link page: `cta_ios`, `cta_android`, `cta_open`, `cta_web`), `event_source` (events only: `app`, `web` for [`adto.js`](/sdk/web/), `store`) and `sign_up_method` (events only: how the event's customer first signed up, `unknown` when that is not known or the event names no customer). Clicks, installs, reinstalls, opens, LTV and uninstalls have no sign-up method: they are `null` when the query groups or filters by it.
 
 With `compare=previous`, each row gains `previous` with the same metrics, including `conversion` when requested through clicks and installs. The response also includes `window.previous` with `{start, end, partial}`. The end is exclusive. The flag `partial` is true when the period starts before the data the account keeps.
 
@@ -405,6 +405,8 @@ The first row that fits wins, and the channel is worked out when you ask, so it 
 
 An install without a referrer has no install source, which is every iOS install and most Android ones: Play fills the referrer only when the store page was opened from outside the Play app. It is read from the referrer the install already stores, so it covers earlier installs too.
 
+`ad_campaign` is a campaign: its platform and its name, `<platform>:<campaign>` (`meta:Summer`, `tiktok:Summer`), so one name on two platforms stays two. `ad_platform` is the platform alone: `meta`, `google`, `tiktok`, `snapchat`, `x`, `linkedin`, `apple_ads`, else the tap's `utm_source`, else `other`. The first colon ends the platform. Both follow [how AdTo reads a campaign](/dashboard/reports/#how-adto-reads-a-campaign) and are on clicks, installs, opens and events; `(organic)` and `(none)` are bare. The `campaign` dimension is only the link's own campaign field.
+
 An install takes the dimensions of the tap that won it; an event those of the link it counts for (the link that last opened the app within its re-engagement window, else the install's), and an open those of its tap. What no link brought is `(organic)`; a link that carried no value for a dimension is `(none)`. An install an ad network has is `(organic)` to the link's dimensions, since no link has it. `network` and `network_campaign` split it out, and they are `(none)` for an install no network has; an event takes its install's. `country` is never `(organic)`: an install has its own, whoever brought it; an event takes its install's, else the country RevenueCat names for the subscriber (the store account's), else its click's; a click and an open have the tap's. `region` and `city` are the tap's. By `match_source` an install is `referrer`, `clipboard` or `fingerprint` when a link has it, `network` when an ad network does, else `organic`. Both `(organic)` and `(none)` are values like any other, so `country=-US` keeps the rows without a country and `utm_source=(none)` finds the taps without one.
 
 #### Counting any event
@@ -424,7 +426,7 @@ curl -sS -b jar.txt 'https://dashboard.adto.app/api/admin/analytics?event=instal
 
 ## Saved reports
 
-The dashboard's **Reports** tab: a named comparison of chosen links, run by the [analytics query](#the-analytics-query) on the server. Cookie session only; an account key has the MCP `analytics` tool instead.
+The dashboard's **Reports** tab: a named comparison of chosen links or campaigns, run by the [analytics query](#the-analytics-query) on the server. Cookie session only; an account key has the MCP `analytics` tool instead.
 
 | Method and path | Who | Purpose | Response |
 |---|---|---|---|
@@ -445,15 +447,16 @@ The dashboard's **Reports** tab: a named comparison of chosen links, run by the 
 |---|---|
 | `links` | Up to 100 link slugs of the account, permanent or temporary, deleted ones included. |
 | `groups` | Up to 20 link group ids of the account. A group stands for the links in it each time the report runs, however many, deleted ones included: a link added to it later is in the report, and a group deleted since covers none. A report saved before groups reads back with `groups: []`. |
+| `campaigns` | Up to 100 distinct `ad_campaign` values, such as `meta:Summer`, at most 512 characters each. None is looked up, so a campaign about to start can be saved. A report saved before campaigns reads back with `campaigns: []`. |
 
 | `metrics` | Any of the analytics metrics but `uninstalls`, up to 10 of them `event:<name>`. Default: `clicks`, `installs`, `reinstalls`, `opens`, `leads`, `revenue`. |
 | `filters` | `[{dimension, values, exclude?}]`: any analytics dimension but `link`, each once, 1 to 100 values. `exclude: true` drops those values. |
 | `period` | `{preset}`, one of `today`, `yesterday`, `7d`, `30d` (the default), `90d`, `this_month`, `last_month`, `365d`, counted from the day the report runs. Or `{start, end}`: fixed local days, at most 366. |
 | `tz` | An IANA time zone: the report's days are counted in it whoever runs it, so a team sees the same numbers. Null: the viewer's (the run's `tz`). |
 | `chart_metric` | One of `metrics`, for the chart (default the first). |
-| `breakdown` | A dimension to split the links by, or null. |
+| `breakdown` | A dimension to split the links or campaigns by, or null. Not `ad_campaign` in a report of campaigns. |
 
-A report needs at least one link or one group. Only slugs and groups new to a saved report are checked, so a link or group deleted since never blocks a rename; an unknown one is a `400` (`Unknown link: …`, `Unknown link group: …`). Any other field is a `400`.
+A report compares links and groups, or campaigns: at least one of the three, and `campaigns` together with `links` or `groups` is a `400`. A report of campaigns runs the same views with `ad_campaign` where the table below says `link`, and its chart adds `campaigns`, the ranking, instead of `links`. Only slugs and groups new to a saved report are checked, so a link or group deleted since never blocks a rename; an unknown one is a `400` (`Unknown link: …`, `Unknown link group: …`). Any other field is a `400`.
 
 **The views a run returns:**
 

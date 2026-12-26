@@ -71,7 +71,7 @@ An install's `network_*` columns are the verdict's [`network`](/api/clicks-and-i
 
 | `data` | The file |
 |---|---|
-| `analytics` (default) | The analytics answer as a table: a column per `group_by` dimension, then one per metric, then `conversion` when both clicks and installs are in it |
+| `analytics` (default) | The analytics answer as a table: a column per `group_by` dimension, then one per metric, then `conversion` when both clicks and installs are in it. A group by `ad_campaign` is two columns, `ad_platform` and `ad_campaign`, and a third, `ad_campaign_name`, when a name is stored for an ID |
 | `clicks`, `installs`, `opens`, `events` | The raw rows of the window that pass the filters, oldest first. Installs include reinstalls and updates. A filter on a dimension those rows do not have, such as clicks by `match_source`, answers `400`. |
 
 It is a session route: the dashboard's **Export CSV** button and **Raw rows** menu call it. The file starts with a UTF-8 byte order mark so Excel reads accents right, separates rows with CRLF, and quotes a field holding a comma, a quote or a line break. A text that starts with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet shows a campaign called `=HYPERLINK(…)` instead of running it. Numbers are left alone.

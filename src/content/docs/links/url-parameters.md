@@ -104,12 +104,12 @@ https://acme.adto.app/web-banner?adto_via=3f9c2a71b0d84e65&adto_deeplink=product
 [`adto.js`](/sdk/web/#the-link-that-brought-the-visitor-keeps-the-install) adds it for you, from the `adto_click` the visitor landed with. The tap keeps it when the named click is your account's, on a link of the same app, and no older than the app's deterministic window (7 days by default); anything else is ignored and the tap is an ordinary one. When the named tap itself came through an earlier one that is still that recent, the earlier one is kept. An install matched to the tap is then credited to the earlier tap, opens on this tap's route, and keeps this tap as its assist. It is never passed on to a destination, and it is not one of the tap's own parameters (`click_params.query`).
 
 :::caution[Tracking values do not feed the Overview charts]
-The Overview's **Installs by campaign** and **Installs by source** charts group installs by the `utm_campaign` and `utm_source` of the matched click, not by `adto_campaign` or the link's Tracking fields. Use `utm_*` for dashboard charts and `adto_*` for values your app needs at runtime.
+The Overview's **Installs by source** chart groups installs by the `utm_source` of the matched click, and **Installs by campaign** by its `utm_campaign`, using `adto_campaign` or the link's **Campaign** only when there is no `utm_campaign`. Use `utm_*` for dashboard charts and `adto_*` for values your app needs at runtime.
 :::
 
 ## `utm_*` parameters
 
-`utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content` are stored on the click as sent, up to 255 characters each; a longer value is cut there. A key the tapped URL does not carry is taken from the link's own UTM values, when it has them (see below). They are kept as long as the click (the retention window) and drive two Overview charts: installs grouped by the matched click's `utm_campaign` (`(direct)` when the click had none, `Organic` when the install matched nothing) and by its `utm_source`. The SDK sends the same five keys when it reports a click from an opened URL.
+`utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content` are stored on the click as sent, up to 255 characters each; a longer value is cut there. A key the tapped URL does not carry is taken from the link's own UTM values, when it has them (see below). They are kept as long as the click (the retention window) and drive two Overview charts: installs grouped by the matched click's platform and [campaign](/dashboard/reports/#how-adto-reads-a-campaign) (`(direct)` when the click named none, `Organic` when the install matched nothing) and by its `utm_source`. The SDK sends the same five keys when it reports a click from an opened URL.
 
 ### Link-level UTM values
 
