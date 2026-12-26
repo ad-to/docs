@@ -156,3 +156,28 @@ Revenue here has refunds taken off, but not store fees. Amounts are in your acco
 - Spend is by day and by campaign. The chart has no spend by the hour, the split by another dimension has none, and a filter by anything but campaign or ad platform leaves it unknown.
 - A campaign's results are what AdTo credits to it, so they can differ from what the ad network shows.
 
+### Import spend
+
+For networks AdTo doesn't read spend from, such as TikTok, Snapchat, Google Ads, Apple Ads or X, upload what your campaigns cost. Open a report, choose **Campaigns** under **Comparing**, and choose **Import spend**. Members and owners can import.
+
+The file is a CSV (UTF-8) with these columns, in any order:
+
+| Column | Value |
+|---|---|
+| `day` | `YYYY-MM-DD` |
+| `network` | For example `TikTok` or `Google Ads` |
+| `campaign_id`, `campaign_name` | At least one. Use IDs where you can, because names can change |
+| `spend` | A number with a dot, such as `1234.56` |
+| `currency` | ISO code, such as `USD` |
+
+If a spreadsheet turned your IDs into numbers like `1.2E17`, or replaced their last digits with zeros, export the file from the ad network again and open the ID column as text. If an ID really ends in 00, leave `campaign_id` empty and give the name.
+
+A file can be up to 1 MB and 10,000 lines. If any line is wrong, nothing is imported. AdTo keeps up to 100 imports, so import longer periods in one file.
+
+For each network, the days from the first to the last one in the file count as imported. A campaign with no line on one of those days spent nothing, unless an earlier import has it. Put all your ad accounts of a network in one file. Before you import, the preview lists campaigns from earlier files that this one leaves out.
+
+A day counts once it is imported after it ended, by the date where you choose the file. Export the file after its last day ended in your ad account's time zone. A line for today shows as spend so far, only for today, so import that day again once it is over. A line imported before its day ended stays unknown until you import it again. If you upload through the API, send `local_date`, your date; without it, only days that have ended everywhere in the world count.
+
+A campaign's cost counts from the first day AdTo saw a tap or an install of it. A campaign with none yet is not counted. If a report covers a day that no file covers, its spend shows as unknown. Today is the exception: a longer period shows spend up to yesterday, so today's costs per install read a little low.
+
+Importing a day again replaces the older value. Deleting an import brings the older value back. Campaigns match by ID, or by a name that only one campaign on that network has. If AdTo reads your Meta spend, leave Meta out of the file: those lines are refused.
