@@ -103,6 +103,7 @@ Testing trips the rules: an emulator, a reinstall seconds after a tap, a build i
 - **Not the website:** a sign-up on your website has no device ID, so the list does not cover the website's referral rules. A test sign-up in a browser the referrer used is flagged like any other.
 - **Who:** members see the list; only owners change it, as only owners choose the rules an app blocks. The live account and its [test environment](/dashboard/settings/#test-environment) each keep their own list, at most 100 devices.
 - **When the ID changes:** an Android ID differs between builds signed with different keys, so a debug build and the store build on one phone are two test devices. On iOS the SDK keeps the IDFV in the Keychain, so it survives a reinstall, unless the app sets `persistDeviceId: false` or the Keychain is reset (as `xcrun simctl keychain booted reset` does on the simulator). If a device starts getting flagged again, add the ID of its latest install. Erasing a device's data does not take it off the list.
+- **After an erase:** erase a test device and its next install counts as new, so you can test the whole flow again: matching, the lead, the referral and the verdict your app gets. This happens once per erase and per phone, not per app, and the reinstall after it is a reinstall again. It lasts 8 days and ends if you remove the device from the list. Add the device to the list before you erase it. On iOS the phone must send the same device ID after reinstalling, which it may not with `persistDeviceId: false`.
 
 ## Where you see flags
 
