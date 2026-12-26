@@ -82,6 +82,7 @@ Other clients take the same two values, the URL and the `Authorization` header, 
 | `setup_status` | The [setup checklist](/dashboard/apps/) of one app, including the Apple and Google rules for the well-known files. Account key only. |
 | `link_health` | One link's [health score](/links/how-a-tap-is-routed/#link-health), 0 to 100: the app's identifiers and association files on the link's host, where a phone without the app goes, and the shared preview, each failing check with what to fix. Check `status` too. Play referrer warnings have zero weight. Counts no tap. Account key only. |
 | `get_flutter_snippet` | The `pubspec.yaml` line and the `initialize()` call, filled with one of your SDK keys and your base URL. Account key only. |
+| `get_native_snippet` | The same for a Swift or Kotlin app: the install lines and the `initialize` call of the [iOS](/ios/) or [Android](/android/) SDK (`platform`: `ios` or `android`). Account key only. |
 
 To compare clicks with the previous week, call `analytics` with `{"event":"clicks","interval":"7d","compare":"previous"}`. Each row includes `previous.clicks`. The [analytics query](/api/admin-api/#the-analytics-query) returns the earlier dates and retention flag in `window.previous`.
 
@@ -96,7 +97,7 @@ Give the agent this prompt.
 > Read https://adto.app/SKILL.md and follow “Set up in one sitting”. Detect my framework, check the native configuration and run doctor after each step. Tell me which app and environment you're using. Offer to create a test link if needed. Wait for me to test on a physical phone before reporting success.
 
 1. Run `doctor` with `{}`. If the account is empty, register the app with `create_app`. If it has several apps, use `list_apps` and pass the chosen `app_id`. App IDs differ between Live and Test.
-2. Follow the [Flutter](/sdk/installation/), [React Native](/react-native/) or [Expo](/react-native/expo/) instructions. Match the saved identifiers, signing certificates and store URLs to the build. Have the agent inspect the entitlements, `Info.plist` and `AndroidManifest.xml` locally. The server can check its own association files but cannot read those project files.
+2. Follow the [Flutter](/sdk/installation/), [React Native](/react-native/), [Expo](/react-native/expo/), [iOS](/ios/) or [Android](/android/) instructions. Match the saved identifiers, signing certificates and store URLs to the build. Have the agent inspect the entitlements, `Info.plist` and `AndroidManifest.xml` locally. The server can check its own association files but cannot read those project files.
 3. Reuse `test_link` when present. If `doctor` returns a `create_link` object, pass that object unchanged to the separate `create_link` tool to make one permanent setup link. The dashboard's **Create test link** makes the same link. Run `doctor` again to get the URL.
 4. Follow the [physical phone test](/sdk/testing/#end-to-end-install-attribution). Tap the link before installing, launch the store build, then background it and tap again to test the open. Recheck after each action.
 

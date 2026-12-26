@@ -1,0 +1,539 @@
+---
+title: iOS (Swift)
+description: Install AdtoSDK with Swift Package Manager and handle links, install attribution, events and consent in an app written in Swift.
+sidebar:
+  order: 1
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+`AdtoSDK` is the AdTo SDK for iOS apps written in Swift. It opens your AdTo links on the right screen, also when the user has to install the app first, tells you which link brought each install, and reports sign-ups, purchases and other events. It is MIT licensed, with the source in [ad-to/adto-ios](https://github.com/ad-to/adto-ios). Every public symbol is on the [API reference](/ios/api-reference/).
+
+<Aside type="caution" title="Beta">
+  `1.0.0-beta.1` is a beta, and the API can still change. It was tried against the live AdTo server on iOS simulators and on a real iPhone with iOS 27. It was not tried with an install from the App Store or TestFlight, or on any iOS before 26.
+</Aside>
+
+## Requirements
+
+- iOS 15 or later, and Xcode 26 or later.
+- The app itself. The SDK does not run in app extensions.
+- One AdTo SDK per app. Do not add this one to an app that has [`flutter_adto`](/sdk/installation/) or [`react-native-adto`](/react-native/). It cannot detect the published versions of those two.
+
+An app that moves from `flutter_adto` to this SDK keeps its install: the SDK reads the files that the Flutter SDK wrote. This was tested with such files, not with an app update on a phone.
+
+## Install
+
+In Xcode, choose **File → Add Package Dependencies…** and paste `https://github.com/ad-to/adto-ios`. Set **Dependency Rule** to **Exact Version** and enter `1.0.0-beta.1`. Then add the product **AdtoSDK** to your app's target. Do not use **Up to Next Major Version**: from `1.0.0`, it does not find a beta.
+
+Or in a `Package.swift`:
+
+```swift
+dependencies: [
+  .package(url: "https://github.com/ad-to/adto-ios", exact: "1.0.0-beta.1")
+],
+targets: [
+  .target(name: "MyApp", dependencies: [.product(name: "AdtoSDK", package: "adto-ios")])
+]
+```
+
+## Set up
+
+<Steps>
+
+1. ### Register your app
+
+   Sign up and add your app as in [Quickstart](/start/quickstart/#sign-up) steps 1 and 2. For iOS, save the **iOS bundle ID**, the **Apple Team ID**, the **App Store URL** and, if you have one, the **iOS app scheme** ([Apps](/dashboard/apps/)). Then select **Verify** next to **Universal Links file**. Your **SDK key** (`adto_pub_…`) is in **Settings → Developers → SDK keys**. Never ship the account key.
+
+2. ### Let your app open your links
+
+   In Xcode, open your target, then **Signing & Capabilities → + Capability → Associated Domains**, and add `applinks:YOUR_USERNAME.adto.app`. Associated Domains needs a paid Apple Developer membership. Your entitlements file then has:
+
+   ```xml
+   <key>com.apple.developer.associated-domains</key>
+   <array>
+     <string>applinks:YOUR_USERNAME.adto.app</string>
+   </array>
+   ```
+
+   Write the whole host: `applinks:*.adto.app` does not work. If Debug and Release have their own entitlements files, add it to both. iOS reads the Universal Links file when the app is installed or updated, so after a change delete the app and install it again.
+
+   If you use a URL scheme, add it under **Info → URL Types**, or in `Info.plist`:
+
+   ```xml
+   <key>CFBundleURLTypes</key>
+   <array>
+     <dict>
+       <key>CFBundleURLSchemes</key>
+       <array>
+         <string>myapp</string>
+       </array>
+     </dict>
+   </array>
+   ```
+
+3. ### Start the SDK
+
+   Start it once, when the app starts. `initialize` returns at once and never throws. Problems show in [`diagnostics()`](#check-the-setup).
+
+   <Tabs syncKey="ios-ui">
+   <TabItem label="SwiftUI">
+
+   ```swift
+   import AdtoSDK
+   import SwiftUI
+
+   @main
+   struct ExampleApp: App {
+     init() {
+       Adto.shared.initialize(AdtoConfig(apiKey: "adto_pub_your_sdk_key"))
+     }
+
+     var body: some Scene {
+       WindowGroup { RootView() }  // RootView is under "Handle links".
+     }
+   }
+   ```
+
+   </TabItem>
+   <TabItem label="UIKit">
+
+   ```swift
+   import AdtoSDK
+   import UIKit
+
+   @main
+   final class AppDelegate: UIResponder, UIApplicationDelegate {
+     func application(
+       _ application: UIApplication,
+       didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+     ) -> Bool {
+       Adto.shared.initialize(AdtoConfig(apiKey: "adto_pub_your_sdk_key"))
+       return true
+     }
+   }
+   ```
+
+   </TabItem>
+   </Tabs>
+
+4. ### Make a link to test with
+
+   In **Dashboard → Links**, make a link. Under **Advanced options**, set its **iOS deep link path** to a place in your app, such as `products/42`. Your app gets it as `linkResolution.deepLinkPath`. Below, `YOUR_SLUG` is this link.
+
+</Steps>
+
+## Handle links
+
+Pass the addresses that iOS gives your app to the SDK. It gives the AdTo links back in `linkClicks`, both when a link starts the app and when the app is already running. First, turn a link into a route:
+
+```swift
+import AdtoSDK
+import SwiftUI
+
+@MainActor
+final class Router: ObservableObject {
+  @Published var route: String?  // The screen to show, such as "products/42".
+
+  func followLinks() async {
+    // Links from handleUrl go to its caller, so they are left out here.
+    for await click in Adto.shared.linkClicks where !click.inApp {
+      open(click)
+    }
+  }
+
+  func open(_ click: AdtoLinkClick) {
+    // The route in the tapped address, or else the one saved with the link.
+    if let route = click.clickParams?.deepLink ?? click.linkResolution?.deepLinkPath {
+      self.route = route
+    }
+  }
+}
+```
+
+Then connect it:
+
+<Tabs syncKey="ios-ui">
+<TabItem label="SwiftUI">
+
+`onOpenURL` gets both Universal Links and URL scheme links.
+
+```swift
+import AdtoSDK
+import SwiftUI
+
+struct RootView: View {
+  @StateObject private var router = Router()
+
+  var body: some View {
+    ZStack {
+      Text(router.route.map { "Screen for \($0)" } ?? "Home")  // Your own screens.
+    }
+    .onOpenURL { Adto.shared.receive($0) }
+    .task { await router.followLinks() }
+  }
+}
+```
+
+</TabItem>
+<TabItem label="UIKit">
+
+With a scene delegate, pass all three kinds of call:
+
+```swift
+import AdtoSDK
+import UIKit
+
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+  var window: UIWindow?
+  private let router = Router()
+  private var links: Task<Void, Never>?
+
+  // The app starts, with or without a link.
+  func scene(
+    _ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    Adto.shared.receive(connectionOptions)
+    // Make your window here, and show the screen for router.route in it.
+    links = Task { [router] in await router.followLinks() }
+  }
+
+  // A link comes while the app runs: first a web link, then one with your URL scheme.
+  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    Adto.shared.receive(userActivity)
+  }
+
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    Adto.shared.receive(URLContexts)
+  }
+
+  func sceneDidDisconnect(_ scene: UIScene) {
+    links?.cancel()
+  }
+}
+```
+
+An app built with Xcode 27 or later must use scenes, or iOS 27 does not start it. For an app built with Xcode 26 that has no scene delegate, see [the README](https://github.com/ad-to/adto-ios#open-links).
+
+</TabItem>
+</Tabs>
+
+What to know:
+
+- A link comes to `linkClicks` after your app's first screen, so show that screen at once and open the route when it comes.
+- `linkResolution` is what is saved with the link: `deepLinkPath`, `metadata` and more. The app waits for it for up to 4 seconds, and at the very first launch for up to 2.5 seconds more. It is `nil` when no answer came, and while [collection is off](#consent).
+- `clickParams` is what the tapped address carries: `deepLink` (from `adto_deeplink`), `campaign`, `query` and more. See [URL parameters](/links/url-parameters/).
+- A link that comes while no loop reads `linkClicks` waits up to 60 seconds. Only the newest one waits.
+- The same address again within 10 seconds counts as one tap.
+- AdTo's pages can also open the app with your URL scheme, as `myapp://products/42?adto_l=YOUR_USERNAME/YOUR_SLUG`. It comes in `linkClicks` too. It needs the `adto_l`.
+- The SDK leaves other addresses alone, such as the return from a sign-in. Handle them as before.
+
+### Your own link domain
+
+If your links are on a domain such as `links.example.com`, add `applinks:links.example.com` to the Associated Domains too, and list the domain when you start the SDK:
+
+```swift
+var config = AdtoConfig(apiKey: "adto_pub_your_sdk_key")
+config.linkDomains = ["links.example.com"]
+Adto.shared.initialize(config)
+```
+
+Without the list, a link on this domain can be lost at the first launch. To connect a domain, see [Custom domains](/links/custom-domains/).
+
+### Links inside your app
+
+When the user taps a link inside your app, for example in a chat, iOS does not send it to your app. Ask the SDK:
+
+```swift
+@MainActor
+func openInApp(_ url: URL, with router: Router) async {
+  if let click = await Adto.shared.handleUrl(url) {
+    router.open(click)
+  } else {
+    await UIApplication.shared.open(url)  // Not an AdTo link.
+  }
+}
+```
+
+It counts as an open, not as a click.
+
+### The link that started the app
+
+If you would rather ask once than read the stream:
+
+```swift
+if let click = await Adto.shared.getInitialLink() {
+  router.open(click)
+}
+```
+
+Open the first link from here or from `linkClicks`, not from both. The answer comes only after the app's first screen, so do not wait for it before you show one. With `receive(connectionOptions)` you get `nil` at once when there is no link. Without it, as in SwiftUI, `nil` takes up to 2.5 seconds after the first screen. `handleUrl` waits for the first screen too.
+
+## Install attribution
+
+A new user taps your link, installs the app and opens it. The SDK registers the install at the first screen, and `installs` gives the answer:
+
+```swift
+import AdtoSDK
+
+extension Router {
+  // A new loop first gets the current answer again, so remember that the link was opened.
+  private static var hasOpenedInstallLink = false
+
+  func followInstall() async {
+    for await install in Adto.shared.installs {
+      if install.matched {
+        print("This install came from \(install.slug ?? "a link")")
+      }
+      if let route = install.routing?.deepLink ?? install.deepLink, !Self.hasOpenedInstallLink {
+        Self.hasOpenedInstallLink = true
+        self.route = route
+      }
+    }
+  }
+}
+```
+
+Start it next to `followLinks()`, in its own `.task` or `Task`.
+
+- **`matched`** says that the install counts for the link. `matchConfidence` is then `guaranteed` or `high`.
+- **The route can be there without `matched`**, when the match is good enough to open a screen but not to count.
+- A better answer can come later, for example when the user allows the paste late.
+- Without a connection the SDK tries again, also at later launches, for up to 14 days.
+- `currentInstall` is the last answer of this launch.
+
+How AdTo decides is on [How attribution works](/start/how-attribution-works/), and what it refuses on [Fraud rules](/start/fraud-rules/).
+
+`installs` usually answers only at the first launch. Later, ask with `getAttributionData()`:
+
+```swift
+func showAttribution() async {
+  do {
+    let install = try await Adto.shared.getAttributionData()
+    print(install?.matched == true ? "From \(install?.slug ?? "a link")" : "From no link")
+  } catch {
+    print("No answer: \(error.localizedDescription)")
+  }
+}
+```
+
+It is `nil` when the server knows no install, and while collection is off and this launch has no answer yet. At the first launch use `installs`: until the install is registered, this call gives `nil` or the answer about an earlier install on this phone.
+
+### The copied link
+
+The App Store does not tell your app which link was tapped. So AdTo's page can copy the link before the App Store opens, and the SDK reads it at the first launch. To show that page for all taps, turn on **iOS tap-to-store** in **Dashboard → Apps → your app → Advanced**.
+
+iOS 16 and later can ask the user to allow the paste. The install waits up to 6 seconds for the answer, and a later one still counts. To never read the pasteboard, leave it out of `collect`, which is an exact list:
+
+```swift
+config.collect = [.deviceTier]
+```
+
+Then also set **Pasteboard read at first launch** to **Off** on the same Advanced tab. Otherwise iPhone taps still get a page that copies a link which nothing reads.
+
+### Apple Ads
+
+To see which Apple Ads campaign brought an install, add its token to the list. It is off by default:
+
+```swift
+config.collect = [.deviceTier, .pasteboard, .appleSearchAdsToken]
+```
+
+The list is exact, so `.pasteboard` here turns the paste on whatever the dashboard says. Leave it out if no page of yours copies the link. The answer is in `install.appleSearchAds`. While its `status` is `pending`, call `getAttributionData()` at a later launch.
+
+## Events and customers
+
+Call `identify` after a sign-up or sign-in, and at launch when the user is still signed in. Call `logout` when they sign out.
+
+```swift
+func customerSignedIn() {
+  Adto.shared.identify(customerId: user.id, name: user.name, email: user.email, signInMethod: .google)
+}
+
+func customerSignedOut() async {
+  await Adto.shared.logout()
+}
+```
+
+Leave out what you do not know. Pass `signInMethod` only right after a sign-up or sign-in.
+
+```swift
+Adto.shared.trackEvent("level_up", data: ["level": 3, "character": "wizard"])
+Adto.shared.trackScreenView("product", params: ["id": 42])
+```
+
+A variable needs its type: `["price": .double(price), "name": .string(name)]`.
+
+Report each purchase and renewal with `trackConversion`:
+
+```swift
+import AdtoSDK
+import StoreKit
+
+func report(_ result: VerificationResult<Transaction>, price: Double, currency: String) {
+  guard case .verified(let transaction) = result else { return }
+  Adto.shared.trackConversion(
+    revenue: price,
+    currency: currency,
+    productId: transaction.productID,
+    transactionId: String(transaction.id),  // The same purchase again counts once.
+    originalTransactionId: String(transaction.originalID),
+    store: .appStore,
+    purchaseType: .subscription,
+    appStoreJWS: result.jwsRepresentation  // The server checks Apple's signature.
+  )
+}
+```
+
+For a refund, add `transactionType: .refund` and pass the amount that was given back. The server refuses sandbox purchases sent with a live key, so test them with a [test key](#use-a-test-key). See [Revenue](/sdk/revenue/).
+
+- Events are sent every 30 seconds, or as soon as 20 wait. After a failed send they wait for the next 30 seconds. `await Adto.shared.flush()` sends them now.
+- Without a connection they wait on the phone for up to 7 days, at most 1,000 of them.
+- An event over 32 KB is dropped.
+
+## Consent
+
+If you must ask the user first, start with collection off, and pass on every answer:
+
+```swift
+Adto.shared.initialize(AdtoConfig(apiKey: "adto_pub_your_sdk_key", enabled: false))
+```
+
+```swift
+func userAnswered(_ isAllowed: Bool) async {
+  do {
+    try await Adto.shared.setEnabled(isAllowed)
+  } catch {
+    print("The answer could not be saved: \(error.localizedDescription)")  // Try again later.
+  }
+}
+```
+
+- **Before the answer** nothing is reported. Events wait on the phone. The last 10 opened links wait too, but only until the app is closed.
+- **After a yes** the SDK registers the install and sends what waited.
+- **After a no** waiting events are deleted, the customer is forgotten, and `identify` and the track calls do nothing until the next yes. Then call `identify` again.
+- The answer is saved, and wins over `enabled` at every later launch.
+- Links still open while collection is off, but without `linkResolution`. `createLink`, `createReferralLink` and `resolveLink` still go to the server when you call them.
+
+## Create links
+
+Each customer has one referral link. The first call makes it, and later calls give the same one. `campaign` counts only at that first call; without it the campaign is `referral`:
+
+```swift
+func invite() async throws {
+  let link = try await Adto.shared.createReferralLink(customerId: user.id)
+  share(link.url)  // Your own share sheet.
+}
+```
+
+In the app of the invited user, `install.link?.referrerCustomerId` says who invited them. See [Referral programs](/guides/referral-programs/).
+
+Other links need an SDK key with **Allow creating and changing links (links:write)**, from **Settings → Developers → SDK keys**. Anyone can read a key out of an app, so use this only if you need it.
+
+```swift
+func makeSaleLink() async throws {
+  var request = AdtoLinkRequest(slug: "spring-sale")
+  request.target = "https://example.com/spring"
+  request.iosDeepLinkPath = "products/42"
+  request.androidDeepLinkPath = "products/42"
+  request.metadata = ["promo": "spring"]
+
+  do {
+    share(try await Adto.shared.createLink(request).url)
+  } catch let error as AdtoError where error.statusCode == 409 {
+    print("This slug is taken")
+  }
+}
+```
+
+The link belongs to this app, unless you set `appId`. With all its data it can have up to 1 MB. To read a link without counting a click:
+
+```swift
+func readLink() async throws {
+  let link = try await Adto.shared.resolveLink(username: "YOUR_USERNAME", slug: "spring-sale")
+  print(link.deepLinkPath ?? "No route")
+}
+```
+
+## Testing
+
+### Use a test key
+
+A [test environment](/sdk/testing/#a-test-environment-for-debug-builds) keeps your tests out of your real numbers. Create it in **Dashboard → Settings → Test environment**, and use its key in debug builds:
+
+```swift
+func startAdto() {
+  #if DEBUG
+  var config = AdtoConfig(apiKey: "adto_pub_your_test_key")
+  config.environment = .test  // diagnostics() warns when the key is not a test key.
+  config.debugLogging = true
+  #else
+  let config = AdtoConfig(apiKey: "adto_pub_your_sdk_key")
+  #endif
+  Adto.shared.initialize(config)
+}
+```
+
+The test environment is a separate account. Its links are on `t-YOUR_USERNAME.adto.app`, so add `applinks:t-YOUR_USERNAME.adto.app` to the debug build. Switch to **Test** at the top of the dashboard's sidebar and make a link there: an install with the test key never matches a link of your live account. Your apps are copied when you create the environment, so make later changes in both.
+
+### Check the setup
+
+`diagnostics()` compares your app with the dashboard. Call it from a debug button, after the first screen:
+
+```swift
+func checkAdto() async {
+  let report = await Adto.shared.diagnostics()
+  for problem in report.startErrors + report.warnings { print("AdTo: \(problem)") }
+  if report.isOK { print("AdTo: no problem found") }
+}
+```
+
+| It says | What to do |
+|---|---|
+| `The dashboard has bundle ID …, this build is …` | Correct the bundle ID in the dashboard |
+| `The URL scheme … is not in Info.plist …` | Add the scheme to the app |
+| `The link domain … is not in AdtoConfig.linkDomains …` | [List the domain](#your-own-link-domain) |
+| `This build expects a … key, but …` | Use the key of the other environment |
+| `The app could not be compared with the dashboard …` | Check the key and the connection, turn collection on, and try again |
+
+It cannot see your Associated Domains. Test those with a real link on an iPhone. With `debugLogging` the SDK also writes what it does to Xcode's console, under the subsystem `app.adto.sdk`. Look for `The install is registered`.
+
+In **Dashboard → Apps → your app → Setup**, the [Mobile SDK check](/dashboard/apps/#check-setup) says whether your app reports the newest beta.
+
+### Test a link
+
+On a simulator, use your URL scheme:
+
+```bash
+xcrun simctl openurl booted "myapp://products/42?adto_l=YOUR_USERNAME/YOUR_SLUG"
+```
+
+The screen that opens is the path saved with `YOUR_SLUG`, not the path in this command. To test without a saved path, add `&adto_deeplink=products/42`.
+
+On an iPhone, tap the link in Notes or Messages. Typing it into Safari does not open the app. Test with the app closed and with the app open.
+
+### Test an install
+
+1. In the environment whose key this build has, save the **App Store URL**, turn on **iOS tap-to-store**, and use a link from there.
+2. Delete the app from the iPhone.
+3. Tap your link, then **Get** with your app's name. This copies the link.
+4. Install the app from Xcode or the App Store, open it and allow the paste.
+
+`installs` then gives `matched` `true` and `matchSource` `clipboard`. To test again, start at step 2 with a new tap: one tap counts for one install. `isReinstall` can be `true` then, and that is fine.
+
+## Common problems
+
+| What you see | Why | What to do |
+|---|---|---|
+| A tap opens Safari, not the app | iOS has not connected the domain with your app | Check the Team ID and the Associated Domains, then install the app again. Use the [Universal Links file checker](https://adto.app/tools/aasa-validator?utm_source=docs&utm_medium=page). |
+| The app opens, but `linkClicks` gives nothing | The address did not reach the SDK, or it is not an AdTo link | Call `receive` in [all the places](#handle-links), and list [your own domain](#your-own-link-domain) |
+| `linkResolution` is `nil` | Collection is off, or no answer came in time | Use `clickParams?.deepLink`, or call `resolveLink` |
+| A screen opens twice | Two loops run, or `getInitialLink` opens the link too | Open links from one place |
+| On an iPad, a link opens in every window | Each scene delegate runs its own loop | Run `followLinks()` once for the app, and show the route in one window |
+| `getInitialLink` or `handleUrl` does not return | They wait for the first screen | Show a screen first |
+| `installs` gives nothing | The install was registered at an earlier launch, or collection is off | Call `getAttributionData()`. If collection is off, call `setEnabled(true)` first. |
+| `matched` is `false` after a tap | The link was not copied, the paste was not allowed, or the app was only updated | Look at `installState` and `fraudFlags`, then [test again](#test-an-install) |
+| With `debugLogging`, the log shows status 401 | The server does not accept the key | Copy the SDK key again |
+| `Call Adto.shared.initialize first …` | A call came before the start, and did nothing | Start the SDK earlier |
+| `createLink` fails with status 403 | The key may not create links | Use a key with [links:write](#create-links) |
+
+More on [Troubleshooting](/guides/troubleshooting/). The repository has a [sample app](https://github.com/ad-to/adto-ios/tree/main/Example) with a button for each call of the SDK.

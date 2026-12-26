@@ -277,10 +277,11 @@ the React Native repository copies them and its CI fails on a difference. One
 fixture set (the server's wire responses, the URL cases) and one harness per
 SDK keep the implementations equal. The React Native port took about 4,000
 lines of TypeScript and a 400-line bridge, with no native code of its own.
-Native iOS and Android SDKs, when built, are ports on the same terms: Swift and
-Kotlin logic held to the same fixtures, calling the same shared files directly.
-*Rejected:* standalone native SDKs (`AdToKit`, `adto-android`) that the
-Flutter and React Native packages wrap, Grovs' shape: every fix would wait for
+The native iOS and Android SDKs (`adto-ios` and `adto-android`, both beta) are
+ports on the same terms: Swift and Kotlin logic held to the same fixtures and
+behaviour cases, with copies of the same shared files.
+*Rejected:* native SDKs that the Flutter and React Native packages would wrap,
+Grovs' shape: every fix would wait for
 a native release and a wrapper release (R19), the Dart and TypeScript tests
 would only test bridges, and two of the four implementations would be thrown
 away.

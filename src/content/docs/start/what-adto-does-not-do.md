@@ -38,7 +38,7 @@ AdTo tries deterministic signals first: the store install referrer on Android, t
 
 ## Platform and hosting
 
-- **No native iOS (Swift) or Android (Kotlin) SDK.** The SDKs are for [Flutter](/sdk/installation/) and [React Native and Expo](/react-native/), plus `adto.js` for your own web pages ([Web pixel](/sdk/web/)); an app written in Swift or Kotlin calls the [REST API](/api/overview/) itself. The Flutter SDK is on [pub.dev](https://pub.dev/packages/flutter_adto) and the React Native SDK on [npm](https://www.npmjs.com/package/react-native-adto).
+- **The native iOS and Android SDKs are betas.** [iOS](/ios/) (Swift) and [Android](/android/) (Kotlin and Java) are at `1.0.0-beta.1`: their APIs can still change, and they were not tried on real phones or with installs from a store. The other SDKs are for [Flutter](/sdk/installation/), on [pub.dev](https://pub.dev/packages/flutter_adto), and [React Native and Expo](/react-native/), on [npm](https://www.npmjs.com/package/react-native-adto), plus `adto.js` for your own web pages ([Web pixel](/sdk/web/)).
 - **Three roles, no single sign-on.** A team has owners, members and viewers; everyone signs in with their own email and password or Google. There is no SAML, SCIM or per-app permission.
 
 The design choices behind several of these limits, and the alternatives that were rejected, are in [Design decisions](/start/design-decisions/).

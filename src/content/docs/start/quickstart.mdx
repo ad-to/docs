@@ -1,6 +1,6 @@
 ---
 title: Quickstart
-description: Create an account, register your app, add the Flutter or React Native SDK, create a link and see the first attributed install in the dashboard.
+description: Create an account, register your app, add the SDK, create a link and see the first attributed install in the dashboard.
 sidebar:
   order: 1
 ---
@@ -12,7 +12,9 @@ import SdkFromUrl from '../../../components/SdkFromUrl.astro';
 
 This page uses the hosted service: the dashboard lives at `https://dashboard.adto.app` and the API at `https://api.adto.app`, links at `https://{username}.adto.app/{slug}`. The examples use the username `acme` and the slug `welcome`. Steps 3, 4 and 6 have a tab for Flutter and one for React Native: pick yours once and the whole page follows.
 
-Working with a coding agent? [Set up in one sitting](/guides/automation-and-agents/#set-up-in-one-sitting) walks through Flutter, React Native or Expo with a check after each step. For a guided phone test, use the link from [Apps → Check setup](/dashboard/apps/#check-setup) throughout this walkthrough.
+Writing your app in Swift or Kotlin? Do steps 1, 2 and 5 here, and take the rest from [iOS](/ios/) or [Android](/android/). Both SDKs are in beta.
+
+Working with a coding agent? [Set up in one sitting](/guides/automation-and-agents/#set-up-in-one-sitting) walks through Flutter, React Native, Expo, iOS or Android with a check after each step. For a guided phone test, use the link from [Apps → Check setup](/dashboard/apps/#check-setup) throughout this walkthrough.
 
 <Steps>
 
@@ -373,5 +375,7 @@ Working with a coding agent? [Set up in one sitting](/guides/automation-and-agen
   <LinkCard title="How a tap is routed" href="/links/how-a-tap-is-routed/" description="Every decision between the tap and the destination." />
   <LinkCard title="Install attribution in the Flutter SDK" href="/sdk/install-attribution/" description="The verdict object, late claims and the install state." />
   <LinkCard title="React Native and Expo" href="/react-native/" description="Attribution, events, screen views, consent and the API reference." />
+  <LinkCard title="iOS (Swift)" href="/ios/" description="The Swift SDK, in beta." />
+  <LinkCard title="Android (Kotlin and Java)" href="/android/" description="The Android SDK, in beta." />
   <LinkCard title="Testing" href="/sdk/testing/" description="Local loop, adb and simctl triggers, the end-to-end install test." />
 </CardGrid>

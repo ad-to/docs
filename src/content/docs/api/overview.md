@@ -172,7 +172,7 @@ export function adtoHeaders(apiKey, rawBody = "") {
 
 ## SDK identity
 
-SDKs also send `x-adto-sdk: <name>/<version>`: `flutter_adto/1.0.0`, `react-native-adto/1.0.0`. The server stores it as `sdk_name` and `sdk_version` on the install, on each event and on in-app clicks, and the Overview lists the versions in use. Without the header it reads the `AdtoSDK/<version>` token of the User-Agent. Scripts and servers need not send either.
+SDKs also send `x-adto-sdk: <name>/<version>`: `flutter_adto/1.0.0`, `react-native-adto/1.0.0`, `adto-ios/1.0.0-beta.1`, `adto-android/1.0.0-beta.1`. The server stores it as `sdk_name` and `sdk_version` on the install, on each event and on in-app clicks, and the Overview lists the versions in use. Without the header it reads the `AdtoSDK/<version>` token of the User-Agent. Scripts and servers need not send either.
 
 ## Rate limits
 
