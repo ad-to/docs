@@ -52,7 +52,7 @@ Things that can happen on the way:
 One switch at the top, **Sending**, turns everything on or off. Its label reads **Off**, **Paused** or **Sending**. Off keeps the connection and sends nothing. Paused is a [pause](#when-meta-refuses): nothing is sent, and the card offers **Resume** or **Connect again**. The switches save at once; the event name has a **Save** of its own.
 
 - **Results** shows what was sent in the last 7 days, by kind: installs, sign-ups, trials, subscriptions and purchases, with the held back (by reason), failed and waiting counts, the last 24 hours and the last send. Beside the counts is Meta's [match score](#results) for each event. Under them are the ad sets that use the events, or a strip when none does, and the [recent sends](#the-delivery-log).
-- **Events** is what is sent: installs always, under the name in **Send as**; the **Sign-ups** and **Trials and payments** switches; and **Send a test event**.
+- **Events** is what is sent: installs always, under the name in **Send as**; the **Sign-ups**, **First trial**, **First payment** and **One-time purchases** switches; and **Send a test event**.
 - **Connection** shows the business, the dataset and who connected, with **Change dataset**, **Connect again** and **Disconnect**.
 
 ### When there is no card
@@ -69,7 +69,7 @@ One exception: an app that was connected while the login was offered keeps its c
 
 ## Choose the event name
 
-**Send as**, on the **Events** tab, is the Meta event the install arrives under. **Save** saves another name. Choose one that nothing else sends to the same dataset.
+On the **Events** tab, the name beside **New installs** is the Meta event the install arrives under. To change it, press the pencil, type a name under **Send as** or pick one of Meta's events, and press **Save**. Ad sets keep using the old name until you change them in Meta. Choose one that nothing else sends to the same dataset.
 
 - `Lead` is the default. It is a standard event every campaign objective accepts, and an app rarely sends it.
 - If your app already sends an event through Meta's SDK or your site sends it through the pixel (for example `Subscribe` or `AddPaymentInfo`), do not pick that name: Meta would add the two together.
@@ -123,15 +123,17 @@ Meta needs about 50 results a week in an ad set to finish learning; with fewer s
 
 ## Trials, subscriptions and purchases
 
-The **Trials and payments** switch, on the **Events** tab, is off by default. With it on, AdTo also sends these website events for an install from a Meta ad tap:
+Three rows on the **Events** tab send these website events for an install from a Meta ad tap. Each has its own switch and pencil.
 
-| Meta event | When |
-|---|---|
-| `StartTrial` | The install's first free trial. |
-| `Subscribe` | The install's first paid payment for a subscription, or the first paid renewal after a trial. |
-| `Purchase` | Each one-time purchase. |
+| Row | When | Default name |
+|---|---|---|
+| **First trial** | The install's first free trial starts. | `StartTrial` |
+| **First payment** | The install's first paid subscription payment, including the first one after a trial. | `Subscribe` |
+| **One-time purchases** | Every one-time payment. | `Purchase` |
 
-A subscription payment is never a `Purchase`: the first one goes as `Subscribe`, once per install, and a later renewal is not sent at all.
+New connections start with all three off. A connection made before the rows were separate keeps its earlier setting for all three, and **Connect again** keeps your choices.
+
+Press the pencil to pick one of Meta's events or type your own name. Only **First payment** and **One-time purchases** can share a name or use `Purchase`. A payment that is still waiting goes under the name and switch as they are when it is sent. Renaming a row doesn't send a trial or first payment again. A later renewal is not sent.
 
 Only [purchases](/sdk/revenue/) AdTo has verified are sent: an App Store purchase from Apple's server notification or from the signed transaction your app sends, a Google Play one-time purchase confirmed by Google's notification, or a purchase RevenueCat reports. A Google Play notification alone cannot tell a trial from a paid start, so Play trials and subscriptions need RevenueCat.
 
@@ -139,7 +141,7 @@ Each event uses the install's credited ad tap, its own event ID and the time of 
 
 The [hold-back rules](#what-is-held-back) for installs apply. Also not sent: App Store and RevenueCat sandbox purchases, refunds, [web purchases](/sdk/revenue/) (your checkout's pixel may already have reported them), a paid event with no known currency, a trial or subscription bought before the install, and a purchase more than 167 hours old. A refund stops an event that is still waiting. Turning off auto-renew does not take the payment back: an event that is still waiting is still sent. A web trial or first subscription still counts as the install's first, so a later store one is not sent.
 
-While this is on, don't pick `StartTrial`, `Subscribe` or `Purchase` under **Send as**: installs would be counted with those events. The card does not stop you. And if your app or site already reports these events to this dataset, Meta counts both.
+Leave a row off if your app or site already sends its event to this dataset: Meta would count both.
 
 ## Test the connection
 
