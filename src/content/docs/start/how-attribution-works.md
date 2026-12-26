@@ -83,8 +83,8 @@ Only mobile web clicks of your account, from the same hashed IP (IPv6 at /64) an
 
 | Case | Window |
 |---|---|
-| The click carries a device model, the install carries one too, and the install is not on cellular data | 24 hours (`ATTRIBUTION_WINDOW_HOURS`) |
-| Everything else: a click without a model (iOS Safari sends none), or an install on cellular data | 2 hours (`ATTRIBUTION_LOW_ENTROPY_WINDOW_HOURS`), or the app's **Low-entropy attribution window** (1 to 720 hours), never longer than the 24-hour window |
+| The device model or the screen profile can be compared between the click and the install, and the install is not on cellular data | 24 hours (`ATTRIBUTION_WINDOW_HOURS`) |
+| Everything else: neither can be compared, or the install is on cellular data | 2 hours (`ATTRIBUTION_LOW_ENTROPY_WINDOW_HOURS`), or the app's **Low-entropy attribution window** (1 to 720 hours), never longer than the 24-hour window |
 
 The per-app window is the install's own app's: the app whose package or bundle ID the SDK reports, or the only app of a one-app account. An install is also only matched against clicks on its own app's links, and on links bound to no app. A store referrer has no window: one older than 30 days still matches, with the fraud flag `stale_referrer`. An app can turn the probabilistic match off (Apps, Advanced, **Probabilistic match**); its installs then use the deterministic signals only. A pasted link and Meta's referrer count for 7 days (the app's **Pasted-link, Meta and web sign-up window**, 1 to 720 hours). An older one opens the link's content in the app (routing) but earns no credit and carries `stale_clipboard` or `stale_meta`; an app that blocks those rules does not route it either.
 

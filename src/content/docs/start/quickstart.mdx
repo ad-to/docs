@@ -327,7 +327,7 @@ Working with a coding agent? [Set up in one sitting](/guides/automation-and-agen
            2. Install the app from the store and open it.
            3. `onAppInstalled` emits a verdict with `matched: true`, `matchSource: 'referrer'`, `referrerSource: 'google_play'` and `matchConfidence: 'guaranteed'`.
 
-           A debug build pushed with `flutter run` never went through the store, so there is no referrer. The server then falls back to the fingerprint, which needs the tap and the first launch to come from the same network within the window (24 hours with a device model, 2 hours otherwise). The deterministic path needs a Play (or internal testing track) install.
+           A debug build pushed with `flutter run` never went through the store, so there is no referrer. The server then falls back to the fingerprint, which needs the tap and the first launch to come from the same network within the window (24 hours when the device model or screen can be compared and the phone is not on mobile data, 2 hours otherwise). The deterministic path needs a Play (or internal testing track) install.
          </TabItem>
          <TabItem label="iOS">
            1. On the Apps page, turn on **iOS tap-to-store** under Advanced and save.
@@ -348,7 +348,7 @@ Working with a coding agent? [Set up in one sitting](/guides/automation-and-agen
            2. Install the app from the store and open it.
            3. `onAppInstalled` fires with `matched: true`, `matchSource: 'referrer'`, `referrerSource: 'google_play'` and `matchConfidence: 'guaranteed'`.
 
-           A development build installed with `npx expo run:android` never went through the store, so there is no referrer. The server then falls back to the fingerprint, which needs the tap and the first launch to come from the same network within the window (24 hours with a device model, 2 hours otherwise). The deterministic path needs a Play (or internal testing track) install.
+           A development build installed with `npx expo run:android` never went through the store, so there is no referrer. The server then falls back to the fingerprint, which needs the tap and the first launch to come from the same network within the window (24 hours when the device model or screen can be compared and the phone is not on mobile data, 2 hours otherwise). The deterministic path needs a Play (or internal testing track) install.
          </TabItem>
          <TabItem label="iOS">
            1. On the Apps page, turn on **iOS tap-to-store** under Advanced and save.
