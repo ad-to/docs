@@ -1,11 +1,11 @@
 ---
 title: Reports
-description: The Reports screen compares chosen links, or whole link groups of any size, side by side over a period, with filters such as country and platform, a chart with a line per link, a table, a split by any dimension, CSV, and saved reports the team can open again.
+description: The Reports screen compares chosen links, whole link groups or campaigns side by side over a period, with filters such as country and platform, a chart with a line per link, a table, a split by any dimension, CSV, and saved reports the team can open again.
 sidebar:
   order: 2
 ---
 
-The Reports screen, at https://dashboard.adto.app/dashboard/reports, compares the links you choose. Its intro reads "Compare links side by side: pick the links, a period and filters such as country or platform, and save the report to open it again with fresh numbers." A report is saved under a name, and opening it again runs it on fresh numbers. The links list's **Compare** opens a report too (see [Links](/dashboard/links/#compare)).
+The Reports screen, at https://dashboard.adto.app/dashboard/reports, compares the links or the campaigns you choose. Its intro reads "Compare links or campaigns side by side: pick them, a period and filters such as country or platform, and save the report to open it again with fresh numbers." A report is saved under a name, and opening it again runs it on fresh numbers. The links list's **Compare** opens a report too (see [Links](/dashboard/links/#compare)).
 
 ## The list
 
@@ -14,16 +14,18 @@ The list shows each saved report you may see:
 | Column | What it shows |
 |---|---|
 | **Report** | Its name, which opens it, and **Private** when only its creator sees it |
-| **Links** | How many links it compares, or its groups, such as `1 group` or `2 groups + 3` |
+| **Compares** | What it compares, such as `12 links`, `3 campaigns`, `1 group` or `2 groups + 3 links` |
 | **Period** | Its period, such as **Last 30 days** |
 | **Made by** | **You**, or the teammate's email |
 | **Changed** | When it was last saved |
 
-**New report**, in the top bar, opens an empty one, as does **Report** in the **Create** menu at the top of every dashboard page. On Free and Starter, a count such as `2 of 3 saved` shows how many reports the plan keeps (Free 3, Starter 10; Growth and Scale any number). With the plan's reports all saved, a notice says so. Comparing links without saving still works.
+**New report**, in the top bar, opens an empty one, as does **Report** in the **Create** menu at the top of every dashboard page. On Free and Starter, a count such as `2 of 3 saved` shows how many reports the plan keeps (Free 3, Starter 10; Growth and Scale any number). With the plan's reports all saved, a notice says so. Comparing without saving still works.
 
 ## A report
 
 ### What it compares
+
+A report compares **Links** or **Campaigns**, chosen under **Comparing**. A saved report keeps one of the two. Switching keeps your other choice while the page is open, and a note says so; saving stores only the kind shown.
 
 **Links.** A report compares up to 100 links you choose one by one, and up to 20 whole [link groups](/dashboard/links/#groups) of any size. **Choose links** opens a list of the account's links with a search by slug, name, label, campaign or group, and these shortcuts:
 - **Top 10 by installs** and **Top 10 by clicks**, over the last year, temporary links included;
@@ -34,6 +36,13 @@ A group is read each time the report runs: a link added to the group later is in
 
 Temporary links are listed too. **Show deleted links** adds deleted ones, which keep their numbers. A link chosen one by one shows as a chip with its colour on the chart; a group shows as a dark chip. × removes either.
 
+**Campaigns.** A report compares up to 100 campaigns. A campaign is a platform and a name, so one name on Meta and on TikTok is two campaigns, each shown with its platform's mark. It includes the campaigns an ad network reports for installs that no AdTo link brought. **Choose campaigns** lists the campaigns of the last year with their installs, with:
+- **Top 10 by installs**;
+- a button for each platform you have, to list only those;
+- a search by name or platform.
+
+[How AdTo reads a campaign](#how-adto-reads-a-campaign) says where the platform and the name come from.
+
 **Period:**
 - **Today** or **Yesterday**, charted by the hour;
 - **Last 7**, **30**, **90** or **365 days**, **This month** or **Last month**;
@@ -41,33 +50,46 @@ Temporary links are listed too. **Show deleted links** adds deleted ones, which 
 
 A preset is counted from the day the report runs, so a saved **Last 30 days** always shows the latest 30 days. The days follow the report's time zone, which is the zone of the person who made it (shown under its name), so everyone on the team sees the same numbers.
 
-**Metrics:** **Clicks**, **Installs** (new installs: first installs and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install)), **Reinstalls**, **App opens**, **Leads**, **Purchases** (purchases with positive revenue, including those later refunded), **Trials** ([free trials](/sdk/revenue/#free-trials) started), **Trial conversions** (trials that turned into a paid purchase, counted on the day of that payment), **Revenue** and **LTV** (net revenue to date per new install of the period). Click one to show or hide it; at least one stays on. A new report starts with **Clicks**, **Installs**, **App opens**, **Leads**, **Purchases**, **Trials** and **Revenue**. A saved report keeps the metrics it was saved with.
+**Metrics:** **Clicks**, **Installs** (new installs: first installs and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install)), **Reinstalls**, **App opens**, **Leads** (each person once, for the [app's lead event](/dashboard/apps/#lead-event), named beside the word), **Purchases** (purchases with positive revenue, including those later refunded), **Trials** ([free trials](/sdk/revenue/#free-trials) started), **Trial conversions** (trials that turned into a paid purchase, counted on the day of that payment), **Revenue** and **LTV** (net revenue to date per new install of the period). Click one to show or hide it; at least one stays on. A new report starts with **Clicks**, **Installs**, **App opens**, **Leads**, **Purchases**, **Trials** and **Revenue**. A saved report keeps the metrics it was saved with.
+
+**Add event**, after the metrics, adds any event your app, website or server sends, up to 10 in a report. The list shows the app's events with their counts, and you can choose several. Type to search, or type the exact name of an event that has not arrived yet. The events are added when the list closes; × removes one.
+
+Each event has two numbers:
+- **Times:** how often it happened in the period. If one person does it three times, it counts three times. It counts for a link the same way leads and purchases do.
+- **People:** how many different people did it. A person is the customer; without a customer ID, the install; without an install, the website visitor's tap. An event with none of these adds to the times only.
+
+People do not add up. Someone who did an event through two links is one person in each link's row and one person in the total, so the total can be smaller than the sum of the rows.
+
+You can also add the event that counts as a lead. The numbers differ: **Leads** counts each person once, the first time only, and the event counts every time.
 
 **Filters:** **Add filter** opens two pickers.
-- **The first picks what to filter:** platform, country, campaign, a UTM, city, OS version, channel, install store, or any other of [the analytics dimensions](/api/admin-api/#the-analytics-query). Type to search.
+- **The first picks what to filter:** campaign, ad platform, platform, country, a UTM, city, OS version, channel, install store, or any other of [the analytics dimensions](/api/admin-api/#the-analytics-query). Type to search.
 - **The second picks its values,** several at once. It lists the values seen in the last year, most taps first:
   - countries by name with their codes;
   - platforms as iOS, Android, Desktop and Other;
   - **Not set** for links that carried no value.
 
-  For a value not seen yet, such as a campaign about to start, type it in. **Done** closes the list; **Add** applies the filter.
+  For a value not seen yet, such as a `utm_campaign` about to start, type it in. A **Campaign** or **Ad platform** is picked from the list. **Done** closes the list; **Add** applies the filter.
 
 A filter keeps only the values chosen. Click its chip to change it; × removes it. A filter made through the API can leave values out instead; its chip then reads "not".
 
-**Split the links by**, a picker of the same dimensions, adds a table of each link split by one dimension, such as platform or country. **Sign-up method** splits what a customer did, such as leads, purchases and revenue, by how that customer first signed up, with **Unknown** for the rest; clicks, installs, opens and LTV show **—**.
+**Split by**, a picker of the same dimensions, adds a table of each link or campaign split by one dimension, such as platform or country. A campaign report cannot be split by campaign. **Sign-up method** splits what a customer did, such as leads, purchases and revenue, by how that customer first signed up, with **Unknown** for the rest; clicks, installs, opens and LTV show **—**.
 
 ### What it shows
 
-- **Totals** show each metric over all the report's links. When you choose both clicks and installs, **Conversion** shows attributed new installs divided by clicks. With **Trials** shown, **Trial conversion** is the percent of the period's trials that have converted by now; against a previous period it changes in points.
-- **The chart:** one line per link for one metric; the tabs above it switch the metric. It draws the 10 links with the most of that metric; the others are grey on the chips and the table, and a note gives their sum.
+A report of campaigns shows the same, with a line and a row per campaign where this says link. A campaign with no AdTo link has no clicks, so it has no **Conv.** either; a line under the table says so. A new campaign report charts installs first. In **CSV** a campaign is two columns, `platform` and `campaign`, and `campaign_name` when a name is known for an ID. See also [Spend](#spend).
+
+- **Totals** show each metric over all the report's links. When you choose both clicks and installs, **Conversion** shows attributed new installs divided by clicks. With **Trials** shown, **Trial conversion** is the percent of the period's trials that have converted by now; against a previous period it changes in points. An event shows its times, with its people below.
+- **The chart:** one line per link for one metric; the tabs above it switch the metric. It draws the 10 links with the most of that metric; the others are grey on the chips and the table, and a note gives their sum. For an event it draws the times.
 - **The table:** one row per link with each metric, **Conv.**, **Trial conv.** (with Trials shown) and **Share** (the link's part of the first metric that adds up across links; LTV, an average per install, has none, so a report of LTV alone has no Share).
   - Click a metric header to sort by it. The calculated rate and share columns do not sort.
+  - An event's column shows its times, with its people below, and sorts by times.
   - Shading marks the larger numbers in each column.
   - The last row totals every link.
   - A link with nothing in the period shows zeros.
 - **By {dimension}:** the split, each link's rows together. It draws the first 1,000 rows; **Show all** draws the rest, and its own **CSV** downloads every row.
 
-**CSV** downloads the table.
+**CSV** downloads the table. An event has two columns, its times and its people.
 
 ### The previous period
 
@@ -79,6 +101,24 @@ The totals, chart and table compare your dates with the same number of days imme
 - **The table** shows changes under each metric and in the totals row. Hover over a change for the previous value. A metric that went from zero to a nonzero value reads **new**. Two zeros show no change label. **Conv.** and **Share** show percentage points when both rates are available. A missing denominator gives no rate. The split by dimension has no comparison.
 
 If the previous period starts before the data your account keeps, a note above the totals warns that the comparison may be incomplete.
+
+### How AdTo reads a campaign
+
+The **name** is the first of these:
+1. the campaign of the [ad network](/api/clicks-and-installs/#ad-networks) that has the install (its name, else its id);
+2. the tap's `utm_campaign`, unless it is blank or a placeholder the ad platform never filled in, such as `{{campaign.name}}` or `__CAMPAIGN_NAME__`;
+3. the link's **Campaign**, or the tap's `adto_campaign`.
+
+The **platform** is the first of these:
+1. the ad network that has the install (Apple Ads or Meta);
+2. a click id only ads set on the tap: `gclid`, `gbraid` and `wbraid` mean Google, `ttclid` TikTok, `sccid` Snapchat, `twclid` X, `li_fat_id` LinkedIn;
+3. a known `utm_source`, in any case, such as `fb`, `ig`, `an` or `meta` for Meta, `google` or `youtube` for Google, `tiktok`, `snapchat`, `twitter`, `linkedin` or `apple_search_ads`;
+4. Meta, when the tap has an `fbclid` and no `utm_source`;
+5. else the `utm_source` itself, such as `newsletter`, or **Other** when there is none.
+
+`utm_medium` plays no part, so one campaign tagged `fb`, `ig` and `an` is one campaign on Meta.
+
+A campaign that some ads tag by its ID and others by its name is one campaign, `<platform>:<ID>`, once AdTo has the ID and the name: from your ad account for Meta, or from an [imported spend file](#import-spend). A name that two campaigns share stays apart from both. A Meta ID shows the campaign's name once AdTo knows it.
 
 ### Saving and sharing
 
@@ -93,3 +133,51 @@ If the previous period starts before the data your account keeps, a note above t
 - **Only the creator** changes who sees one.
 
 The numbers come from the same queries as the Overview's [Breakdown](/dashboard/overview/), so they agree with it for the same period and filters. A period that starts before the data your account keeps says so above the totals.
+
+## Spend
+
+A report of campaigns shows what they cost. There is nothing to switch on: **Spend** appears when a compared campaign is Meta's and AdTo reads its spend from an ad account you selected when you [connected Meta](/guides/send-installs-to-meta/), or when you have [imported spend](#import-spend) and a compared campaign has a name. A report of links has none, because one campaign can use many links.
+
+Spend is the first column, and the table starts with the most spent. These columns come with it:
+
+| Column | Shown with | What it is |
+|---|---|---|
+| **Cost / install** | Installs | Spend ÷ new installs. AdTo counts only the installs it can credit to the campaign, so this can be higher than the cost the ad network shows |
+| **Cost / lead** | Leads | Spend ÷ leads, for the [lead event](/dashboard/apps/#lead-event) |
+| **Cost / trial** | Trials | Spend ÷ free trials, in an account that has had a trial |
+| **ROAS** | Revenue | Revenue from new installs ÷ spend |
+| **Cost / paying customer** | Revenue | Spend ÷ people who installed in the period and have paid so far |
+| **Revenue from new installs** | Revenue | Revenue so far from people who installed in the period, also when they paid after it |
+
+Revenue here has refunds taken off, but not store fees. Amounts are in your account's currency.
+
+- A number that is not known shows **—**, with the reason on hover, never 0. When only some campaigns have a known spend, a line under the table says how many, and costs and ROAS use only those.
+- A campaign's cost counts from the first day AdTo saw something from it, such as a tap or an install.
+- Spend is by day and by campaign. The chart has no spend by the hour, the split by another dimension has none, and a filter by anything but campaign or ad platform leaves it unknown.
+- A campaign's results are what AdTo credits to it, so they can differ from what the ad network shows.
+
+### Import spend
+
+For networks AdTo doesn't read spend from, such as TikTok, Snapchat, Google Ads, Apple Ads or X, upload what your campaigns cost. Open a report, choose **Campaigns** under **Comparing**, and choose **Import spend**. Members and owners can import.
+
+The file is a CSV (UTF-8) with these columns, in any order:
+
+| Column | Value |
+|---|---|
+| `day` | `YYYY-MM-DD` |
+| `network` | For example `TikTok` or `Google Ads` |
+| `campaign_id`, `campaign_name` | At least one. Use IDs where you can, because names can change |
+| `spend` | A number with a dot, such as `1234.56` |
+| `currency` | ISO code, such as `USD` |
+
+If a spreadsheet turned your IDs into numbers like `1.2E17`, or replaced their last digits with zeros, export the file from the ad network again and open the ID column as text. If an ID really ends in 00, leave `campaign_id` empty and give the name.
+
+A file can be up to 1 MB and 10,000 lines. If any line is wrong, nothing is imported. AdTo keeps up to 100 imports, so import longer periods in one file.
+
+For each network, the days from the first to the last one in the file count as imported. A campaign with no line on one of those days spent nothing, unless an earlier import has it. Put all your ad accounts of a network in one file. Before you import, the preview lists campaigns from earlier files that this one leaves out.
+
+A day counts once it is imported after it ended, by the date where you choose the file. Export the file after its last day ended in your ad account's time zone. A line for today shows as spend so far, only for today, so import that day again once it is over. A line imported before its day ended stays unknown until you import it again.
+
+A campaign's cost counts from the first day AdTo saw a tap or an install of it. A campaign with none yet is not counted. If a report covers a day that no file covers, its spend shows as unknown. Today is the exception: a longer period shows spend up to yesterday but counts today's installs, so its costs read a little low.
+
+Importing a day again replaces the older value. Deleting an import brings the older value back. Campaigns match by ID, or by a name that only one campaign on that network has. If AdTo reads your Meta spend, leave Meta out of the file: those lines are refused.

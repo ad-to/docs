@@ -82,7 +82,7 @@ Counts use the server's own timestamps, so an install counts in the window in wh
 | **Reinstalls** | `on a device that had the app before` | Reinstalls reported in the window: the server had seen the device install the app before, or the SDK found its own first-install date on the device. They go through the same matching as any other install and are counted here instead of under Installs. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) is the exception: it counts under Installs, not here. |
 | **Conversion** | `attributed installs ÷ clicks` | Attributed new installs divided by clicks, as a percentage with one decimal. Organic installs had no tap to convert, so they are left out. |
 | **Revenue** | `tracked conversions` | Net revenue of the window: purchases minus refunds, each converted into your revenue currency (Settings) with the exchange rate of its day. Amounts whose rate is not known yet count as 0 until the daily conversion run. |
-| **Leads** | `signup events` | Events whose type is `lead`. The automatic signup lead is recorded only on a first install, never on a reinstall (one that counts as a new install included) or an app update, so existing users signing in after an update do not count. |
+| **Leads** | `each person once` | People who sent the [app's lead event](/dashboard/apps/#lead-event) for the first time in the window. The tile names the event, as in **Leads (signup)**, and its menu links to the setting. With `signup`, the automatic signup lead is recorded only on a first install, never on a reinstall (one that counts as a new install included) or an app update, so existing users signing in after an update do not count. |
 | **Trials** | `free trials started · {n} paid this period` | [Free trials](/sdk/revenue/#free-trials) started in the window, linked or not. "Paid this period" counts the trial conversions paid in the window, whenever their trial began. A second line gives the percent of the window's trials that have converted so far, so it grows as the trials end. Not shown by default; pick it with the pencil. |
 | **Opens** | `link re-opened the installed app` | App opens in the window: times a link opened an already installed app, as reported by the SDK. |
 | **Referrals** | `referred users who signed up` | Referrals recorded in the window whose referred user signed up (status `converted`). See [Referral programs](/guides/referral-programs/). |
@@ -105,21 +105,28 @@ Empty state, over the chart: "Nothing in this window. Try a longer range.", or "
 
 ### Installs by campaign
 
-One row per campaign: its full name, its new installs, and a bar of new installs and, lighter, reinstalls. The line under the bar names the ad network, the conversion rate (new installs ÷ clicks; left out for a bucket with no clicks), the reinstalls and the installs flagged for fraud, each when there is one.
+One row per campaign and platform: the platform's mark, the full name, its new installs, and a bar of new installs and, lighter, reinstalls. The line under the bar names the ad network when the platform's mark does not already say it, the conversion rate (new installs ÷ clicks; left out for a bucket with no clicks), the reinstalls, what the campaign [spent](/dashboard/reports/#spend) and the cost per install where AdTo knows them, and the installs flagged for fraud, each when there is one.
 
-- Each attributed install is grouped by the `utm_campaign` query parameter of the click it was matched to. `(direct)` collects matched clicks that carried no `utm_campaign`. A reinstall counts under a campaign only when a new tap won it; one routed to its first install's click is `Organic`.
+- Each attributed install is grouped by the platform and campaign of the click it was matched to, read as [Reports reads a campaign](/dashboard/reports/#how-adto-reads-a-campaign): the click's `utm_campaign`, else the link's **Campaign**. One name on two platforms is two rows. `(direct)` collects matched clicks that carried neither. A reinstall counts under a campaign only when a new tap won it; one routed to its first install's click is `Organic`.
 - `Organic` collects installs that were not matched to any click. It has 0 clicks, so it never shows a conversion rate.
-- An install an [ad network](/api/clicks-and-installs/#ad-networks) has counts under that network's campaign instead of `Organic`. The network has it when Apple Ads attributed it or Meta's install referrer named the ad. The bar is named for the campaign, or for its id when there is no name (Apple Ads sends ids only), or `(none)` when the network named no campaign. It has 0 clicks, and the line under its bar names the ad network.
-- Clicks are grouped by their own `utm_campaign`, so a campaign with clicks but no installs still appears, with a bar of 0.
-- Conversion per bucket is new installs ÷ clicks, one decimal.
-- The list shows the top 8 buckets, sorted by new installs, then reinstalls.
+- An install an [ad network](/api/clicks-and-installs/#ad-networks) has counts under that network's campaign instead of `Organic`. The network has it when Apple Ads attributed it or Meta's install referrer named the ad. The campaign is its name, or its id when there is no name (Apple Ads sends ids only), or **No campaign** when the network named none. It shares a row with the links' clicks and installs of the same platform and name.
+- Clicks are grouped the same way by their own platform and campaign, so a campaign with clicks but no installs still appears, with a bar of 0.
+- Conversion per bucket is new installs from a link ÷ clicks, one decimal.
+- The list shows the top 8 buckets, sorted by new installs, then clicks.
+- A Meta campaign with iPhone taps also shows what App Store Connect calls it, as **App Store:** and the name, when the app has a [provider token](/dashboard/apps/#app-store-campaign-counts).
 - A row adds **flagged for fraud** when any: new installs from a tap on that campaign that tripped a [fraud rule](/start/fraud-rules/), whether credited or not. An install whose credit a blocked rule withheld is counted under `Organic` for installs but under its tap's campaign here, so a campaign that only draws fraud still shows it. If an ad network has the withheld install, its installs count under the network instead of `Organic`. A flagged install with no tap counts under its ad network's campaign, else `Organic`.
 
-This chart reads the `utm_campaign` parameter on the URL people tapped. It does not read the **Campaign** field in a link's Tracking section, nor `adto_campaign`. Those values are stored on the click and returned to the app, but they do not feed this chart. See [URL parameters](/links/url-parameters/).
+See [URL parameters](/links/url-parameters/) for the values a tap carries.
+
+#### Names of Meta campaigns
+
+Links in Meta ads often carry IDs: `utm_campaign={{campaign.id}}`, `utm_term={{adset.id}}`, `utm_content={{ad.id}}`. With an app [connected to Meta](/guides/send-installs-to-meta/#connect-to-meta) and your ad account selected in Meta's dialog, AdTo reads the names and shows them with the ID beside them, for past and new taps. They show here, in the chart's comparison, in Breakdown, filters and reports, on a customer's page and in an install's details.
+
+The ID stays the value: two campaigns with one name are two rows, and filters, CSV files, webhooks and the API keep the ID. An ID without a name yet shows as it is. New IDs usually get their name within 30 minutes; a long history takes longer, the campaigns with the most taps first. A campaign renamed at Meta gets its new name within about a week.
 
 ### Installs by source
 
-The same grouping, using `utm_source` instead of `utm_campaign`, with no top-8 limit: the first 8 show, and **Show all** lists the rest. Rows have no conversion rate. An install an ad network has counts under the network's name, **Apple Ads** or **Meta**. That bar stays separate even when a link's `utm_source` has the same name.
+The clicks and installs grouped by the tap's `utm_source`, with no top-8 limit: the first 8 show, and **Show all** lists the rest. Rows have no conversion rate. An install an ad network has counts under the network's name, **Apple Ads** or **Meta**. That bar stays separate even when a link's `utm_source` has the same name.
 
 ### Top referrers
 
@@ -131,7 +138,7 @@ Empty state: "No clicks in this window."
 
 ## Breakdown
 
-On the **Sources** tab, under the charts, **Breakdown** puts every metric side by side for one dimension: clicks, installs (new installs), reinstalls, conversion, opens, leads, revenue and LTV (the net revenue to date of the window's new installs, per install: what an install from that source has been worth so far; app revenue only, since a website purchase has no install), per link, campaign, country, platform, OS, language, referrer, channel (the referrer and UTM values read as one source: search, social, AI assistant, email and so on, listed under [the analytics query](/api/admin-api/#the-analytics-query)), UTM value, app version, match source, ad network and ad network campaign (the network that has the install, as on [Installs](/dashboard/installs/)), install store (the App Store, Google Play or another Android store), install source (what Google Play says brought an Android install: Instagram, a Google search, Gemini, an ad), routing rule (to compare A/B variants), page button (the button a visitor took on a link page), event source (the app, the website through `adto.js`, or a store) or sign-up method (how the customer first signed up) (the **By** menu). It covers the range selector's window, cut into days in your browser's time zone, and loads on its own rather than on the minute refresh.
+On the **Sources** tab, under the charts, **Breakdown** puts every metric side by side for one dimension: clicks, installs (new installs), reinstalls, conversion, opens, leads, revenue and LTV (the net revenue to date of the window's new installs, per install: what an install from that source has been worth so far; app revenue only, since a website purchase has no install), per link, campaign (a platform and a name, as in [Reports](/dashboard/reports/#how-adto-reads-a-campaign)), ad platform, link campaign (the link's **Campaign** field), country, platform, OS, language, referrer, channel (the referrer and UTM values read as one source: search, social, AI assistant, email and so on, listed under [the analytics query](/api/admin-api/#the-analytics-query)), UTM value, app version, match source, ad network and ad network campaign (the network that has the install, as on [Installs](/dashboard/installs/)), install store (the App Store, Google Play or another Android store), install source (what Google Play says brought an Android install: Instagram, a Google search, Gemini, an ad), routing rule (to compare A/B variants), page button (the button a visitor took on a link page), event source (the app, the website through `adto.js`, or a store) or sign-up method (how the customer first signed up) (the **By** menu). It covers the range selector's window, cut into days in your browser's time zone, and loads on its own rather than on the minute refresh.
 
 - Click a value to keep only it. A chip appears above the table, "Country is GB"; click another value to add it to the chip.
 - Hover a row and click **−** to leave that value out instead: "Country is not US". A chip keeps values or leaves them out, not both; picking the other way for the same dimension replaces it.
@@ -242,8 +249,8 @@ Each bar is split into segments by the confidence the server assigned. Hover a s
 
 | Segment | Color | Hint | Meaning |
 |---|---|---|---|
-| **Guaranteed** | dark green | `install referrer, copied link or paste` | A deterministic signal named the click. Credited. |
-| **High** | light green | `fingerprint, corroborated and unique — credited` | The fingerprint found one clearly best click. Credited. |
+| **Guaranteed** | dark green | `install referrer, copied link or paste naming a recorded tap` | A deterministic signal named a click AdTo recorded. Credited. |
+| **High** | light green | `fingerprint, corroborated and unique, or a referrer or paste naming a tap with no record — credited` | The fingerprint found one clearly best click, or a deterministic signal named a click AdTo has no record of (flagged [`unrecorded_tap`](/start/fraud-rules/#unrecorded-taps)). Credited. |
 | **Medium** | amber | `routed to the link, not credited` | The fingerprint found a plausible click. The app receives the deep-link route, but the install does not count as attributed. |
 | **Low** | light gray | `two devices tied on different links, or contradicted — nothing` | A tie between taps on different links, or a contradiction. No route, no credit. |
 | **No candidate** | near white | `no click from this network in the window` | Installs the server assigned no confidence to: no click from the same network within the window, or an install that skipped matching (app updates, replayed signals). |
@@ -337,7 +344,7 @@ These differences are by design. Knowing them saves you from chasing phantom dis
 - **Conversion above 100%.** A click before the window can lead to an attributed install inside it. Organic installs do not count toward Conversion.
 - **Revenue.** Net of refunds and converted into one currency, here and on the Links and Customers screens. A purchase in a currency whose rate has not arrived yet counts as 0 until the next daily run.
 - **Summary chart and tiles.** The chart reads the raw rows, as Breakdown does, and the tiles the daily rollups, so they can differ the way [Breakdown](#breakdown) and the tiles do.
-- **Campaign and source charts.** They read `utm_campaign` and `utm_source` from the tapped URL, never the link's Tracking fields.
+- **Campaign and source charts.** The source chart reads `utm_source` from the tapped URL. The campaign chart reads `utm_campaign`, and the link's **Campaign** field only when the tap has no `utm_campaign`.
 - **Recent events.** Always the latest 12, whatever the range.
 - **Per-link numbers.** The [Links](/dashboard/links/) screen shows lifetime totals, so its columns do not match a 7-, 30- or 90-day Overview.
 - **Fraud counts.** New installs only, in the total and in each rule's chip.

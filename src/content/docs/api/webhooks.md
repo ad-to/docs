@@ -283,7 +283,8 @@ When a new customer came through a referral link (or a tap whose URL named a ref
 ## Delivery and retries
 
 - The first attempt is sent right after the work that caused it; it never delays the response to the app or the API call. A request that produces more than 25 deliveries (a large event batch or bulk create) sends the first 25 at once and the rest with the next run of the minute job.
-- A delivery succeeds on any 2xx answer. A non-2xx answer, a network error or no answer within 10 seconds is a failure, logged with the status and the first 500 characters of the response.
+- A delivery succeeds on any 2xx answer. A non-2xx answer, a network error or no answer within 10 seconds is a failure, logged with the status and the first 500 characters of the response. Only the status decides: AdTo reads the start of the response body for the log and no more, so keep it short.
+- An attempt whose result AdTo could not record (its server restarted in the middle) counts as a failed one and is retried on the same schedule. The log shows `No result was recorded for this attempt`. Your endpoint may have handled it, so deduplicate on `event_id`.
 - Failures are retried by a job that runs every minute: 1 minute, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 12 hours after the previous attempt, then daily. After the 13th attempt, about 6 days in, the delivery is marked failed. A receiver that is down for days loses nothing.
 - Each webhook keeps a failure streak, from its first failed attempt since its last delivery. The streak works by time, not by count, so a busy receiver that is down for a minute stays on:
   - **After an hour** of the streak, the account owner is emailed once.

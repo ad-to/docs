@@ -31,7 +31,7 @@ await adto.identify(
 
 ### Signup leads
 
-There is no lead call. The server records a `lead` event named `signup` automatically on the first identify of a **new** customer whose install is at most 30 days old and is neither a reinstall (one that counts as a new install after a long absence included) nor an app update (a lead per customer at most). Users identified for the first time on an older install are existing users and are not counted. Neither are existing users who update into your first build with the SDK: the SDK reports that install as an app update (`install_state: "update"`), which the Overview counts on its own, outside Installs. The Overview's Leads number and the per-link leads come from these events.
+There is no lead call. The server records a `lead` event named `signup` automatically on the first identify of a **new** customer whose install is at most 30 days old and is neither a reinstall (one that counts as a new install after a long absence included) nor an app update (a lead per customer at most). Users identified for the first time on an older install are existing users and are not counted. Neither are existing users who update into your first build with the SDK: the SDK reports that install as an app update (`install_state: "update"`), which the Overview counts on its own, outside Installs. With the default [lead event](/dashboard/apps/#lead-event), `signup`, the Overview's Leads number and the per-link leads come from these events. An app can name any other event of its own instead, and leads then count the people who sent it, each once.
 
 ## Conversions
 
@@ -115,7 +115,7 @@ Each queued event carries a `client_timestamp` (device clock, ISO 8601), a `clie
 | `currency` | truncated to 8 characters, upper-cased |
 | `client_timestamp` | truncated to 64 characters |
 
-The SDK only produces `identify`, `conversion` and `custom` events (`lead` is accepted by the API but never sent by the SDK). The rate limits of the API (3000 requests per minute per account, 60 per minute per device, 600 per minute per account and IP) apply; a 429 keeps the batch queued and the SDK retries on the next tick. See [Events and attribution](/api/events-and-attribution/) for the wire format.
+The SDK only produces `identify`, `conversion` and `custom` events (`lead` is accepted by the API but never sent by the SDK). The rate limits of the API (3000 requests per minute for the account's SDK keys together, 60 per minute per device, 600 per minute per account and IP) apply; a 429 keeps the batch queued and the SDK retries on the next tick. See [Events and attribution](/api/events-and-attribution/) for the wire format.
 
 ## How events reach a link
 

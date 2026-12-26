@@ -12,7 +12,7 @@ Every entry describes what the hosted service and the SDK do today. Where a dash
 
 Start on the Overview page. The "Match confidence & referrer health" panel shows credited installs, Android referrer coverage (amber when more than 5 % are missing), fingerprint accuracy from the shadow match, click-to-install latency, a confidence bar per platform and the "Install referrer reads" chips. It counts reinstalls and app updates, so its totals differ from the Installs KPI. See [Overview](/dashboard/overview/).
 
-The confidence hover texts are: Guaranteed `install referrer, copied link or paste`; High `fingerprint, corroborated and unique — credited`; Medium `routed to the link, not credited`; Low `ambiguous or contradicted — nothing`; No candidate `no click from this network in the window`.
+The confidence hover texts are: Guaranteed `install referrer, copied link or paste naming a recorded tap`; High `fingerprint, corroborated and unique, or a referrer or paste naming a tap with no record — credited`; Medium `routed to the link, not credited`; Low `two devices tied on different links, or contradicted — nothing`; No candidate `no click from this network in the window`.
 
 ### Read the referrer status chips
 
@@ -20,7 +20,7 @@ Each chip is the result of the SDK's install-referrer read on Android. Amber chi
 
 | Chip | Value | Meaning | What to do |
 |---|---|---|---|
-| referrer delivered | `ok` | The store handed back a referrer. If it carried `adto_click`, the install is matched at `guaranteed`. If not, the install came through the store without an AdTo redirect and the ladder moved on. | Nothing, unless `ok` installs are organic: check that the tap went through a tagged store URL (below). |
+| referrer delivered | `ok` | The store handed back a referrer. If it carried `adto_click`, the install is matched at `guaranteed`, or at `high` when AdTo has no record of that tap. If not, the install came through the store without an AdTo redirect and the ladder moved on. | Nothing, unless `ok` installs are organic: check that the tap went through a tagged store URL (below). |
 | store reported organic | `organic` | Google Play returned its organic marker or an empty referrer. The install did not come through a tagged store link. | Check the path the tap took. The QR page's store buttons are untagged, a custom iOS or Android URL for phones without the app, or an `adto_redirect`, to a non-store host is never tagged, and custom vivo store URLs are never tagged. |
 | store too old for the API | `feature_not_supported` | The Play Store on the device does not support the Install Referrer API. Final. | Nothing. The fingerprint still runs. |
 | store service unavailable | `service_unavailable` | No connection to the Play Store service after up to three connection attempts, 3 seconds apart. | The SDK asks again on up to five later launches and sends a late claim; `onAppInstalled` emits the upgraded verdict. |
@@ -37,7 +37,7 @@ Each chip is the result of the SDK's install-referrer read on Android. Amber chi
 ### The click was never recorded
 
 - Bots and link unfurlers get the [preview page](/links/social-previews-and-qr/#who-gets-the-preview-page) and record no click. On a `GET`, [named ad reviewers and visitor fetchers](/links/how-a-tap-is-routed/#when-the-click-is-recorded) such as Google's Read Aloud take the visitor's route even if they match a bot rule. They record no click either. A plain `curl` user agent matches neither list.
-- Hint-less Chromium: the first request from a mobile Chromium browser that sends `Sec-CH-UA-Mobile: ?1` without a `Sec-CH-UA-Model` header, has no `Build/` token in its user agent and no in-app marker, gets a 302 with `Critical-CH` and records nothing. Chrome retries with the hint and the retry records the click. A client that never retries leaves no click row. The install can still be matched: the Play and OEM store referrers carry `adto_l=<username>/<slug>`, and the server synthesizes the click from it. With the mobile interstitial on, the same happens through a one-shot self-redirect carrying `?_ch=1`.
+- Hint-less Chromium: the first request from a mobile Chromium browser that sends `Sec-CH-UA-Mobile: ?1` without a `Sec-CH-UA-Model` header, has no `Build/` token in its user agent and no in-app marker, gets a 302 with `Critical-CH` and records nothing. Chrome retries with the hint and the retry records the click. A client that never retries leaves no click row. The install can still be matched: the Play and OEM store referrers carry `adto_l=<username>/<slug>`, and the server synthesizes the click from it. Such an install is credited at `high` confidence with the fraud flag [`unrecorded_tap`](/start/fraud-rules/#unrecorded-taps). With the mobile interstitial on, the same happens through a one-shot self-redirect carrying `?_ch=1`.
 - In-app browsers (Facebook, Instagram and WebViews on Android) never take the hint path and never get the intent bounce. They get a plain 302 to the tagged store URL, so referrer attribution still works for them.
 - The demo seed's installs carry no IP hash and never fingerprint-match. Its attributed installs are all Android referrer matches and its organic ones all iOS. Do not judge the fingerprint with the demo account.
 
@@ -110,9 +110,9 @@ Start with the [AASA validator](https://adto.app/tools/aasa-validator). It check
 
 | Limit | Scope | Behavior |
 |---|---|---|
-| 3000 per minute | The account | `{"error":{"code":"rate_limited","message":"Rate limit exceeded"}}` with `Retry-After` |
+| 3000 per minute | The account key, or the account's SDK keys together: two separate allowances | `{"error":{"code":"rate_limited","message":"Rate limit exceeded"}}` with `Retry-After` |
 | 60 per minute | A `device_id` (SDK calls) | Same |
-| 600 per minute | The account plus the caller's IP, for calls without a `device_id` (every link call from a script) | Same |
+| 600 per minute | The account plus the caller's IP, for calls with an SDK key. The account key has no limit per IP | Same |
 | 120 per minute | The interstitial beacon `POST /_/collect`, per IP | 429 with an empty body; this limiter also returns 429 when its database write fails |
 | 5 per hour | The contact form, per IP | `Too many messages — try again later`, no `Retry-After` |
 

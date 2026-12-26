@@ -22,7 +22,7 @@ AdTo runs a [Model Context Protocol](https://modelcontextprotocol.io) server at 
 
 - **Transport:** Streamable HTTP. Every answer is plain JSON. There is no session and no event stream, so `GET /mcp` answers 405.
 - **Sign-in:** add the server with no key and your browser opens to sign in to AdTo and approve it (OAuth with PKCE). Or send `Authorization: Bearer <account key>`. An SDK key also works, but only within its scopes and without the account tools marked below.
-- **Limits:** each MCP message counts once against the account's 3000 requests a minute. Each link or attribution tool then makes one API call, which counts again, exactly as the same call from a script would.
+- **Limits:** each MCP message counts once against the 3000 requests a minute of the key you use; a browser sign-in shares the account key's. Each link or attribution tool then makes one API call, which counts again, exactly as the same call from a script would.
 
 Connect Claude Code:
 
@@ -75,7 +75,7 @@ Other clients take the same two values, the URL and the `Authorization` header, 
 | `overview` | The Overview page numbers for the last N days: clicks, visitors, new installs (first installs and reinstalls after a long absence), the other reinstalls, conversion, revenue, leads, opens and referrals, each with the previous value and relative change up to the same UTC time, plus campaigns, sources, countries, devices and fraud flags. Account key only. |
 | `attribution_quality` | Match sources and confidence per platform, referrer health, click-to-install latency, SDK versions, and how each fingerprint signal compared on installs a deterministic signal decided (`signal_check`). Account key only. |
 | `retention` | Day 1, 7 and 30 retention and weekly cohorts, optionally of one link, campaign or platform. Account key only. |
-| `analytics` | Clicks, new installs, reinstalls, opens, leads and revenue over a window, by day (by hour for `24h`), by one or two dimensions, or as totals, with filters that keep or drop values. The [analytics query](/api/admin-api/#analytics) as a tool. Account key only. |
+| `analytics` | Clicks, new installs, reinstalls, opens, leads and revenue over a window, by day (by hour for `24h`), by one or two dimensions, or as totals, with filters that keep or drop values. The [analytics query](/api/admin-api/#analytics) as a tool; for a campaign use `ad_campaign`, such as `meta:Summer`. Leads count each person once, for the app's lead event; answers name it in `lead_definition`. Account key only. |
 | `list_apps` | Your apps with their store and platform identifiers and the [Play campaign switch](/links/play-console-campaigns/) as a boolean, without secrets. Account key only. |
 | `create_app`, `update_app` | Register an app, or change some of its fields (bundle ids, store links, signing fingerprints, social preview), through [`/api/v1/apps`](/api/apps/); its well-known files are served at once. Account key only. |
 | `doctor` | [Check setup after each step](#set-up-in-one-sitting), including the latest test install and its credit. Read-only. Requires member or owner sign-in or the account key. |
@@ -279,9 +279,10 @@ Every key is always present. Temporary links return `click_count`, `metadata` an
 
 | Limit | Scope | Notes |
 |---|---|---|
-| 3000 per minute | The account | Shared with every app build that uses the key |
-| 600 per minute | The account plus your IP | Applies to every call without a `device_id`, so every link call from a script |
-| 60 per minute | A `device_id` | SDK calls only |
+| 3000 per minute | The account key | Shared by your scripts, servers and MCP clients, not by your apps |
+| 3000 per minute | The account's SDK keys together | Your apps' own allowance |
+| 600 per minute | The account plus the IP | Calls with an SDK key only |
+| 60 per minute | A `device_id` | Calls that name a device |
 
 A 429 returns `{"error":{"code":"rate_limited","message":"Rate limit exceeded"}}` with `Retry-After` set to the seconds left in the current minute window, at least 1. If the limiter's database is unavailable the request goes through. See [API overview](/api/overview/).
 

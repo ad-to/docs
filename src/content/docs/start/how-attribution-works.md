@@ -51,7 +51,7 @@ The server walks the signals in this order and stops at the first one that names
 Two rules hold throughout:
 
 - **One install per click.** A click credited to another device's install is skipped, and the ladder moves on to the next signal. Only when nothing later matches does the install end up organic with the fraud flag `click_reuse`. A click credited to an earlier install of the *same* device returns that install's verdict instead of creating a new one.
-- **A referrer is proof of the tap.** If the click row never existed (a tap whose click was lost, see [when the click is recorded](/links/how-a-tap-is-routed/)), the server creates it from the `adto_l=username/slug` part of the referrer and still credits the install deterministically.
+- **A referrer can stand in for the tap.** If the click row never existed (a tap whose click was lost, see [when the click is recorded](/links/how-a-tap-is-routed/)), the server creates it from the `adto_l=username/slug` part of the referrer and still credits the install. The match is then `high` instead of `guaranteed`, with the fraud flag [`unrecorded_tap`](/start/fraud-rules/#unrecorded-taps).
 
 When a deterministic signal decides, the fingerprint still runs in the background and records whether it would have picked the same click. That shadow match is the "Fingerprint accuracy" figure on the Overview.
 
@@ -61,8 +61,8 @@ The dashboard's **Match confidence & referrer health** panel explains each level
 
 | Level | Tooltip | `matched` | `routing` |
 |---|---|---|---|
-| Guaranteed | install referrer, copied link or paste | `true` | present |
-| High | fingerprint, corroborated and unique — credited | `true` | present |
+| Guaranteed | install referrer, copied link or paste naming a recorded tap | `true` | present |
+| High | fingerprint, corroborated and unique, or a referrer or paste naming a tap with no record — credited | `true` | present |
 | Medium | routed to the link, not credited | `false` | present, with `confidence: medium` |
 | Low | ambiguous or contradicted — nothing | `false` | absent |
 | No candidate | no click from this network in the window | `false` | absent |

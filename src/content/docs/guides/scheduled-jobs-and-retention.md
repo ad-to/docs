@@ -9,7 +9,7 @@ AdTo runs three scheduled jobs, on UTC time:
 
 | Expression | Fires | Runs |
 |---|---|---|
-| `* * * * *` | Every minute | Webhook retries, the installs waiting to go to Meta, the website actions waiting to go to TikTok, the check of Facebook and TikTok logins that are due, the delete of unfinished ones and the tokens still to end at Meta and TikTok, nothing else |
+| `* * * * *` | Every minute | Webhook retries, the installs waiting to go to Meta, the website actions waiting to go to TikTok, the check of Facebook and TikTok logins that are due, the delete of unfinished ones, the tokens still to end at Meta and TikTok and the names of Meta campaigns, ad sets and ads, nothing else |
 | `7 * * * *` | Every hour at :07 | Apple Search Ads retry, the daily rollups, webhook retries, the installs waiting to go to Meta, the actions waiting to go to TikTok, the check of Facebook and TikTok logins, the delete of unfinished ones, the tokens still to end at Meta and TikTok, unfinished large CSV exports, custom-domain checks, apps' store icons, unfinished Meta referrer backfills and, where there is a demo account, its data |
 | `17 3 * * *` | Daily at 03:17 UTC | The hourly list without the demo data, then the expired temporary links' delete, the deleted-link anonymization, the webhook, Meta and TikTok delivery-log purges, the renewal of Meta tokens that expire, the purge of old export files, device names, the quiet-source emails, the monthly active users count, the exchange rates and, once the rollups are done, the retention sweep |
 
@@ -120,6 +120,10 @@ UPDATE token_revoke_queue SET attempts = attempts + 1, next_at = <later> … AND
 ```
 
 Daily, `renewExpiringMetaTokens` exchanges a token that expires within 30 days for a new 60-day one, and records `app.meta_conversions_token_renewed` in the audit log. A paused connection's token is renewed too while the row still holds one, so a long pause for the dataset does not let it run out. A token that never expires, Meta's default, is never touched. Renewal saves the new token only if the connection still holds the token that was renewed, so a dataset pause can keep the renewal. If the connection was removed, or its token changed or was cleared, AdTo asks Meta to end the unused replacement, through the same queue.
+
+## Names of Meta campaigns, ad sets and ads (every trigger)
+
+`lookUpMetaNames` (`apps/worker/src/metanames.ts`) gives up to five connected apps a run their turn, and stops when it takes too long: no new app after 20 seconds, and no new question to Meta after 15 seconds of one app's turn. An app's turn comes every 30 minutes, every 10 while more is waiting, and at the next run after a new login. A turn looks through up to 10,000 of the account's new taps and, once those are done, up to 10,000 earlier ones, for IDs in `utm_campaign`, `utm_term` and `utm_content`, and asks Meta for at most 22 of them. An ID Meta does not know is asked about again after 1, 3, 7 and then every 30 days, and a name is read again after a week while its taps come in. Meta is asked for the login's ad accounts once a day, and every hour while it gives no list. A login that lists none and read no name yet has one small try a day, until it can read one. When Meta limits all of AdTo's calls (code 4), no app has a turn for an hour. Nothing Meta answers here pauses the connection or holds up an event.
 
 ## Website actions sent to TikTok (every trigger, and a daily purge)
 

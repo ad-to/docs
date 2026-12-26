@@ -20,12 +20,17 @@ Each rule is a plain comparison with a name, so every flag can be explained. The
 | `signing_cert_mismatch` | Unknown signing key | strong | Android: the app on the device is signed with a certificate that is none of the app's **SHA-256 fingerprints** on the Apps page: a modified or re-signed build. |
 | `install_velocity_ip` | Many installs, one network | moderate | At least 5 other installs (25 on cellular data) came from the same network in the 24 hours before this one. |
 | `click_storm_ip` | Tap flood | moderate | The matched tap's network sent more than 100 taps in the hour before it. Never for a tap through iCloud Private Relay, whose addresses many people share. |
+| `unrecorded_tap` | Unrecorded tap | moderate | A store referrer, pasted link or Meta referrer names a tap on one of your links that AdTo has no record of. The match is rated `high` instead of `guaranteed`. |
 | `stale_referrer` | Old store referrer | weak | The store referrer names a tap more than 30 days older than the first launch. |
 | `stale_clipboard` | Old pasted link | weak | A pasted link names a tap older than the app's [pasted-link, Meta and web sign-up window](/dashboard/apps/#advanced) (7 days by default). It routes the user but earns no credit. |
 | `stale_meta` | Old Meta referrer | weak | The same for Meta's install referrer. |
 | `click_reuse` | Reused tap | strong | A store referrer or pasted link names a tap another device's install already holds: a replayed signal. It never earns credit. |
 
-**Strong** rules have no honest explanation. **Moderate** ones trip on busy shared networks: an office, a university, a hotel. **Weak** ones mostly mean an old link.
+**Strong** rules have no honest explanation. **Moderate** ones have honest explanations: `install_velocity_ip` and `click_storm_ip` trip on busy shared networks (an office, a university, a hotel), and `unrecorded_tap` on a real tap whose record is missing. **Weak** ones mostly mean an old link.
+
+### Unrecorded taps
+
+The links AdTo sends to the stores carry the tap's id and the link's name, so an install can be credited to its link even when the tap itself was not recorded (a [QA tap marked no-track](/links/how-a-tap-is-routed/), for example). AdTo cannot tell such a tap from one that never happened. So it keeps the credit, rates the match `high`, and adds the flag. Block the rule if you would rather give no credit without a recorded tap: a few real installs may then count as organic, also one the fingerprint had credited before the referrer arrived. Installs stored before this rule existed keep their rating and flags.
 
 ### How the timing rules tell time
 
@@ -98,6 +103,7 @@ Testing trips the rules: an emulator, a reinstall seconds after a tap, a build i
 - **Not the website:** a sign-up on your website has no device ID, so the list does not cover the website's referral rules. A test sign-up in a browser the referrer used is flagged like any other.
 - **Who:** members see the list; only owners change it, as only owners choose the rules an app blocks. The live account and its [test environment](/dashboard/settings/#test-environment) each keep their own list, at most 100 devices.
 - **When the ID changes:** an Android ID differs between builds signed with different keys, so a debug build and the store build on one phone are two test devices. On iOS the SDK keeps the IDFV in the Keychain, so it survives a reinstall, unless the app sets `persistDeviceId: false` or the Keychain is reset (as `xcrun simctl keychain booted reset` does on the simulator). If a device starts getting flagged again, add the ID of its latest install. Erasing a device's data does not take it off the list.
+- **After an erase:** erase a test device and its next install counts as new, so you can test the whole flow again: matching, the lead, the referral and the verdict your app gets. This happens once per erase and per phone, not per app, and the reinstall after it is a reinstall again. It lasts 8 days and ends if you remove the device from the list. Add the device to the list before you erase it. On iOS the phone must send the same device ID after reinstalling, which it may not with `persistDeviceId: false`.
 
 ## Where you see flags
 
@@ -108,6 +114,6 @@ Testing trips the rules: an emulator, a reinstall seconds after a tap, a build i
 
 ## What the rules cannot catch
 
-The SDK key that signs requests ships inside your app, so anyone who extracts it can send requests that look like the SDK's, with any values they like. These rules catch abuse through the real SDK: emulators, modified or re-signed builds, sideloaded copies, device farms on one network, taps fired after a download began. They do not prove that a request came from a genuine device. Device attestation (Play Integrity, App Attest) is not part of AdTo yet.
+The SDK key that signs requests ships inside your app, so anyone who extracts it can send requests that look like the SDK's, with any values they like. These rules catch abuse through the real SDK: emulators, modified or re-signed builds, sideloaded copies, device farms on one network, taps fired after a download began. The rules do not prove that a request came from a genuine device. Device attestation (Play Integrity, App Attest) is not part of AdTo yet.
 
 The website's referral rules catch honest mistakes and simple cheating. They do not catch one real person with several real accounts, and a browser id is a cookie that anyone can clear. [What these rules cannot do](/guides/referral-programs/#what-these-rules-cannot-do) lists the limits and what to do about them.

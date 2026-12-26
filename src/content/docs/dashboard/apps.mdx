@@ -97,6 +97,16 @@ Section text: "The app's name and the web page links fall back to when the app c
 | **App name** | Placeholder `My App`. | Required when creating: `App name is required`. When editing, an emptied name keeps the old one. |
 | **Fallback URL (optional)** | Placeholder `https://myapp.com`. The web page a tap lands on when nothing else applies: desktop visitors (instead of the QR page) and phones with no store URL to go to. Links created with **App fallback URL (default)** inherit it. | http(s), or `fallback_url must be a valid http(s) URL`. |
 
+### Lead event
+
+What reports count as a lead for this app: one event name, `signup` unless you change it. Set it under **General** once the app is saved, and press **Save changes**. The picker lists the names the app sends, each with how often it came in the last 30 days; a name not sent yet can be typed.
+
+A person counts once, the first time they sent the event, so a button pressed five times is one lead. A person is the customer id; an event sent before sign-in belongs to its install (on the web, to the tap).
+
+Changing it also changes past numbers, as far back as events are kept.
+
+Every leads number then names the event, as in **Leads (signup)**. When your apps count different events it says **Leads**, and pointing at it lists each app's event. The webhook `event.lead`, the automatic signup lead and referrals do not change with this setting.
+
 ### Desktop
 
 Section text: "Where a click on a computer goes. Each link can choose for itself in its Advanced options."
@@ -132,7 +142,7 @@ App Store Connect can count App Store traffic per campaign: impressions, downloa
 
 **Where to find `pt`.** In App Store Connect, open **Analytics**, then **Acquisition › Campaigns**, and generate a campaign link for the app. The link looks like `https://apps.apple.com/app/apple-store/id123456789?pt=123456&ct=test&mt=8`; the number after `pt=` is the provider token. It is the same for every app in your developer account. Paste the number, or the whole link, into **App Store provider token**.
 
-**How AdTo names campaigns.** On iPhone and iPad, AdTo uses the app token first, then the App Store URL’s own `pt`. With a valid token it supplies `pt` and the campaign name (`ct`) and adds `mt=8` if `mt` is absent. Generated names start with `adto-`, such as `adto-invite`. This applies to redirects, the [tap-to-store page](/links/how-a-tap-is-routed/), the "Opening the app" page and the QR page’s App Store badge. See the [App Store campaign rules](/links/app-stores-and-oem-routing/#which-campaign-app-store-connect-shows) for the order and examples.
+**How AdTo names campaigns.** On iPhone and iPad, AdTo uses the app token first, then the App Store URL’s own `pt`. With a valid token it supplies `pt` and the campaign name (`ct`) and adds `mt=8` if `mt` is absent. Names for AdTo's own links start with `adto-`, such as `adto-invite`; an ad partner's campaign goes under its own name. This applies to redirects, the [tap-to-store page](/links/how-a-tap-is-routed/), the "Opening the app" page and the QR page’s App Store badge. See the [App Store campaign rules](/links/app-stores-and-oem-routing/#which-campaign-app-store-connect-shows) for the order and examples.
 
 A URL that already has a `ct`, even a blank one, goes out unchanged. To count a saved campaign, include both `pt` and `ct` on that URL. To count each AdTo campaign separately, use the plain App Store URL and save the provider token in its own field.
 
@@ -236,7 +246,7 @@ Before the app is connected the card holds one button:
 
 | Item | Meaning |
 |---|---|
-| **Connect to Meta** | Opens Meta's login. You choose your business and the dataset AdTo may send to. AdTo asks for no ad account and no Page. |
+| **Connect to Meta** | Opens Meta's login. You choose your business, the dataset AdTo may send to and, to see campaign names and what campaigns cost, your ad account. AdTo asks for no Page. |
 | **Pick the dataset installs go to** | After the login: the business by name, and its datasets by name, ID and last event. Pick one and press **Connect**; AdTo reads the dataset with the login first and says so when the login may not use it. The list waits 15 minutes; after that the login can no longer be used, and the next scheduled run deletes it and asks Meta to end its token. One exception to the list: until Meta has reviewed AdTo's app it may refuse to list the datasets, and a **Dataset ID** field then takes the ID instead, which AdTo checks with the login. When Meta only fails to answer, the card says **Meta didn't answer** and offers **Try again**, with nothing to type. **Cancel** deletes the login and asks Meta to end its token. |
 
 Once connected, the card has one switch at the top and three tabs:
@@ -244,18 +254,21 @@ Once connected, the card has one switch at the top and three tabs:
 | Item | Meaning |
 |---|---|
 | **Sending** | The switch at the top, labelled **Off**, **Paused** or **Sending**. Off keeps the connection and sends nothing. |
-| **Results** | The events sent in the last 7 days by kind (installs, sign-ups, trials, subscriptions and purchases), held back by reason, failed and waiting, the last 24 hours and the last send; **Match score out of 10** with **Details** and **Refresh**; the ad sets that use the events, or a strip "No ad set uses these events yet" with **Set up in Ads Manager** when none does; **Recent sends** and **All sends**. See [Results](/guides/send-installs-to-meta/#results). |
-| **Events** | What is sent. **New installs** are sent **Always**, under the name in **Send as** (`Lead` by default; **Save** saves a change). **Send a test event** opens **Test event code**, **Send test** and **Open Test events**. See [Choose the event name](/guides/send-installs-to-meta/#choose-the-event-name) and [Test the connection](/guides/send-installs-to-meta/#test-the-connection). |
+| **Results** | The events sent in the last 7 days (installs, sign-ups, trials, subscriptions, purchases and each of your app's own events), held back by reason, failed and waiting, the last 24 hours and the last send; **Match score out of 10** with **Details** and **Refresh**; the ad sets that use the events, or a strip "No ad set uses these events yet" with **Set up in Ads Manager** when none does; **Recent sends** and **All sends**. See [Results](/guides/send-installs-to-meta/#results). |
+| **Events** | One list of what is sent: each event, its name on Meta and a switch. **New installs** are sent **Always**, under `Lead` until the pencil changes it. **Send a test event** opens **Test event code**, **Send test** and **Open Test events**. See [Choose the event name](/guides/send-installs-to-meta/#choose-the-event-name) and [Test the connection](/guides/send-installs-to-meta/#test-the-connection). |
 | **Sign-ups** | Off by default. Adds one [sign-up event](/guides/send-installs-to-meta/#sign-ups-completeregistration) per install. |
-| **Trials and payments** | Off by default. Adds `StartTrial`, `Subscribe` and `Purchase` events: see [Trials, subscriptions and purchases](/guides/send-installs-to-meta/#trials-subscriptions-and-purchases). |
-| **Connection** | The business and the dataset by name and ID, and the member who connected, with the date. No person's Facebook name: the access belongs to the business. No token is shown, in whole or in part. |
+| **First trial** | Off by default. A free trial starts. Sent as `StartTrial` unless renamed. |
+| **First payment** | Off by default. The first paid subscription. Sent as `Subscribe` unless renamed. |
+| **One-time purchases** | Off by default. Every one-time payment. Sent as `Purchase` unless renamed. See [Trials, subscriptions and purchases](/guides/send-installs-to-meta/#trials-subscriptions-and-purchases). |
+| **Add event** | Adds one of [your app's own events](/guides/send-installs-to-meta/#your-apps-own-events) to the list, switched off. Turning it on sends it to Meta. |
+| **Connection** | The business, the dataset and the ad accounts AdTo can read [campaign names](/dashboard/overview/#names-of-meta-campaigns) and spend from, by name and ID, and the member who connected, with the date. No person's Facebook name: the access belongs to the business. No token is shown, in whole or in part. |
 | **Change dataset** | Lists the business's datasets again and saves another one. It must be one Meta lists at that moment; a typed ID is taken only where Meta refuses AdTo's app the list, as above. |
 | **Connect again** | The login once more: after a pause, or to choose another business. Your settings stay, and AdTo asks Meta to end the earlier login's token. |
 | **Disconnect** | After a confirmation, deletes the token, the business and dataset details and the log, and asks Meta to end the token. The card says what came of it: AdTo asks again for up to 24 hours if Meta does not answer, and does not ask again if Meta [refuses](/guides/send-installs-to-meta/#disconnect). Unless access had already ended, the card links to **Connected apps** in Meta Business Settings, where you can remove AdTo from the business itself. That ends its access for every app connected with that business. |
 | **Send a test event** | On the **Events** tab. Press it, then paste into **Test event code** the code from the dataset's **Test events** tab in Events Manager, which **Open Test events** opens, and press **Send test**. AdTo sends one event with the code now and shows Meta's answer. The code is used for that one event only and not stored, so no real install carries a code. Meta counts it as one real event, named `AdToTest`, and credits it to no ad. **Send test** is disabled until a code is pasted, and while the event name has an unsaved change. |
 | **Resume** | In the note when Meta refuses the dataset: ends that pause and sends what waited. A login Meta no longer accepts offers **Connect again** instead. |
 
-An amber note "Sending is paused" appears when Meta refuses the login or the dataset. Nothing is sent while it shows; waiting events older than 167 hours are not sent. When Meta refuses the dataset, the note has **Resume**: press it, change the dataset on the **Connection** tab, or connect again. When the note reads "Meta no longer accepts AdTo's access to this business", or says that Meta asked AdTo to delete the data of the login that connected the app, AdTo has deleted that login's token and kept the dataset, the settings and the log: press **Connect again**. Saving a setting does not resume it. The card is unavailable in support mode.
+An amber note "Sending is paused" appears when Meta refuses the login or the dataset. Nothing is sent while it shows; waiting events older than 167 hours are not sent. When Meta refuses the dataset, the note has **Resume**: press it, change the dataset on the **Connection** tab, or connect again. When the note reads "Meta no longer accepts AdTo's access to this business", or says that Meta asked AdTo to delete the data of the login that connected the app, AdTo has deleted that login's token and kept the dataset, the settings and the log: press **Connect again**. Saving a setting does not resume it. A viewer sees the card and can change nothing. The card is unavailable in support mode.
 
 ### TikTok Events API
 

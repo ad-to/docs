@@ -217,7 +217,7 @@ Below the checks, a table says what a tap does on an iPhone, an Android phone an
 
 The note appears above the passing checks when the app has an [App Store provider token](/dashboard/apps/#app-store-campaign-counts), or the URL it reads has a `pt`. It reads one saved URL: the link's custom iOS URL when it has one, else the app's App Store URL. It says what a tap's [campaign naming](/links/app-stores-and-oem-routing/#which-campaign-app-store-connect-shows) does to that URL:
 
-- **AdTo generates the campaign name.** The note shows the exact name to look up in App Store Connect, such as `adto-invite`. A tap with its own `adto_campaign` or `utm_campaign` uses that value with the same `adto-` prefix. If the `pt` comes from the URL and the app's provider token is empty, the note asks you to save it on the app too.
+- **AdTo generates the campaign name.** The note shows the exact name to look up in App Store Connect, such as `adto-invite`. A tap with its own `adto_campaign` or `utm_campaign` uses that value with the same `adto-` prefix; an ad partner's tap goes without it, as do taps of a link whose `utm_source` names an ad partner, unless the tapped URL names another source. If the `pt` comes from the URL and the app's provider token is empty, the note asks you to save it on the app too.
 - **The URL has its own `ct`.** It goes out as saved, so with a `pt` every tap through it counts toward that one campaign, and without one App Store Connect counts no campaign for it.
 - **The URL has an empty `ct`.** It goes out as saved and no campaign is added.
 - **No campaign can be added**, because the URL is not an `apps.apple.com` or `itunes.apple.com` page, or the `pt` or provider token is not 1 to 20 digits.
@@ -235,13 +235,16 @@ DNS records and the certificate of a custom domain are not scored here: the cust
 | Google and OpenAI ad reviews with `AdsBot-Google` (all variants), `Google-Adwords-Instant`, `Google-AdWords-Express`, `pageburst` or `OAI-AdsBot` in the user agent | None. The reviewer sees the destination a visitor would reach. |
 | Visitor fetchers with `Google-Read-Aloud`, `google-speakr`, `Storebot-Google`, `Google-Safety`, `Chrome-Lighthouse` or `Google-Lighthouse` in the user agent | None. They follow the visitor's route so they can read or check the destination. |
 | Other requests that match the [bot rules](/links/social-previews-and-qr/#who-gets-the-preview-page) | None. They get the preview page. |
-| `x-adto-no-track: 1` header or `?adto_nt=1` on the link | None. Use this for QA taps and uptime checks. The parameter never reaches the destination. |
+| `x-adto-no-track: 1` header or `?adto_nt=1` on the link | None. Use this for QA taps and uptime checks. The parameter never reaches the destination. An install credited to such a tap by the store referrer or the copied link is rated `high` and flagged [`unrecorded_tap`](/start/fraud-rules/#unrecorded-taps). |
 | Meta's ad review from AS32934 or with one or more `fbclid` values all equal to the literal `fbclid` | None. Meta uses ordinary browsers to check the destination. Outside Meta's network, a real `fbclid` alongside the literal one still counts as a tap. |
+| More than 120 taps in a minute from one address | None for the taps past 120. They are routed like any other. See below. |
 | Tap-to-store page, interstitial page (also the Facebook and Instagram one), intent bounce | Written before the response is sent |
 | Hint-less Chromium plain redirect | None on the first request; the hinted retry writes it |
 | Every other redirect and the QR page | Written in the background after the response |
 | A verified Universal Link or App Link opening the installed app | The browser never contacts the server. The SDK reports the open as a click with `source: mobile_app` and as an app open. |
 
 A request that follows the visitor's route without recording a click skips the iOS in-app bounce and cannot pass a stored query to a QR scan.
+
+One address records at most 120 taps a minute, over all links and accounts; an IPv6 network counts by its /64. A tap past that is never refused or slowed: it goes where it would have gone, but leaves no click, does not raise the link's click count and sends no `click.recorded` webhook. An install that follows through the store referrer or the copied link is still credited to the link, without that tap's in-app route, tracking values, `utm_*` values or ad click ids. Send load tests and uptime checks with `x-adto-no-track: 1`.
 
 Each tap nets at most one click: when the SDK reports a click that carries a `adto_click` id the server already has, the existing web row is converted to `source: mobile_app` instead of inserting another. A web click that was never written can still be recreated from the store referrer at install time; see [How attribution works](/start/how-attribution-works/).
