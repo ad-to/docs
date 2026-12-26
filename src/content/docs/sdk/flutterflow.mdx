@@ -1,0 +1,160 @@
+---
+title: Use AdTo in FlutterFlow
+description: Add flutter_adto to a FlutterFlow app with custom code, so AdTo links open the right page, before and after the install.
+sidebar:
+  order: 11
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+This page is for FlutterFlow apps that used Firebase Dynamic Links. FlutterFlow's [Dynamic Links page](https://docs.flutterflow.io/concepts/navigation/flutterflow-dynamic-links) says: "Custom code that imports the Firebase Dynamic Links package no longer builds, because the package is removed from generated apps."
+
+It is also for any FlutterFlow app that wants links that survive the install, and install attribution. You add [`flutter_adto`](/sdk/installation/), the AdTo Flutter SDK, with FlutterFlow's [custom code](https://docs.flutterflow.io/concepts/custom-code).
+
+## Before you start
+
+- An AdTo account and its **SDK key** (`adto_pub_…`), from the dashboard's Settings page. Never put the account key (`adto_…`) in the app.
+- Your app saved in **Dashboard → Apps**: bundle ID and Team ID for iOS, package name and SHA-256 fingerprints for Android, and the store URLs. See [Platform setup](/sdk/platform-setup/).
+- Your app's URL scheme saved there too. FlutterFlow shows it under **Settings & Integrations → General → App Details**. The dashboard needs it before you can give a link a deep link path.
+- A FlutterFlow plan that allows this. FlutterFlow's [plan comparison](https://docs.flutterflow.io/accounts-billing/plan-comparison) lists pub.dev packages and configuration file edits as not included in the Free plan.
+
+`flutter_adto` needs Flutter 3.29 or newer, iOS 15 or newer and Android 7 (API 24) or newer.
+
+## Set it up
+
+<Steps>
+
+1. ## Add the package
+
+   In FlutterFlow, open **App Settings → Project Dependencies**, then the **Custom Pub Dependencies** tab. Click **Add Pub Dependency** and enter:
+
+   | Field | Value |
+   |---|---|
+   | Package name | `flutter_adto` |
+   | Version | `^1.4.1` |
+
+   If FlutterFlow reports a version conflict, compare it with the SDK's [dependency ranges](/sdk/installation/#dependency-ranges).
+
+2. ## Add an App State variable
+
+   Add an App State variable named `adtoLinkPath`, of type String. It holds the path of the link until your app opens the page.
+
+3. ## Add the custom action
+
+   Create a custom action named `startAdto`, with no arguments and no return value. Keep the imports FlutterFlow puts at the top of the file. Add these two imports and the function:
+
+   ```dart
+   import 'dart:async';
+
+   import 'package:flutter_adto/flutter_adto.dart';
+
+   Future startAdto() async {
+     final adto = FlutterAdto();
+
+     void save(String? path) {
+       if (path == null || path.isEmpty) return;
+       FFAppState().update(() => FFAppState().adtoLinkPath = path);
+     }
+
+     // Listen first. A link that opens the app arrives here.
+     adto.onLinkClick.listen((click) {
+       if (click.error != null) return;
+       save(click.clickParams?.deepLink ?? click.linkResolution?.deepLinkPath);
+     });
+
+     // A new install arrives here, with the path of the link tapped before it.
+     adto.onAppInstalled.listen((install) {
+       save(install.routing?.deepLink ?? install.deepLink);
+     });
+
+     // Not awaited: the first launch can take several seconds.
+     unawaited(
+       adto
+           .initialize(AdtoConfig(apiKey: 'adto_pub_your_sdk_key'))
+           .catchError((Object e) {
+         debugPrint('AdTo did not start: $e');
+       }),
+     );
+   }
+   ```
+
+4. ## Run it when the app opens
+
+   Open **Custom Code**, select `main.dart`, and add `startAdto` under **Final Actions**.
+
+5. ## Open the right page
+
+   The path can arrive after your first page has loaded. This is common right after an install. So check for it repeatedly, not once.
+
+   On your first page, add an **On Page Load** action: **Start Periodic Action**, every 500 milliseconds. See FlutterFlow's [periodic action](https://docs.flutterflow.io/resources/time-based-logic/periodic-action). Inside it:
+
+   1. Continue only if the App State `adtoLinkPath` is not empty.
+   2. Copy it to a page state variable.
+   3. Set `adtoLinkPath` to an empty string.
+   4. Navigate to the page that matches the copy.
+
+   Each link's path is up to you. Set it in the **iOS deep link path** and **Android deep link path** fields when you [create the link](/dashboard/links/). For example:
+
+   | Link path | FlutterFlow page | Page parameter |
+   |---|---|---|
+   | `product/42` | ProductPage | `id` = `42` |
+   | `invite` | InvitePage | none |
+
+   To split a path, add a custom function named `adtoPathPart`. It takes a String `path` and an Integer `index`, and returns a String:
+
+   ```dart
+   String adtoPathPart(String path, int index) {
+     final parts = Uri.tryParse(path)?.pathSegments ?? const <String>[];
+     return index < parts.length ? parts[index] : '';
+   }
+   ```
+
+   For `product/42` or `/product/42`, part `0` is `product` and part `1` is `42`. When part `0` is `product`, navigate to ProductPage and pass part `1` as `id`.
+
+   The periodic action belongs to the first page. If your app replaces that page instead of opening pages on top of it, add the same action to the page that replaces it.
+
+</Steps>
+
+## Android and iOS settings
+
+In FlutterFlow, open **Custom Code → Configuration Files**. FlutterFlow's [configuration files page](https://docs.flutterflow.io/concepts/custom-code/configuration-files) explains how to add a snippet. Replace `YOUR_USERNAME` with your AdTo username.
+
+**Android:** select `AndroidManifest.xml` and add this snippet under **Activity Tags**:
+
+```xml
+<intent-filter android:autoVerify="true">
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <data android:scheme="https" android:host="YOUR_USERNAME.adto.app" />
+</intent-filter>
+```
+
+**iOS:** turn on the Associated Domains capability in your Apple Developer account. Then select `Entitlements.plist` and add this snippet:
+
+```xml
+<key>com.apple.developer.associated-domains</key>
+<array>
+    <string>applinks:YOUR_USERNAME.adto.app</string>
+</array>
+```
+
+If the file already has that key, add only the `<string>` line to its array.
+
+AdTo serves the `apple-app-site-association` and `assetlinks.json` files for you, from your app record. [Platform setup](/sdk/platform-setup/) shows how to check them, and how to use a [custom domain](/links/custom-domains/).
+
+## Test it
+
+A link that survives the install needs a real build: from TestFlight on iOS, or a Play internal test on Android. Install it on a physical device, then tap the link, install and open. FlutterFlow's [deep linking page](https://docs.flutterflow.io/concepts/navigation/deep-dynamic-linking) says: "Deep links can not be tested in Run Mode."
+
+Follow the steps in [end-to-end install attribution](/sdk/testing/#end-to-end-install-attribution).
+
+<Aside type="tip">
+Keep test installs out of your real numbers: use a [test environment](/sdk/testing/#a-test-environment-for-debug-builds) key and link host in test builds.
+</Aside>
+
+## Move your Firebase links
+
+The [migration guide](/guides/migrate-from-firebase-dynamic-links/) covers the whole move, including the [CSV import](/guides/migrate-from-firebase-dynamic-links/#importing-an-fdl-export) of your Firebase export.
+
+`page.link` addresses belong to Google and can't move. A subdomain of your own that served Firebase links can move to AdTo as a [custom domain](/links/custom-domains/), on the Growth, Scale and custom plans.
