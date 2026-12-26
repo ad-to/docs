@@ -7,7 +7,7 @@ sidebar:
 
 This is the public API of `AdtoSDK` `1.0.0-beta.1`. It is a beta, so it can still change. The guide is on [iOS (Swift)](/ios/).
 
-`import AdtoSDK` gives everything below. All public types are `Sendable`. The model structs are also `Equatable`, apart from `AdtoConfig`, and the enums are `Equatable` and `Hashable`. You cannot create the structs that the SDK gives back: only `AdtoConfig` and `AdtoLinkRequest` have a public `init`.
+`import AdtoSDK` gives everything below. All public types are `Sendable`. The model structs are also `Equatable`, apart from `AdtoConfig`. The enums are `Equatable`, and all of them except `AdtoValue` are `Hashable`. You cannot create the structs that the SDK gives back: only `AdtoConfig` and `AdtoLinkRequest` have a public `init`.
 
 ## Adto
 
