@@ -32,7 +32,7 @@ A test environment cannot be connected: its installs are debug builds, and Meta 
 In the AdTo dashboard open **Apps**, the app, **Integrations → Meta Conversions API**.
 
 1. Press **Connect to Meta**. Meta's dialog opens.
-2. In Meta's dialog choose your business portfolio and the dataset AdTo may send to, and confirm. AdTo asks for two permissions, `ads_read` and `business_management`. It asks for no ad account and no Page, and cannot create or change ads.
+2. In Meta's dialog choose your business portfolio, the dataset AdTo may send to and, to see [campaign names](/dashboard/overview/#names-of-meta-campaigns) in place of IDs and what campaigns cost, your ad account, and confirm. AdTo asks for two permissions, `ads_read` and `business_management`. It asks for no Page, and cannot create or change ads.
 3. Back on the card, AdTo shows the business by name and its datasets. Pick the dataset and press **Connect**. AdTo first reads that dataset with the login: if the business lists a dataset the login may not use, the card says so and you pick another. You have 15 minutes; after that the login can no longer be used, and you press **Connect to Meta** again. The next scheduled run deletes the login and asks Meta to end its token. If Meta does not answer, AdTo keeps asking as after a [disconnect](#disconnect).
 
 The card then says **Connected**, and its three tabs are there: **Results**, **Events** and **Connection**. The business, the dataset and who connected are on the **Connection** tab. Installs are sent as `Lead` until you choose [another event name](#choose-the-event-name).
@@ -53,7 +53,7 @@ One switch at the top, **Sending**, turns everything on or off. Its label reads 
 
 - **Results** shows what was sent in the last 7 days, for installs, sign-ups, trials, subscriptions, purchases and each of your app's own events, with the held back (by reason), failed and waiting counts, the last 24 hours and the last send. Beside the counts is Meta's [match score](#results) for each event. Under them are the ad sets that use the events, or a strip when none does, and the [recent sends](#the-delivery-log).
 - **Events** is one list of what is sent: what happens in your app, its name on Meta, and a switch. Installs always go. Under the **Sign-ups**, **First trial**, **First payment** and **One-time purchases** rows are [your app's own events](#your-apps-own-events), with **Add event**. **Send a test event** is at the bottom.
-- **Connection** shows the business, the dataset and who connected, with **Change dataset**, **Connect again** and **Disconnect**.
+- **Connection** shows the business, the dataset, the ad accounts AdTo can read campaign names from and who connected, with **Change dataset**, **Connect again** and **Disconnect**.
 
 ### When there is no card
 

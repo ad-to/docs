@@ -117,6 +117,12 @@ One row per campaign: its full name, its new installs, and a bar of new installs
 
 This chart reads the `utm_campaign` parameter on the URL people tapped. It does not read the **Campaign** field in a link's Tracking section, nor `adto_campaign`. Those values are stored on the click and returned to the app, but they do not feed this chart. See [URL parameters](/links/url-parameters/).
 
+#### Names of Meta campaigns
+
+Links in Meta ads often carry IDs: `utm_campaign={{campaign.id}}`, `utm_term={{adset.id}}`, `utm_content={{ad.id}}`. With an app [connected to Meta](/guides/send-installs-to-meta/#connect-to-meta) and your ad account selected in Meta's dialog, AdTo reads the names and shows them with the ID beside them, for past and new taps. They show here, in the chart's comparison, in Breakdown, filters and reports, on a customer's page and in an install's details.
+
+The ID stays the value: two campaigns with one name are two rows, and filters, CSV files, webhooks and the API keep the ID. An ID without a name yet shows as it is. New IDs usually get their name within 30 minutes; a long history takes longer, the campaigns with the most taps first. A campaign renamed at Meta gets its new name within about a week.
+
 ### Installs by source
 
 The same grouping, using `utm_source` instead of `utm_campaign`, with no top-8 limit: the first 8 show, and **Show all** lists the rest. Rows have no conversion rate. An install an ad network has counts under the network's name, **Apple Ads** or **Meta**. That bar stays separate even when a link's `utm_source` has the same name.
