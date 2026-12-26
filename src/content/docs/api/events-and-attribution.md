@@ -60,6 +60,8 @@ String values are trimmed and truncated to the stated length; empty strings beco
 | 400 | `{"error": {"code": "invalid_request", "message": "events must be a non-empty array"}}` |
 | 400 | `{"error": {"code": "invalid_request", "message": "Every event in the batch is invalid", "rejected": [...]}}` |
 | 413 | `{"error": {"code": "payload_too_large", "message": "events batch exceeds 100 items"}}` |
+| 413 | `{"error": {"code": "payload_too_large", "message": "The request body is too large: at most 4 MB (4194304 bytes)"}}` |
+| 503 | `{"error": {"code": "server_busy", "message": "The server is handling too many large requests: send this one again in a moment"}}` |
 
 The per-event errors in `rejected`:
 

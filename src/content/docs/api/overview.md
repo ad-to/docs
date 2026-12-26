@@ -198,6 +198,29 @@ If the rate-limit counter cannot be written (a database or binding failure), the
 
 `GET /api/v1/resolve/:username/:slug` is not rate limited.
 
+## Request size
+
+A request body may be up to 1 MB. These routes differ:
+
+| Route | Largest body |
+|---|---|
+| `POST /api/v1/events`, `POST /api/v1/links/bulk`, `POST /api/admin/links/bulk`, `POST /api/admin/spend-imports` and its preview, `POST /mcp` | 4 MB |
+| `POST /api/v1/web-events` | 128 KB |
+| `POST /api/v1/web-identify` | 16 KB |
+| `PUT /api/admin/settings/qr-style` and its preview | 365,000 bytes |
+
+A larger body answers `413` with code `payload_too_large` and the limit in the message:
+
+```json
+{ "error": { "code": "payload_too_large", "message": "The request body is too large: at most 1 MB (1048576 bytes)" } }
+```
+
+The size is checked before the key and the signature, except that a body past 1 MB is read only for a caller with a working key or session; any other gets the usual `401`. A JSON body of more than 100,000 objects and lists also answers `413`, whatever its size. Send less per call: the same call again gets the same answer. The SDKs' own batches always fit.
+
+When too many large bodies arrive at the same time, the API answers `503` with code `server_busy` and a `Retry-After` header. Nothing was done: send the same call again after that many seconds. A body of up to 16 KB is never refused for this, and the SDKs keep their events and send them again by themselves.
+
+A request has 60 seconds to arrive whole. A later one is cut off with `408`.
+
 ## CORS
 
 | Prefix | `access-control-allow-origin` | Other headers |
@@ -237,9 +260,10 @@ Every error, on every route, is one JSON shape:
 | 403 | `forbidden` | Admin API only: the route needs the owner role, or bootstrap is not permitted. |
 | 404 | `not_found` | The resource is not in your account (`Link not found`, `Temporary link not found`, `Install not found`, `No install found for this device`), or no route matches. |
 | 409 | `conflict` | The slug is taken (`Slug already exists`, with the `slug`), or the instance is already bootstrapped. |
-| 413 | `payload_too_large` | An events batch has more than 100 items. |
+| 413 | `payload_too_large` | The body is over the [route's limit](#request-size), or an events batch has more than 100 items. |
 | 429 | `rate_limited` | Rate limited; see above. |
 | 500 | `internal_error` | A server fault. The response never carries a stack trace; the `request_id` finds it in the logs. |
+| 503 | `server_busy` | Too many [large bodies](#request-size) at once. Send the same call again after `Retry-After` seconds. |
 
 The route pages quote errors as `{"error": {"code", "message"}}` and leave out `request_id`, which every error carries. Messages are quoted exactly as the server sends them.
 

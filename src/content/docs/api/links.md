@@ -184,7 +184,7 @@ adto POST /api/v1/links '{
 
 ## Create many links
 
-`POST /api/v1/links/bulk` with `{"links": [ … ]}` creates up to 100 links, each with the create fields above. Every link succeeds or fails on its own, and the call answers `200`:
+`POST /api/v1/links/bulk` with `{"links": [ … ]}` creates up to 100 links, each with the create fields above, in a body of up to 4 MB. Every link succeeds or fails on its own, and the call answers `200`:
 
 ```json title="POST /api/v1/links/bulk"
 {
