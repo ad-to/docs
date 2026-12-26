@@ -43,6 +43,16 @@ A preset is counted from the day the report runs, so a saved **Last 30 days** al
 
 **Metrics:** **Clicks**, **Installs** (new installs: first installs and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install)), **Reinstalls**, **App opens**, **Leads** (each person once, for the [app's lead event](/dashboard/apps/#lead-event), named beside the word), **Purchases** (purchases with positive revenue, including those later refunded), **Trials** ([free trials](/sdk/revenue/#free-trials) started), **Trial conversions** (trials that turned into a paid purchase, counted on the day of that payment), **Revenue** and **LTV** (net revenue to date per new install of the period). Click one to show or hide it; at least one stays on. A new report starts with **Clicks**, **Installs**, **App opens**, **Leads**, **Purchases**, **Trials** and **Revenue**. A saved report keeps the metrics it was saved with.
 
+**Add event**, after the metrics, adds any event your app, website or server sends, up to 10 in a report. The list shows the app's events with their counts, and you can choose several. Type to search, or type the exact name of an event that has not arrived yet. The events are added when the list closes; × removes one.
+
+Each event has two numbers:
+- **Times:** how often it happened in the period. If one person does it three times, it counts three times. It counts for a link the same way leads and purchases do.
+- **People:** how many different people did it. A person is the customer; without a customer ID, the install; without an install, the website visitor's tap. An event with none of these adds to the times only.
+
+People do not add up. Someone who did an event through two links is one person in each link's row and one person in the total, so the total can be smaller than the sum of the rows.
+
+You can also add the event that counts as a lead. The numbers differ: **Leads** counts each person once, the first time only, and the event counts every time.
+
 **Filters:** **Add filter** opens two pickers.
 - **The first picks what to filter:** platform, country, campaign, a UTM, city, OS version, channel, install store, or any other of [the analytics dimensions](/api/admin-api/#the-analytics-query). Type to search.
 - **The second picks its values,** several at once. It lists the values seen in the last year, most taps first:
@@ -58,16 +68,17 @@ A filter keeps only the values chosen. Click its chip to change it; × removes i
 
 ### What it shows
 
-- **Totals** show each metric over all the report's links. When you choose both clicks and installs, **Conversion** shows attributed new installs divided by clicks. With **Trials** shown, **Trial conversion** is the percent of the period's trials that have converted by now; against a previous period it changes in points.
-- **The chart:** one line per link for one metric; the tabs above it switch the metric. It draws the 10 links with the most of that metric; the others are grey on the chips and the table, and a note gives their sum.
+- **Totals** show each metric over all the report's links. When you choose both clicks and installs, **Conversion** shows attributed new installs divided by clicks. With **Trials** shown, **Trial conversion** is the percent of the period's trials that have converted by now; against a previous period it changes in points. An event shows its times, with its people below.
+- **The chart:** one line per link for one metric; the tabs above it switch the metric. It draws the 10 links with the most of that metric; the others are grey on the chips and the table, and a note gives their sum. For an event it draws the times.
 - **The table:** one row per link with each metric, **Conv.**, **Trial conv.** (with Trials shown) and **Share** (the link's part of the first metric that adds up across links; LTV, an average per install, has none, so a report of LTV alone has no Share).
   - Click a metric header to sort by it. The calculated rate and share columns do not sort.
+  - An event's column shows its times, with its people below, and sorts by times.
   - Shading marks the larger numbers in each column.
   - The last row totals every link.
   - A link with nothing in the period shows zeros.
 - **By {dimension}:** the split, each link's rows together. It draws the first 1,000 rows; **Show all** draws the rest, and its own **CSV** downloads every row.
 
-**CSV** downloads the table.
+**CSV** downloads the table. An event has two columns, its times and its people.
 
 ### The previous period
 
