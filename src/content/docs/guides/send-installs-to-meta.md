@@ -1,6 +1,6 @@
 ---
 title: Send installs to Meta
-description: Connect an app to Meta's Conversions API with Connect to Meta, so each new install that came from a Facebook or Instagram ad is reported back to Meta; how to help Meta match more installs, sign-up and purchase events, what is held back and why, how to test it, and how to disconnect.
+description: Connect an app to Meta's Conversions API with Connect to Meta, so each new install that came from a Facebook or Instagram ad is reported back to Meta; how to help Meta match more installs, sign-up and purchase events, your app's own events, what is held back and why, how to test it, and how to disconnect.
 sidebar:
   order: 5
 ---
@@ -15,7 +15,7 @@ It works with the SDK your app already has, and it is off until you connect an a
 2. The person installs the app, and AdTo credits the install to that tap as usual.
 3. AdTo reports the install to your dataset under the event name you chose (`Lead` by default), so Meta can credit the right ad. You can [help Meta match more installs](#help-meta-match-more-installs).
 
-Only installs AdTo credited to a tap are sent, and sign-ups and purchases only for those installs. An organic install, or one whose tap had no `fbclid`, is never sent.
+Only installs AdTo credited to a tap are sent, and sign-ups, purchases and your app's own events only for those installs. An organic install, or one whose tap had no `fbclid`, is never sent.
 
 ## Connect an app
 
@@ -49,10 +49,10 @@ Things that can happen on the way:
 
 ### The card
 
-One switch at the top, **Sending**, turns everything on or off. Its label reads **Off**, **Paused** or **Sending**. Off keeps the connection and sends nothing. Paused is a [pause](#when-meta-refuses): nothing is sent, and the card offers **Resume** or **Connect again**. The switches save at once; the event name has a **Save** of its own.
+One switch at the top, **Sending**, turns everything on or off. Its label reads **Off**, **Paused** or **Sending**. Off keeps the connection and sends nothing. Paused is a [pause](#when-meta-refuses): nothing is sent, and the card offers **Resume** or **Connect again**. The switches save at once; a new name has a **Save** of its own. Members and owners change the card; a viewer can change nothing.
 
-- **Results** shows what was sent in the last 7 days, by kind: installs, sign-ups, trials, subscriptions and purchases, with the held back (by reason), failed and waiting counts, the last 24 hours and the last send. Beside the counts is Meta's [match score](#results) for each event. Under them are the ad sets that use the events, or a strip when none does, and the [recent sends](#the-delivery-log).
-- **Events** is what is sent: installs always, under the name in **Send as**; the **Sign-ups**, **First trial**, **First payment** and **One-time purchases** switches; and **Send a test event**.
+- **Results** shows what was sent in the last 7 days, for installs, sign-ups, trials, subscriptions, purchases and each of your app's own events, with the held back (by reason), failed and waiting counts, the last 24 hours and the last send. Beside the counts is Meta's [match score](#results) for each event. Under them are the ad sets that use the events, or a strip when none does, and the [recent sends](#the-delivery-log).
+- **Events** is one list of what is sent: what happens in your app, its name on Meta, and a switch. Installs always go. Under the **Sign-ups**, **First trial**, **First payment** and **One-time purchases** rows are [your app's own events](#your-apps-own-events), with **Add event**. **Send a test event** is at the bottom.
 - **Connection** shows the business, the dataset and who connected, with **Change dataset**, **Connect again** and **Disconnect**.
 
 ### When there is no card
@@ -69,7 +69,7 @@ One exception: an app that was connected while the login was offered keeps its c
 
 ## Choose the event name
 
-On the **Events** tab, the name beside **New installs** is the Meta event the install arrives under. To change it, press the pencil, type a name under **Send as** or pick one of Meta's events, and press **Save**. Ad sets keep using the old name until you change them in Meta. Choose one that nothing else sends to the same dataset.
+On the **Events** tab, the name beside **New installs** is the Meta event the install arrives under. To change it, press the pencil, type a name under **Send as** or pick one of Meta's events, and press **Save**. Ad sets keep using the old name until you change them in Meta. Choose one that nothing else sends to the same dataset. The card refuses a name that one of your app's own events that is on already uses.
 
 - `Lead` is the default. It is a standard event every campaign objective accepts, and an app rarely sends it.
 - If your app already sends an event through Meta's SDK or your site sends it through the pixel (for example `Subscribe` or `AddPaymentInfo`), do not pick that name: Meta would add the two together.
@@ -143,6 +143,29 @@ The [hold-back rules](#what-is-held-back) for installs apply. Also not sent: App
 
 Leave a row off if your app or site already sends its event to this dataset: Meta would count both.
 
+## Your app's own events
+
+An event your app sends with [`track`](/sdk/events/), such as `Workout_finished`, can go to Meta too. You set it up on the card; the app needs no update. It is sent for people AdTo credited to a Meta ad tap.
+
+1. On the **Events** tab press **Add event**. The list shows the events your app sent in the last 30 days that are not on the tab yet, how often each came, and how many people from Meta ads sent it. An event whose name matches one of Meta's may already be on the tab, switched off.
+2. Pick the event. **Not needed** marks one that sign-ups or payments already cover. You can still pick it.
+3. Choose its name on Meta:
+   - **Use a Meta event**, such as `AddToCart`. Ads can optimise for it directly.
+   - **Keep its own name.** It shows in Meta's reports under that name. To optimise ads for it, first make a custom conversion from it in Events Manager. A name Meta does not take needs a short one: up to 50 letters, digits, spaces, `_` or `-`, starting with a letter.
+4. Choose **Once per person** or **Every time**, and press **Add to list**. It is added switched off.
+5. Turn on its switch. Check in Events Manager that your app does not already send that name to Meta itself (**Look in Events Manager** opens your dataset), tick the box and press **Turn on**. Meta would count both, and AdTo cannot check this for you.
+
+The pencil changes a row. A new name on a row that is on is checked again before it is saved. **Remove** takes the event off the list.
+
+- **Only from now on.** Events from before you turned it on are not sent. Nor are those from while its switch was off.
+- **Once per person** means once for an install, a device and a customer, so a reinstall or a second phone with the same customer sends no second one.
+- **One name, one event.** Two events that are on cannot share a name on Meta, and neither can take the name of an installs, sign-ups or payments row that is on.
+- **The [hold-back rules](#what-is-held-back) for installs apply**, and an event more than 167 hours old is not sent. An event still waiting when you remove it, turn it off or rename it is not sent.
+- **A warning on the row** says when your app has not sent the event for 7 days. It was probably renamed or removed in the app.
+- An app can have up to 100 of its own events on the list. A change can take a minute to apply.
+
+[Disconnecting](#disconnect) the app removes these events from the card. Each change is in the [audit log](/dashboard/settings/#audit-log).
+
 ## Test the connection
 
 1. On the **Events** tab, press **Send a test event**.
@@ -172,7 +195,7 @@ Meta's event window is seven days. AdTo keeps the last hour in reserve and stops
 
 The **Results** tab of a connected app shows what AdTo sent and what Meta does with it.
 
-On the left, the events sent in the last 7 days, by kind: installs, sign-ups, and trials, subscriptions and purchases while [purchases](#trials-subscriptions-and-purchases) are on or some were sent. Under them, the events held back in the last 7 days by reason, the failed ones, and those waiting now, however old. Then the sends of the last 24 hours and the time of the last one.
+On the left, the events sent in the last 7 days: installs, sign-ups, each of your app's own events under its name on Meta, and trials, subscriptions and purchases while [purchases](#trials-subscriptions-and-purchases) are on or some were sent. Under them, the events held back in the last 7 days by reason, the failed ones, and those waiting now, however old. Then the sends of the last 24 hours and the time of the last one.
 
 Beside the counts, **Match score out of 10** is Meta's Event Match Quality for each event AdTo sends to the dataset: how well Meta can tell who each event is about. Each event has a score and a bar, with a mark at the score to aim for, 8.5. **Details** shows the score's last 7 days, how often each match key arrives with the event, and a warning when the score is under 6 or fell by more than 0.5. Under a low score the card says what would help most. Under the sign-ups' score the card can also say what part of the last 7 days' sign-ups hide their email with Apple's Hide My Email, because Meta can't match those by email. It needs at least 20 people. The scores are read from Meta when the tab opens, every 30 minutes in the background and when you press **Refresh**, though never more than once a minute for one connection.
 
@@ -182,7 +205,7 @@ When no ad set uses any of the events, to optimise or to target, a strip says:
 
 > No ad set uses these events yet. Meta records them but doesn't learn from them.
 
-Press **Set up in Ads Manager** and set an ad set's conversion event to one of these events on this dataset, or change **Send as** to the event your ad sets already use. The strip shows only for Meta's answer about the settings as they are now, while Sending is on and nothing is being saved.
+Press **Set up in Ads Manager** and set an ad set's conversion event to one of these events on this dataset, or change the name of new installs to the event your ad sets already use. The strip shows only for Meta's answer about the settings as they are now, while Sending is on and nothing is being saved.
 
 At the bottom, **Recent sends** lists the latest four sends with their result, and **All sends** the latest 200, of every kind, with a test marked as one.
 
@@ -207,7 +230,7 @@ If you remove AdTo under Connected apps first, that ends its access for every ap
 
 ## The delivery log
 
-The **Results** tab counts every kind but tests: sent in the last 7 days by kind, sent in the last 24 hours, failed and held back (by reason) in the last 7 days, and waiting now, however old. **Recent sends** lists the latest 4 rows and **All sends** the latest 200, of every kind, with Meta's answer. `GET /api/admin/apps/:id/meta-conversions/deliveries` returns up to 200; see the [Admin API](/api/admin-api/).
+The **Results** tab counts every kind but tests: sent in the last 7 days by kind and by event name, sent in the last 24 hours, failed and held back (by reason) in the last 7 days, and waiting now, however old. **Recent sends** lists the latest 4 rows and **All sends** the latest 200, of every kind, with Meta's answer. `GET /api/admin/apps/:id/meta-conversions/deliveries` returns up to 200; see the [Admin API](/api/admin-api/).
 
 A row holds the install id, the event name and time, the result and Meta's trace id. It holds no click id and no user agent: the request is built from the install and its tap each time it is sent. Rows are deleted after 30 days, or at your retention window when that is shorter. Deleting a link together with its data deletes the rows of its installs. Erasing a device deletes the rows of its installs, and an install that was still waiting is then never sent. A device's [data export](/guides/privacy-and-data/) lists its install, sign-up, trial, subscription and purchase deliveries under `sent_to_meta`, including those held back. A customer's export includes the deliveries of devices only they used, plus their own sign-up and purchase deliveries (trials and subscriptions included) on shared devices. Erasing the customer removes their completed personal deliveries and marks affected pending deliveries `customer_erased`.
 
@@ -215,7 +238,7 @@ Disconnecting deletes the token and the log. The [audit log](/dashboard/settings
 
 ## Not included yet
 
-- In-app events other than the [sign-up](#sign-ups-completeregistration) and [trials, first subscriptions and purchases](#trials-subscriptions-and-purchases), and subscription renewals. If your app reports those through Meta's SDK, keep doing so.
+- Subscription renewals. If your app reports those through Meta's SDK, keep doing so.
 - Reinstalls that don't count as new installs.
 - Meta's app-events route (`action_source: "app"`), which needs the dataset linked to the app in Meta.
 - Other ad networks.
