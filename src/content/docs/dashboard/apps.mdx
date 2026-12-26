@@ -97,6 +97,16 @@ Section text: "The app's name and the web page links fall back to when the app c
 | **App name** | Placeholder `My App`. | Required when creating: `App name is required`. When editing, an emptied name keeps the old one. |
 | **Fallback URL (optional)** | Placeholder `https://myapp.com`. The web page a tap lands on when nothing else applies: desktop visitors (instead of the QR page) and phones with no store URL to go to. Links created with **App fallback URL (default)** inherit it. | http(s), or `fallback_url must be a valid http(s) URL`. |
 
+### Lead event
+
+What reports count as a lead for this app: one event name, `signup` unless you change it. Set it under **General** once the app is saved, and press **Save changes**. The picker lists the names the app sends, each with how often it came in the last 30 days; a name not sent yet can be typed.
+
+A person counts once, the first time they sent the event, so a button pressed five times is one lead. A person is the customer id; an event sent before sign-in belongs to its install (on the web, to the tap).
+
+Changing it also changes past numbers.
+
+Every leads number then names the event, as in **Leads (signup)**. When your apps count different events it says **Leads**, and pointing at it lists each app's event. The webhook `event.lead`, the automatic signup lead and referrals do not change with this setting.
+
 ### Desktop
 
 Section text: "Where a click on a computer goes. Each link can choose for itself in its Advanced options."
