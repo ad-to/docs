@@ -338,7 +338,7 @@ Installs recorded before match explanations existed show the verdict without the
 
 ## Numbers that do not add up to each other
 
-These differences are by design. Knowing them saves you from chasing phantom discrepancies.
+These differences are by design. Knowing them saves you from chasing phantom discrepancies. To compare AdTo with the app stores, an ad network or another tool, see [Why numbers differ](/guides/why-numbers-differ/).
 
 - **Installs vs the quality panel.** Reinstalls are matched like any other install; only app updates and replayed signals skip the fingerprint. The Installs KPI, the attribution-quality chart and the per-link install counts leave them out, except a [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install), which counts as a new install everywhere; the Reinstalls KPI, the campaign and source charts, Breakdown and the Links screen show the others next to the new installs; the Match confidence panel, Carriers, Connectivity and Apple Search Ads count them in.
 - **Conversion above 100%.** A click before the window can lead to an attributed install inside it. Organic installs do not count toward Conversion.

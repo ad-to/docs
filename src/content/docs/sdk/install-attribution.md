@@ -17,7 +17,7 @@ The server-side rules (the deterministic ladder, the fingerprint, fraud rules) a
 4. **Verdict.** The response is emitted on `onAppInstalled`, the sentinel becomes `tracked` with the server's `installId`, and the install id is persisted for later event batches and app-open reports.
 5. **Signals that were still in flight** when the request left (a referrer the store delivered late, a pasteboard alert the user answered late, a paste-button URL) are sent as late claims; see below.
 
-If the request fails, the sentinel is marked `failed` and the next launch retries with the **same** `install_attempt_id`. After 10 launches without a 2xx the install is abandoned client-side. A `pending` sentinel younger than 5 minutes is treated as in flight (another isolate or a process that died mid-request) and skipped for that launch.
+If the request fails, the sentinel is marked `failed`, and the SDK tries again with the **same** `install_attempt_id`. After a failure that may pass (no connection, a timeout, 408, 429 or 5xx), it tries again while the app is open: after 30 seconds, 2 minutes, 5 minutes, then every 10 minutes, or when the app comes back to the screen after a connection failure. Any other failure waits for the next launch. An install still not registered 14 days after the first try is abandoned on the device. A `pending` sentinel younger than 90 seconds is treated as in flight, and the SDK looks again when that time is over.
 
 Later launches never register again. They may send late claims, and they do not emit on `onAppInstalled` unless a claim upgrades the verdict.
 
