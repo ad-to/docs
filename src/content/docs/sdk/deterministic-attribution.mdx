@@ -38,7 +38,7 @@ Only Google Play documents how it hands the `referrer` parameter of a store URL 
 
 **The store that installed the app.** While it has not answered (`service_unavailable`, `timeout` or `error`) and no referrer names a click, the read takes its status, so later launches read again. A referrer from another store is still sent with the registration.
 
-**Both clocks.** Play's device-clock and server-side click and install-begin timestamps are both sent (`referrer_click_ts`, `install_begin_ts`, `referrer_click_server_ts`, `install_begin_server_ts`). The server's fraud timing trusts only the server pair.
+**Both clocks.** Play's device-clock and server-side click and install-begin timestamps are both sent (`referrer_click_ts`, `install_begin_ts`, `referrer_click_server_ts`, `install_begin_server_ts`). The server's fraud rules use the server-side install-begin time and AdTo's own record of the tap, never the device-clock pair.
 
 **Statuses.** Every read reports a status that the server stores as `referrer_status`:
 
