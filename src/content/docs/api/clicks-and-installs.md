@@ -89,7 +89,7 @@ Strings are trimmed and truncated to the stated length; empty strings become `nu
 | `package_name` | string, 256 | |
 | `is_physical_device` | boolean | `false` raises the `emulator` flag. |
 | `installer_package` | string, 256 | Who installed the app. Read by `installer_mismatch`; an unknown installer is never flagged. |
-| `install_time`, `update_time`, `first_install_ts` | epoch ms | Provenance timestamps from the OS. Never used for matching. |
+| `install_time`, `update_time`, `first_install_ts` | epoch ms | Provenance timestamps from the OS. Never used for matching. `install_time` and `first_install_ts` tell `impossible_speed` whether the app was on the phone before the tap. |
 
 `text_size`, `dark_mode`, `high_contrast` and `reduce_motion` are compared with the values the link page recorded at the tap, for 0 points; only an exact match agrees. An Android install sends `dark_mode` and `reduce_motion` only. The SDK leaves out a value it cannot read rather than guess one; a value of the wrong type or out of range is stored as `null`.
 
@@ -103,7 +103,7 @@ Strings are trimmed and truncated to the stated length; empty strings become `nu
 | `referrer_attempts` | integer 0 to 1000 | |
 | `referrer_wait_ms` | integer 0 to 3,600,000 | |
 | `referrer_click_ts`, `install_begin_ts` | epoch ms | The device-clock pair from the referrer API. Stored for review, never used for timing. |
-| `referrer_click_server_ts`, `install_begin_server_ts` | epoch ms | Google's server-side pair. `referrer_click_server_ts` times a store-referrer match for `impossible_speed`, `click_injection` and `stale_referrer`, and dates synthesized clicks; `install_begin_server_ts` is when the download began, for `click_injection`. |
+| `referrer_click_server_ts`, `install_begin_server_ts` | epoch ms | Google's server-side pair. `referrer_click_server_ts` dates synthesized clicks; `install_begin_server_ts` is when the download began, for `click_injection` and `impossible_speed`. |
 | `install_version` | string, 64 | |
 | `google_play_instant` | boolean | Must be a JSON boolean; any other type stores `null`. |
 | `meta_referrer`, `meta_referrer_ts` | string 512, epoch ms | Meta's on-device install referrer. The SDK reads it when the app has a Facebook App ID: `AdtoConfig.fbAppId`, else the `fb_app_id` saved on the Apps page, which the SDK gets from `GET /api/v1/sdk-config`. |
@@ -223,7 +223,7 @@ When a blocked rule withholds the credit, the response has `"matched": false`, `
 
 `fraud_flags` lists the rules the install tripped, in this order: `emulator`, `impossible_speed`, `click_injection`, `installer_mismatch`, `signing_cert_mismatch`, `install_velocity_ip`, `click_storm_ip`, `unrecorded_tap`, `stale_referrer`, `stale_clipboard`, `stale_meta`, `click_reuse`. [Fraud rules](/start/fraud-rules/) says when each one fires and what blocking it does.
 
-The timing rules time the tap that decided the match (`referrer_click_server_ts` for a store referrer, `meta_referrer_ts` for Meta, the click row otherwise) and measure everything to the first launch, so a claim judges the install as the first launch would have. `install_velocity_ip` counts the other installs from the same hashed IP in the 24 hours before the first launch: the flag appears on the 6th install (26th on `cellular`), on a first launch and on a claim alike.
+The timing rules time the matched tap by AdTo's own record of it and measure everything to the first launch, so a claim judges the install as the first launch would have. `install_velocity_ip` counts the other installs from the same hashed IP in the 24 hours before the first launch: the flag appears on the 6th install (26th on `cellular`), on a first launch and on a claim alike.
 
 Unless the app blocks a rule, the flags are annotations only; attribution stands.
 

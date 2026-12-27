@@ -14,8 +14,8 @@ Each rule is a plain comparison with a name, so every flag can be explained. The
 | Rule | Label | Strength | Fires when |
 |---|---|---|---|
 | `emulator` | Emulator | strong | The SDK reports a simulator or emulator, the device model names one (`sdk`, `emulator`, `simulator`, `genymotion`, `virtual`, `gphone`, `pdv`, `avd`), or an Android phone reports an x86 CPU. A Chromebook is a real x86 device that installs Android apps from Play, so an install whose build id is a ChromeOS release (such as `R143-16463.51.0`) is not flagged for its CPU. |
-| `impossible_speed` | Too fast | strong | The matched tap came less than 10 seconds before the first launch. No store download fits in that time. |
-| `click_injection` | Tap after download | strong | Android: the matched tap came more than 5 seconds after Google Play began the download, so it cannot have caused the install. |
+| `impossible_speed` | Too fast | strong | The app was downloaded after the matched tap and first launched less than 10 seconds after it. No store download is that fast. Not checked when the app was already on the phone, or on its way, before the tap. |
+| `click_injection` | Tap after download | strong | Android: the matched tap came more than 5 seconds after Google Play began the download, and this phone had not tapped the link before it, so the tap cannot have caused the install. |
 | `installer_mismatch` | Not installed by Play | strong | Android: a Google Play install referrer names a tap, but the app was installed by something other than Google Play. Never flagged when the installer is unknown, or for Play Instant. |
 | `signing_cert_mismatch` | Unknown signing key | strong | Android: the app on the device is signed with a certificate that is none of the app's **SHA-256 fingerprints** on the Apps page: a modified or re-signed build. |
 | `install_velocity_ip` | Many installs, one network | moderate | At least 5 other installs (25 on cellular data) came from the same network in the 24 hours before this one. |
@@ -32,14 +32,26 @@ Each rule is a plain comparison with a name, so every flag can be explained. The
 
 The links AdTo sends to the stores carry the tap's id and the link's name, so an install can be credited to its link even when the tap itself was not recorded (a [QA tap marked no-track](/links/how-a-tap-is-routed/), for example). AdTo cannot tell such a tap from one that never happened. So it keeps the credit, rates the match `high`, and adds the flag. Block the rule if you would rather give no credit without a recorded tap: a few real installs may then count as organic, also one the fingerprint had credited before the referrer arrived. Installs stored before this rule existed keep their rating and flags.
 
+### People who tap the link again
+
+Someone who gets the app from your link often taps the link a second time to open it. That is a real user, not fraud, so the two rules leave them alone:
+
+- **The app was already on the phone before the tap.** The tap only opened it. `impossible_speed` is not checked, and the install detail says so.
+- **The download had begun before the tap.** `impossible_speed` is not checked. `click_injection` looks for an earlier tap on the same link, from the same network, that fits this phone and came before the download. If there is one, the rule is clear. On cellular data the earlier tap must also name the phone's model, because strangers share addresses there.
+
+The earlier tap only clears the flag. The credit stays with the matched tap. When AdTo knows neither when the app arrived nor when the download began, `impossible_speed` is judged by the time between the tap and the first launch alone.
+
+Installs flagged before 27 December 2026 keep their flags.
+
 ### How the timing rules tell time
 
-The timing rules (`impossible_speed`, `click_injection`, `stale_referrer`) only trust server clocks:
+The timing rules are `impossible_speed`, `click_injection` and `stale_referrer`:
 
-- The tap time is Google's server-side click time for a store referrer, Meta's timestamp for a Meta referrer, and AdTo's own click record otherwise. A referrer that did not decide the match, such as an organic Play referrer on a fingerprint match, never times it.
+- The tap time is AdTo's own record of the tap. The time a store or Meta referrer gives counts only when AdTo had no record of the tap and made one from the referrer.
 - The install time is the first launch as AdTo received it, or Google's server-side install-begin time.
+- The time the app arrived on the phone comes from the phone. AdTo goes by how old the app was when the phone reported it, so a phone with a wrong clock is judged correctly too.
 
-The device clock is stored for review and never used. A claim that arrives on a later launch judges the install as of its first launch.
+A claim that arrives on a later launch judges the install as of its first launch.
 
 ### Signing certificate notes
 
