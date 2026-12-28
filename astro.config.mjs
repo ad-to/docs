@@ -64,6 +64,10 @@ export default defineConfig({
 			// from the `sidebar.order` frontmatter field of each page. Groups start collapsed;
 			// Starlight opens the one that holds the current page.
 			sidebar: [
+				{
+					label: 'Migrate from Firebase Dynamic Links',
+					link: '/guides/migrate-from-firebase-dynamic-links/',
+				},
 				{ label: 'Start here', collapsed: true, items: [{ autogenerate: { directory: 'start' } }] },
 				{ label: 'Links & routing', collapsed: true, items: [{ autogenerate: { directory: 'links' } }] },
 				{ label: 'Flutter SDK', collapsed: true, items: [{ autogenerate: { directory: 'sdk' } }] },

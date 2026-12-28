@@ -1,6 +1,6 @@
 ---
 title: Migrate from Firebase Dynamic Links
-description: How Firebase Dynamic Links concepts, URL parameters, the REST API, the Flutter plugin and the React Native module map onto AdTo links, apps, adto_* parameters and the install verdict.
+description: Move Firebase Dynamic Links to AdTo before the January 11, 2027 shutdown. Request the Google Takeout export, import the CSV, run both services during rollout, and map FDL concepts onto AdTo.
 sidebar:
   order: 1
 ---
@@ -9,6 +9,48 @@ Firebase Dynamic Links shuts down on January 11, 2027; [Google's deprecation FAQ
 
 Still deciding whether AdTo fits? The [Firebase Dynamic Links alternative](https://adto.app/firebase-dynamic-links-alternative) page compares the two job by job and says when another tool fits better.
 
+## Migration action plan
+
+Do these five steps in order. Start the export first: Google Takeout can take up to 24 hours.
+
+1. **Request the Google Takeout export immediately.** Export from [Google Takeout](https://firebase.google.com/support/guides/export-dynamic-links) before January 11, 2027. The export is one CSV per domain and can take up to 24 hours. Links your app or server created with the SDK or REST API are included only if you select them under **Advanced**.
+2. **Sign up and register the app.** [Create an AdTo account](https://dashboard.adto.app/login?tab=signup&utm_source=docs&utm_medium=page), register the app, and add the AdTo link host to Associated Domains and the Android intent filter. See the [Quickstart](/start/quickstart/).
+3. **Import the FDL export.** On the Links page, **Import CSV**, choose **Firebase Dynamic Links export**. Read [Importing an FDL export](#importing-an-fdl-export) and the warnings under it before you move any DNS.
+4. **Ship the AdTo SDK alongside Firebase Dynamic Links.** Run both during rollout so users who have not updated still open existing FDL links. In the same release, update Firebase Auth email links so password reset, email verification and email-link sign-in no longer depend on Dynamic Links. See [Run AdTo alongside Firebase Dynamic Links](#run-adto-alongside-firebase-dynamic-links).
+5. **Replace published URLs, enable iOS tap-to-store, and test.** Switch `page.link` URLs, turn on **iOS tap-to-store** on the Apps page for deterministic iOS attribution, then test a tap, install and first open on a physical device. See [Deterministic attribution](/sdk/deterministic-attribution/).
+
+## Importing an FDL export
+
+**Import CSV** on the Links page reads a CSV in the browser, shows the first rows with notes, and creates the links 100 at a time through `POST /api/admin/links/bulk`; a row that fails (most often a slug that exists already) is listed with its line number and the others are still created. The **Firebase Dynamic Links export** preset reads these columns, matched case-insensitively with spaces or hyphens as underscores:
+
+| Column | Becomes |
+|---|---|
+| `short link` (also `shortlink`, `short dynamic link`) | the slug: the URL's last path segment, `abc` for `https://acme.page.link/abc` |
+| `link` (also `deep link`) | `target`, and its path and query (without the leading `/`) as the iOS and Android deep-link path |
+| `ofl` | `fallback_url`, the desktop destination |
+| `ifl` | `ios_redirect_url`, the link's custom URL for iOS visitors without the app. A saved iOS URL on the link or a rule, or `adto_redirect_ios` on the tapped URL, also triggers the Safari touch check for iPads in desktop mode. |
+| `afl` | `android_redirect_url`, where an Android phone without the app goes |
+| `st`, `sd`, `si` | `og_title`, `og_description` (150 characters each), `og_image_url` |
+| `name` (also `link name`) | `label` |
+| `utm_source` … `utm_content` | the link's UTM values |
+| `apn`, `ibi` | not imported: the link uses your app from the Apps page |
+
+The **AdTo columns** preset takes headers named like the [create fields](/api/links/#create-a-link) instead (`slug`, `target`, `campaign`, `external_id` and so on). If your app reads the whole FDL `link` URL rather than a path, set the deep-link paths yourself after the import, or keep the URL in `metadata`. From a script, send up to 100 links per call to `POST /api/v1/links/bulk`. Either way the old suffixes become the slugs, the former `link` destination the `target`, and its path the in-app route.
+
+**Warnings before you import or move DNS:**
+
+- **`page.link` domains cannot be transferred.** Those domains belong to Google. They cannot be kept, transferred or pointed at AdTo. After the shutdown they return 404. Recreate the links on `{username}.adto.app` or on a custom domain of your own, and replace every published `page.link` URL before January 11, 2027.
+- **Custom domains require Growth or Scale.** A subdomain of your own that serves FDL links, such as `links.yourbrand.com`, can move to AdTo as a [custom domain](/links/custom-domains/) on Growth, Scale and custom plans. Free and Starter links live on `{username}.adto.app`.
+- **Multi-segment paths shorten to a single segment.** Import uses the last path segment as the slug. `links.yourbrand.com/spring` keeps its path. `links.yourbrand.com/promo/spring` imports as `links.yourbrand.com/spring`. A few slugs are reserved (`healthz`, `readyz`, `bulk`, `upsert`, and any starting with `ext_` or `r-`). Check every path in your export, and any rows the import refuses, before you move DNS: the preview shows only the first rows.
+
+## Run AdTo alongside Firebase Dynamic Links
+
+Until January 11, 2027, FDL links keep working. During rollout:
+
+- Keep Firebase Dynamic Links in the current store build until the AdTo build is widely installed, so users who have not updated still open existing FDL links.
+- Point newly published campaigns at AdTo links. Leave already-shared FDL URLs in place until you can replace them.
+- In the app, handle AdTo links with the AdTo SDK. Keep the FDL listener until you drop support for the old links, then remove `firebase_dynamic_links`.
+- Update Firebase Auth email links (password reset, email verification and email-link sign-in) in the same release. Those messages used Dynamic Links; after the shutdown they fail unless Auth is switched to a host that still works. Follow [Google's deprecation FAQ](https://firebase.google.com/support/dynamic-links-faq).
 
 ## Concepts
 
@@ -113,7 +155,11 @@ Future<void> start() async {
 
 void _open(AdtoLinkClick click) {
   if (click.error != null) return;
-  _openRoute(click.linkResolution?.deepLinkPath ?? click.slug);
+  // Route on adto_deeplink when the URL carries one, else on the link's own path.
+  final route = click.clickParams?.deepLink ??
+      click.linkResolution?.deepLinkPath ??
+      click.slug;
+  _openRoute(route);
 }
 ```
 
@@ -198,31 +244,16 @@ Per-link numbers on the Links page are lifetime totals. See [Links](/dashboard/l
 - More than one link domain of your own per account, and any on a plan without [custom domains](/links/custom-domains/) (Free and Starter).
 - Firebase Analytics integration and the Firebase console link list.
 
-## Importing an FDL export
-
-**Import CSV** on the Links page reads a CSV in the browser, shows the first rows with notes, and creates the links 100 at a time through `POST /api/admin/links/bulk`; a row that fails (most often a slug that exists already) is listed with its line number and the others are still created. The **Firebase Dynamic Links export** preset reads these columns, matched case-insensitively with spaces or hyphens as underscores:
-
-| Column | Becomes |
-|---|---|
-| `short link` (also `shortlink`, `short dynamic link`) | the slug: the URL's last path segment, `abc` for `https://acme.page.link/abc` |
-| `link` (also `deep link`) | `target`, and its path and query (without the leading `/`) as the iOS and Android deep-link path |
-| `ofl` | `fallback_url`, the desktop destination |
-| `ifl` | `ios_redirect_url`, the link's custom URL for iOS visitors without the app. A saved iOS URL on the link or a rule, or `adto_redirect_ios` on the tapped URL, also triggers the Safari touch check for iPads in desktop mode. |
-| `afl` | `android_redirect_url`, where an Android phone without the app goes |
-| `st`, `sd`, `si` | `og_title`, `og_description` (150 characters each), `og_image_url` |
-| `name` (also `link name`) | `label` |
-| `utm_source` … `utm_content` | the link's UTM values |
-| `apn`, `ibi` | not imported: the link uses your app from the Apps page |
-
-The **AdTo columns** preset takes headers named like the [create fields](/api/links/#create-a-link) instead (`slug`, `target`, `campaign`, `external_id` and so on). If your app reads the whole FDL `link` URL rather than a path, set the deep-link paths yourself after the import, or keep the URL in `metadata`.
-
 ## Migration checklist
 
-1. Sign up at `https://dashboard.adto.app/login?tab=signup`. The username becomes your link subdomain; the SDK key and the account key are shown on the "Account created" screen. Settings lists the SDK key again; the account key is shown only that once, and **Regenerate** in Settings replaces it. See [Quickstart](/start/quickstart/).
-2. Register the app on the Apps page: package and SHA-256 fingerprints (include the Play App Signing key), bundle ID and Team ID, both store URLs, your custom scheme. Use the Verify buttons.
-3. Add `applinks:{username}.adto.app` to Associated Domains and an `autoVerify` intent filter for `{username}.adto.app`. Reinstall the app. See [Platform setup](/sdk/platform-setup/).
-4. In a Flutter app, replace `firebase_dynamic_links` with `flutter_adto` using the table above, and inject the SDK key (`adto_pub_…`) at build time with `--dart-define`. For other apps, follow the [React Native](#the-react-native-module) section or the [iOS](/ios/) and [Android](/android/) pages.
-5. Recreate your links. Export them from Firebase before January 11, 2027 (the export comes from [Google Takeout](https://firebase.google.com/support/guides/export-dynamic-links), one CSV per domain, and can take up to a day; links your app or server created with the SDK or REST API are included only if you select them under **Advanced**), then import that file: on the Links page, **Import CSV**, choose **Firebase Dynamic Links export** and pick it (see [Importing an FDL export](#importing-an-fdl-export)). From a script, send up to 100 links per call to `POST /api/v1/links/bulk`. Either way the old suffixes become the slugs, the former `link` destination the `target`, and its path the in-app route.
-6. Replace the `page.link` URLs wherever they are published, before January 11, 2027: those domains belong to Google and cannot be kept, transferred or pointed at AdTo. A subdomain of your own that serves FDL links, such as `links.yourbrand.com`, can move to AdTo as a [custom domain](/links/custom-domains/) on Growth, Scale and custom plans. Only links with a single path segment keep their exact URLs: `links.yourbrand.com/spring` does, but `links.yourbrand.com/promo/spring` imports as `links.yourbrand.com/spring`, and a few slugs are reserved (`healthz`, `readyz`, `bulk`, `upsert`, and any starting with `ext_` or `r-`). Check every path in your export, and any rows the import refuses, before you move the DNS: the preview shows only the first rows.
-7. Test on a physical device: tap a link, install from the store, open the app, and check Overview and `onAppInstalled`. See [Testing](/sdk/testing/).
-8. Update your privacy declarations for the device data the SDK collects by default. See [Device data and privacy](/sdk/device-data-and-privacy/).
+1. Request the Google Takeout export immediately. It can take up to 24 hours, and SDK or REST-created links are included only if you select them under **Advanced**. See [Migration action plan](#migration-action-plan).
+2. Sign up at `https://dashboard.adto.app/login?tab=signup`. The username becomes your link subdomain; the SDK key and the account key are shown on the "Account created" screen. Settings lists the SDK key again; the account key is shown only that once, and **Regenerate** in Settings replaces it. See [Quickstart](/start/quickstart/).
+3. Register the app on the Apps page: package and SHA-256 fingerprints (include the Play App Signing key), bundle ID and Team ID, both store URLs, your custom scheme. Use the Verify buttons.
+4. Turn on **iOS tap-to-store** under Advanced on the Apps page and save, so iOS installs attribute from the copied link instead of the fingerprint. See [Deterministic attribution](/sdk/deterministic-attribution/).
+5. Add `applinks:{username}.adto.app` to Associated Domains and an `autoVerify` intent filter for `{username}.adto.app`. Reinstall the app. See [Platform setup](/sdk/platform-setup/).
+6. In a Flutter app, replace `firebase_dynamic_links` with `flutter_adto` using the table above, and inject the SDK key (`adto_pub_…`) at build time with `--dart-define`. For other apps, follow the [React Native](#the-react-native-module) section or the [iOS](/ios/) and [Android](/android/) pages. During rollout, keep the FDL listener in the same build so users who have not updated still open existing FDL links. See [Run AdTo alongside Firebase Dynamic Links](#run-adto-alongside-firebase-dynamic-links).
+7. Update Firebase Auth email links (password reset, email verification and email-link sign-in) in the same release, so those messages no longer depend on Dynamic Links.
+8. Recreate your links. Import the Takeout CSV: on the Links page, **Import CSV**, choose **Firebase Dynamic Links export** and pick it (see [Importing an FDL export](#importing-an-fdl-export)). From a script, send up to 100 links per call to `POST /api/v1/links/bulk`. Either way the old suffixes become the slugs, the former `link` destination the `target`, and its path the in-app route.
+9. Replace the `page.link` URLs wherever they are published, before January 11, 2027: those domains belong to Google and cannot be kept, transferred or pointed at AdTo. A subdomain of your own that serves FDL links, such as `links.yourbrand.com`, can move to AdTo as a [custom domain](/links/custom-domains/) on Growth, Scale and custom plans. Only links with a single path segment keep their exact URLs: `links.yourbrand.com/spring` does, but `links.yourbrand.com/promo/spring` imports as `links.yourbrand.com/spring`, and a few slugs are reserved (`healthz`, `readyz`, `bulk`, `upsert`, and any starting with `ext_` or `r-`). Check every path in your export, and any rows the import refuses, before you move the DNS: the preview shows only the first rows.
+10. Test on a physical device: tap a link, install from the store, open the app, and check Overview and `onAppInstalled`. See [Testing](/sdk/testing/).
+11. Update your privacy declarations for the device data the SDK collects by default. See [Device data and privacy](/sdk/device-data-and-privacy/).
