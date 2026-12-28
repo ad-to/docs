@@ -275,9 +275,9 @@ Call `adto.consent(true)` or `adto.consent(false)` from your consent banner. The
 | `adto_since` | When each cookie above was first written, so that writing it again does not make it last longer | As long as the longest of those |
 | `adto_since_d` | The same, on pages with [`data-cookie-domain`](#across-subdomains) | As long as the longest of those |
 
-All of them are first-party, `SameSite=Lax`, and `Secure` on https pages; with [`data-cookie-domain`](#across-subdomains) they are written for that domain. Web events never store an IP address; the server only hashes it for the rate limit. Each page load writes the cookies it may keep again, with only the time they have left, so each lifetime counts from when the value was first written.
+All of them are first-party, `SameSite=Lax`, and `Secure` on https pages; with [`data-cookie-domain`](#across-subdomains) they are written for that domain. Web events never store an IP address; the server only hashes it for the rate limit. Each page load writes the cookies it may keep again, with only the time they have left, so each lifetime counts from when the value was first written. Two things start the time again: each call to `adto.consent()`, for the answer, and each landing with `utm_*` values or an ad click id, for the source.
 
-Safari shortens the lifetimes. By [WebKit's tracking-prevention rules](https://webkit.org/tracking-prevention/), it keeps a cookie written by a script for 7 days, and for one day when the visitor arrived from a site it classes as a tracker on a URL with a query string. Since each page load writes the cookies again, a visitor loses them after 7 days without a visit.
+Safari shortens the lifetimes. By [WebKit's tracking-prevention rules](https://webkit.org/tracking-prevention/), it deletes cookies written by a script after 7 days in which the visitor did not click, tap or type on your website, and limits them to 24 hours on a page opened from a link with a tracker's click id. So expect a visitor to lose them after about 7 days without a visit, or after a day when they came from such a link.
 
 If your consent tool deletes cookies it does not know, tell it about `adto_since` and `adto_since_d`. Without them the lifetimes start again.
 

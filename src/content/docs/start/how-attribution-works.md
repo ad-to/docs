@@ -101,7 +101,7 @@ The device id survives a reinstall by default (`ANDROID_ID` on Android, the firs
 
 The SDK reports `install_state: update` when the app was updated more than a day after it was installed and the SDK had not reported before. Someone who had the app before you added AdTo is an existing user: an app update. Someone who downloaded a build that already had AdTo, but did not open the app, had no connection or had not given consent before the next update, is a new user. AdTo counts that one as a new install.
 
-There is nothing to set up. AdTo learns when your builds with the SDK reached the store from the fresh installs they report: 20 new devices for the app, and 3 for each Android version. Developer builds, TestFlight, simulators, sideloaded apps and [test devices](/start/fraud-rules/#test-devices) do not count.
+There is nothing to set up. AdTo learns when your builds with the SDK reached the store from the fresh installs they report: 20 new devices for the app on each platform, and 3 for each Android version. Developer builds, TestFlight, simulators, sideloaded apps and [test devices](/start/fraud-rules/#test-devices) do not count.
 
 An update counts as a new install only when all of these hold:
 
