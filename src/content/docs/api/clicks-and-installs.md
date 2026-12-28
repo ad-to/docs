@@ -88,7 +88,7 @@ Strings are trimmed and truncated to the stated length; empty strings become `nu
 | `web_user_agent` | string, 512 | The device's WebView User-Agent. Its `Build/` id and full `Chrome/` version are compared, for 0 points, with those of a tap from an Android in-app browser. |
 | `package_name` | string, 256 | |
 | `is_physical_device` | boolean | `false` raises the `emulator` flag. |
-| `installer_package` | string, 256 | Who installed the app. Read by `installer_mismatch`; an unknown installer is never flagged. |
+| `installer_package` | string, 256 | Who installed the app. Read by `installer_mismatch`; an unknown installer is never flagged. Also read to tell whether an `update` is a [new user](/start/how-attribution-works/#a-new-user-reported-after-an-app-update), with `device_id`, `package_name`, `is_physical_device`, `first_install_ts` and `install_version`. |
 | `install_time`, `update_time`, `first_install_ts` | epoch ms | Provenance timestamps from the OS. Never used for matching. `install_time` and `first_install_ts` tell `impossible_speed` whether the app was on the phone before the tap. |
 
 `text_size`, `dark_mode`, `high_contrast` and `reduce_motion` are compared with the values the link page recorded at the tap, for 0 points; only an exact match agrees. An Android install sends `dark_mode` and `reduce_motion` only. The SDK leaves out a value it cannot read rather than guess one; a value of the wrong type or out of range is stored as `null`.
@@ -104,7 +104,7 @@ Strings are trimmed and truncated to the stated length; empty strings become `nu
 | `referrer_wait_ms` | integer 0 to 3,600,000 | |
 | `referrer_click_ts`, `install_begin_ts` | epoch ms | The device-clock pair from the referrer API. Stored for review, never used for timing. |
 | `referrer_click_server_ts`, `install_begin_server_ts` | epoch ms | Google's server-side pair. `referrer_click_server_ts` dates synthesized clicks; `install_begin_server_ts` is when the download began, for `click_injection` and `impossible_speed`. |
-| `install_version` | string, 64 | |
+| `install_version` | string, 64 | The version first installed, from Google Play's referrer. Read for a [new user reported after an app update](/start/how-attribution-works/#a-new-user-reported-after-an-app-update). |
 | `google_play_instant` | boolean | Must be a JSON boolean; any other type stores `null`. |
 | `meta_referrer`, `meta_referrer_ts` | string 512, epoch ms | Meta's on-device install referrer. The SDK reads it when the app has a Facebook App ID: `AdtoConfig.fbAppId`, else the `fb_app_id` saved on the Apps page, which the SDK gets from `GET /api/v1/sdk-config`. |
 | `meta_referrer_is_ct` | boolean | Click-through (`true`) or view-through (`false`). Stored only together with `meta_referrer`. |
@@ -201,7 +201,7 @@ When a blocked rule withholds the credit, the response has `"matched": false`, `
 | `match_confidence` | string or null | always | `guaranteed` (a store referrer, pasted link or Meta referrer named a recorded tap), `high` (a corroborated fingerprint, or such a signal naming a tap AdTo has no record of; `match_source` says which), `medium`, `low`, or `null` when nothing was found. |
 | `fraud_flags` | string array | always | Empty when clean. |
 | `is_reinstall` | boolean | always | The device had the app before. |
-| `counted_as` | string | always | What the install counts as in the reports: `install` (a device new to the app, or a [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install), where `is_reinstall` stays `true`), `reinstall` or `update` (an existing user's first launch of a build with the SDK). |
+| `counted_as` | string | always | What the install counts as in the reports: `install` (a device new to the app, or a [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install), where `is_reinstall` stays `true`), `reinstall` or `update` (an existing user's first launch of a build with the SDK). A [new user reported after an app update](/start/how-attribution-works/#a-new-user-reported-after-an-app-update) is `install`. |
 | `install_state` | string or null | always | What the SDK reported. |
 | `routing` | object or null | always | Where to route the user. Present when matched (mirrors the attribution, `confidence` equals `match_confidence`) and when the fingerprint ended at `medium` (`confidence: "medium"`, `matched` stays `false`: route the user, credit nobody). `null` otherwise. Fields: `username`, `slug`, `deep_link`, `click_params`, `confidence`, `clicked_at`. |
 | `apple_search_ads` | object or null | always | `null` when no token was ever sent. See below. |
@@ -233,7 +233,7 @@ Unless the app blocks a rule, the flags are annotations only; attribution stands
 |---|---|
 | `install` | Normal first launch. |
 | `reinstall` | `is_reinstall` is `true`. Matching still runs. It counts as a reinstall, or as a new install [after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install). |
-| `update` | An existing user updated into a build that includes the SDK. The fingerprint never runs, so the install cannot take a click from the pool. Deterministic signals still apply. |
+| `update` | The app was updated before the SDK first reported: an existing user who updated into a build that includes the SDK (an app update), or a [new user](/start/how-attribution-works/#a-new-user-reported-after-an-app-update), counted as a new install. The fingerprint never runs for either, so the install cannot take a click from the pool. Deterministic signals still apply. |
 
 ## POST /api/v1/app-installs/:id/claim
 
@@ -404,7 +404,7 @@ How the round-trip runs:
 A network has an install only when both hold:
 
 - No AdTo link is credited with it (`matched: false`): an organic install, one routed at `medium` confidence, or one whose credit a blocked fraud rule withheld.
-- It is not an app update (`install_state: "update"` on a device AdTo did not know). An `update` on a device AdTo already knew is a reinstall, as everywhere else, and a network can have it.
+- It is not an app update (`counted_as: "update"`). A [new user reported after an app update](/start/how-attribution-works/#a-new-user-reported-after-an-app-update), and an `update` on a device AdTo already knew (a reinstall, as everywhere else), are not app updates, and a network can have them.
 
 A credited link keeps the install whatever a network answers later, because the app has already acted on that verdict. A later claim that credits a link takes the install from the network. Fraud rules decide an AdTo link's credit, not a network's own claim: the install's `fraud_flags` still show, and changing which rules an app blocks never changes a past install's `network`.
 

@@ -18,6 +18,9 @@ campaigns. *Revisit* if re-attribution windows become a feature. (2026-10-13)
 *Note (2026-10-15):* the fingerprint is also skipped for an install without an
 IP hash, a registration that carries `recovered_from`, and an app whose
 **Probabilistic match** switch is off.
+*Note (2026-12-27):* a [new user reported after an app update](/start/how-attribution-works/#a-new-user-reported-after-an-app-update)
+counts as a new install and still skips the fingerprint: the report comes from a
+network the phone was on long after the install, so it could credit a stranger's tap.
 *Note (2026-12-03):* a reinstall after a long absence (90 days since the
 device's last counted install and 14 days without opening the app, each set
 per app) counts as a new install: whatever brought the device back won it

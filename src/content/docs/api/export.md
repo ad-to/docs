@@ -17,7 +17,7 @@ Both leave out the raw network identifiers: the IP (raw or hashed) and the user 
 | Route | Rows |
 |---|---|
 | `GET /api/v1/clicks` | Every tap on a link, and every click the SDK logged |
-| `GET /api/v1/app-installs` | Every install report: first installs, reinstalls (`is_reinstall`) and installs that were app updates into an SDK build (`install_state` `update`). `counted_as` says what each row counts as in the reports: `install`, `reinstall` or `update`. The Overview's Installs count the rows that say `install`: first installs and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install). |
+| `GET /api/v1/app-installs` | Every install report: first installs, reinstalls (`is_reinstall`) and installs that were app updates into an SDK build (`counted_as` `update`). `counted_as` says what each row counts as in the reports: `install`, `reinstall` or `update`. The Overview's Installs count the rows that say `install`: first installs (a [new user reported after an app update](/start/how-attribution-works/#a-new-user-reported-after-an-app-update), whose `install_state` is `update`, included) and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install). |
 | `GET /api/v1/app-opens` | Every time a link opened the installed app |
 | `GET /api/v1/events` | Every event, with the link it counts for (`credited_slug`) |
 

@@ -161,7 +161,7 @@ It is on `referred_by` and each of `referrals` in [`GET /api/admin/customers/:cu
 They catch honest mistakes and simple cheating. They do not stop someone who sets out to cheat:
 
 - **One real person with several real accounts.** A second account made on another device or in another browser looks like a new customer. The signature stops made-up users, not this.
-- **The browser id is a cookie.** Cleared cookies, a private window or another browser have a new one, and a visitor who has not allowed storing has none. Safari deletes it after 7 days at most.
+- **The browser id is a cookie.** Cleared cookies, a private window or another browser have a new one, and a visitor who has not allowed storing has none. Safari deletes it after 7 days without a visit.
 - **Two of the rules also hit honest people.** `referral_shared_browser` and `referral_same_network_device` hit families, schools and shared computers: several of your customers on one computer, or on the same kind of device on one network. We advise leaving these two as flags and not rejecting on them.
 
 Decide the reward with that in mind:

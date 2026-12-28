@@ -78,7 +78,7 @@ Counts use the server's own timestamps, so an install counts in the window in wh
 |---|---|---|
 | **Clicks** | | Every click in the window: web taps on your links plus clicks reported by the SDK. Requests from bots never create a click. |
 | **Unique visitors** | | The number of distinct hashed IP addresses among those clicks. It counts IP addresses, not devices or people: two phones on one Wi-Fi network are one visitor, and one phone that moves from Wi-Fi to cellular is two. |
-| **Installs** | `new installs · {n} attributed · {n} flagged` | New installs reported in the window: first installs (on a device the server had not seen install the app before) and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install). "Attributed" is the subset the server matched to a click; "flagged" (shown when any) the ones that tripped a [fraud rule](/start/fraud-rules/). App updates are not installs: when an existing user updates into your first build with AdTo, the SDK reports the install as an app update. When the window has any, a second line reads `{n} app updates by existing users, not counted`. |
+| **Installs** | `new installs · {n} attributed · {n} flagged` | New installs reported in the window: first installs (on a device the server had not seen install the app before) and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install). "Attributed" is the subset the server matched to a click; "flagged" (shown when any) the ones that tripped a [fraud rule](/start/fraud-rules/). App updates are not installs: when an existing user updates into your first build with AdTo, the SDK reports the install as an app update. A [new user reported after an app update](/start/how-attribution-works/#a-new-user-reported-after-an-app-update) is a new install. When the window has any app updates, a second line reads `{n} app updates by existing users, not counted`. |
 | **Reinstalls** | `on a device that had the app before` | Reinstalls reported in the window: the server had seen the device install the app before, or the SDK found its own first-install date on the device. They go through the same matching as any other install and are counted here instead of under Installs. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) is the exception: it counts under Installs, not here. |
 | **Conversion** | `attributed installs ÷ clicks` | Attributed new installs divided by clicks, as a percentage with one decimal. Organic installs had no tap to convert, so they are left out. |
 | **Revenue** | `tracked conversions` | Net revenue of the window: purchases minus refunds, each converted into your revenue currency (Settings) with the exchange rate of its day. Amounts whose rate is not known yet count as 0 until the daily conversion run. |
@@ -152,19 +152,27 @@ Breakdown reads the raw rows that your account keeps. The KPI tiles also use dai
 
 ## Audience tab
 
+One switch above **Platforms** and **Top countries** sets what both cards count: **Installs**, **Clicks** or **Customers**. It opens on **Installs**. The choice is kept in the address (`?by=clicks`, `?by=customers`), so it stays when you change the range or reload. Each card's subtitle says what it counts. The window is that of the range selector, in whole UTC days with today included.
+
+| Choice | Counts | Country | Platform |
+|---|---|---|---|
+| **Installs** | New installs, as the **Installs** tile counts them, from a link or not | The install's | The install's OS |
+| **Clicks** | Clicks in the window | The visitor's | The device that clicked |
+| **Customers** | Customers first seen in the window, website sign-ups included | Their install's, or their first website sign-up's when they are known only from the website | Their install's OS; **Website** when they are known only from the website; **Unknown** when they have no install otherwise |
+
 ### Platforms
 
-Subtitle: "Clicks by the platform they came from."
+A donut by platform, with a legend reading `{percent} · {count}`: **iOS**, **Android**, **Desktop** and **Other**, and for customers also **Website** and **Unknown**.
 
-A donut of clicks in the window by device type, with a legend reading `{percent} · {count}`. The types are **iOS**, **Android**, **Desktop** and **Other** (a click whose device type is none of those). "Desktop" is any browser that does not identify as iPhone, iPad, iPod or Android. Safari on an iPad asking for desktop sites counts as iOS when the touch check identifies the iPad. The check runs when the app is set up for iOS or there is an iOS URL on the link, on any rule, or in `adto_redirect_ios` on the tapped URL. The normal rule match still decides which rule applies to the tap.
+For clicks, "Desktop" is any browser that does not identify as iPhone, iPad, iPod or Android. Safari on an iPad asking for desktop sites counts as iOS when the touch check identifies the iPad. The check runs when the app is set up for iOS or there is an iOS URL on the link, on any rule, or in `adto_redirect_ios` on the tapped URL. The normal rule match still decides which rule applies to the tap.
 
 ### Top countries
 
-Subtitle: "Clicks by the visitor's country."
+The ten countries with the most, each a flag and the country's name, with a bar, the number and its share of the whole; hover a row for the full name. An **Other countries** line holds the rest, when there is any. **Tor** and **Unknown** are rows like the countries: a visit through Tor has no country.
 
-The top 10 countries by clicks in the window, from the geolocation of the click, each a flag and the country's name, with a bar and the click count; hover a row for the full name. Clicks through Tor have no country and read **Tor**.
+Empty states: "No new installs in this period.", "No clicks in this period.", "No customers first seen in this period."
 
-Empty state: "No clicks in this window."
+The **Installs** numbers can differ a little from the tile, because each is kept for up to a minute on its own. When your account keeps its data for less time than the window, the installs and clicks of the deleted days still count, with the country **Unknown**. The Customers screen reads its dates in your time zone; with the same UTC days, its total is the same.
 
 ### Retention
 
@@ -253,7 +261,7 @@ Each bar is split into segments by the confidence the server assigned. Hover a s
 | **High** | light green | `fingerprint, corroborated and unique, or a referrer or paste naming a tap with no record — credited` | The fingerprint found one clearly best click, or a deterministic signal named a click AdTo has no record of (flagged [`unrecorded_tap`](/start/fraud-rules/#unrecorded-taps)). Credited. |
 | **Medium** | amber | `routed to the link, not credited` | The fingerprint found a plausible click. The app receives the deep-link route, but the install does not count as attributed. |
 | **Low** | light gray | `two devices tied on different links, or contradicted — nothing` | A tie between taps on different links, or a contradiction. No route, no credit. |
-| **No candidate** | near white | `no click from this network in the window` | Installs the server assigned no confidence to: no click from the same network within the window, or an install that skipped matching (app updates, replayed signals). |
+| **No candidate** | near white | `no click from this network in the window` | Installs the server assigned no confidence to: no click from the same network within the window, or an install that skipped matching (app updates, new users reported after one, replayed signals). |
 
 The legend under the bars repeats the five labels, each with its hint on hover. What the levels mean, and the windows involved, are explained in [How attribution works](/start/how-attribution-works/).
 
@@ -279,7 +287,7 @@ Empty state: "No referrer telemetry yet."
 
 ### Kept out of matching
 
-`{n} existing users who updated to an SDK build — recorded as app updates, never matched against the click pool.` This is the number of reports in the window whose install state was `update`: the app was already on the device before the SDK shipped, so there is no install to attribute.
+`{n} existing users who updated to an SDK build — recorded as app updates, never matched against the click pool.` This is the number of app updates reported in the window: the app was already on the device before the SDK shipped, so there is no install to attribute. A [new user reported after an app update](/start/how-attribution-works/#a-new-user-reported-after-an-app-update) skips the fingerprint too, but is not counted here.
 
 ### Signals on known matches
 
@@ -340,7 +348,7 @@ Installs recorded before match explanations existed show the verdict without the
 
 These differences are by design. Knowing them saves you from chasing phantom discrepancies. To compare AdTo with the app stores, an ad network or another tool, see [Why numbers differ](/guides/why-numbers-differ/).
 
-- **Installs vs the quality panel.** Reinstalls are matched like any other install; only app updates and replayed signals skip the fingerprint. The Installs KPI, the attribution-quality chart and the per-link install counts leave them out, except a [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install), which counts as a new install everywhere; the Reinstalls KPI, the campaign and source charts, Breakdown and the Links screen show the others next to the new installs; the Match confidence panel, Carriers, Connectivity and Apple Search Ads count them in.
+- **Installs vs the quality panel.** Reinstalls are matched like any other install; only app updates, [new users reported after one](/start/how-attribution-works/#a-new-user-reported-after-an-app-update) and replayed signals skip the fingerprint. The Installs KPI, the attribution-quality chart and the per-link install counts leave reinstalls out, except a [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install), which counts as a new install everywhere; the Reinstalls KPI, the campaign and source charts, Breakdown and the Links screen show the others next to the new installs; the Match confidence panel, Carriers, Connectivity and Apple Search Ads count them in.
 - **Conversion above 100%.** A click before the window can lead to an attributed install inside it. Organic installs do not count toward Conversion.
 - **Revenue.** Net of refunds and converted into one currency, here and on the Links and Customers screens. A purchase in a currency whose rate has not arrived yet counts as 0 until the next daily run.
 - **Summary chart and tiles.** The chart reads the raw rows, as Breakdown does, and the tiles the daily rollups, so they can differ the way [Breakdown](#breakdown) and the tiles do.

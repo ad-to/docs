@@ -84,7 +84,7 @@ Do not compare AdTo with **Installations** or **Sessions** in App Store Connect.
 
 - **The release build does not report.** It has the test key or none, or never starts the SDK. Run [Check setup](/dashboard/apps/#check-setup).
 - **AdTo refuses the installs** because the account stayed [over its limit](/dashboard/settings/#plan).
-- **New users are taken for updates.** This happens when the app is updated more than a day after the download and only then opened, or only then allowed to report. The **Installs** tile says how many app updates it left out.
+- **New users are taken for updates.** This can happen when the app is updated more than a day after the download and only then opened, or only then allowed to report. AdTo [counts them as new installs](/start/how-attribution-works/#a-new-user-reported-after-an-app-update) when it can tell. The **Installs** tile says how many app updates it left out.
 
 **The installs are there, but fewer are credited to a link:** see [An install is not attributed](/guides/troubleshooting/#an-install-is-not-attributed).
 

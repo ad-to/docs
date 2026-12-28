@@ -71,7 +71,7 @@ Five free-form values are stored on the click and handed back to the app after a
 | `adto_creative` | The link's **Creative** |
 | `adto_tracker` | Nothing; it has no link-level default |
 
-Each value is trimmed; an empty value or one with control characters is dropped; longer values are truncated to 255 characters. The link's defaults are the Tracking fields of a permanent link (temporary links have none). The six stored values (`deep_link` plus the five above) live in the click's `link_params` and come back as `click_params` on the verdict and on the webhook, and as `AdtoClickParams` in the SDK, with `deepLink`, `label`, `campaign`, `adgroup`, `creative` and `tracker`. The tap's own parameters ride in the same object as `query` (see [Your own parameters](#your-own-parameters)).
+Each value is trimmed; an empty value or one with control characters is dropped; longer values are truncated to 255 characters. Half of an emoji, such as the one a cut can leave at the end, is left out. The link's defaults are the Tracking fields of a permanent link (temporary links have none). The six stored values (`deep_link` plus the five above) live in the click's `link_params` and come back as `click_params` on the verdict and on the webhook, and as `AdtoClickParams` in the SDK, with `deepLink`, `label`, `campaign`, `adgroup`, `creative` and `tracker`. The tap's own parameters ride in the same object as `query` (see [Your own parameters](#your-own-parameters)).
 
 ## `adto_referrer`: who shared the link
 
@@ -81,7 +81,7 @@ Each value is trimmed; an empty value or one with control characters is dropped;
 https://acme.adto.app/invite?adto_referrer=1042&adto_label=spring
 ```
 
-It is stored on the click, not in `click_params`. An install credited to the tap gets it as `install.link?.referrerCustomerId`, and the new user's first `identify` records a referral and sends `referral.converted`, exactly as a [referral link](/guides/referral-programs/) does. On a referral link the link's own customer wins and `adto_referrer` is ignored. The value is trimmed; one longer than 200 characters or with control characters is dropped, never cut. Anyone can edit the URL to name another customer, so when that matters, give each customer a referral link instead.
+It is stored on the click, not in `click_params`. An install credited to the tap gets it as `install.link?.referrerCustomerId`, and the new user's first `identify` records a referral and sends `referral.converted`, exactly as a [referral link](/guides/referral-programs/) does. On a referral link the link's own customer wins and `adto_referrer` is ignored. The value is trimmed; one longer than 200 characters, with control characters or with half of an emoji is dropped, never cut. Anyone can edit the URL to name another customer, so when that matters, give each customer a referral link instead.
 
 ## `adto_web_referrer`: the page that sent the visitor
 

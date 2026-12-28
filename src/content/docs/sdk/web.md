@@ -41,7 +41,7 @@ A cookie belongs to the host that wrote it, so a visitor who lands on `www.examp
 <script src="https://api.adto.app/adto.js" data-account="acme" data-cookie-domain="example.com" async></script>
 ```
 
-`adto.js` then writes all its [cookies](#consent) for `example.com`, and deletes them there, so its subdomains share the click, the visit's source and the visitor's answer about consent. The value is the page's own host or a parent of it; any other value is ignored, and so is a domain that many sites share, such as `github.io`. Settings offers the attribute when two or more addresses on your list share a domain. Each of them still has to be listed: the attribute shares cookies, not the permission to send events.
+`adto.js` then writes all its [cookies](#consent) for `example.com`, and deletes them there, so its subdomains share the click, the visit's source and the visitor's answer about consent. The value is the page's own host or a parent of it; any other value is ignored, and so is a domain that many sites share, such as `github.io`. Put the attribute on every page: a page without it does not write the domain's cookies again, so in Safari a visitor who only sees such pages for 7 days loses them. Settings offers the attribute when two or more addresses on your list share a domain. Each of them still has to be listed: the attribute shares cookies, not the permission to send events.
 
 ## Track what happens
 
@@ -98,7 +98,7 @@ Without `customerId` or `signature` nothing is sent, and the browser console say
 
 - When the account is made, and at every sign-in. Not while the page closes (`pagehide`, `beforeunload`, `unload`).
 - When the account is made is better than when the email is confirmed: a confirmation link may open in another browser, which has no click.
-- The same values with the same click and signature are sent once a page load, so calling it on every page is safe. Anything that changed is sent again.
+- The same call is sent once a page load, so calling it on every page is safe. A new signature alone does not send it again, unless its `signed_at` is an hour or more from that of the last call sent, so a server that signs on every render is fine. Anything else that changed is sent again.
 - `identify` does not wait for `adto.consent()`: it is sent in every `data-consent` mode.
 
 ### The click that goes with it
@@ -262,7 +262,7 @@ The script encrypts what it sends in the visitor's browser, events and `identify
 | `required` | Always waits for `adto.consent(true)`. |
 | `granted` | Your page already has consent; it starts at once, and every event says the visitor agreed. It does not override an answer: a visitor with a saved no, or whose browser sends Global Privacy Control and has no saved yes, still gets nothing stored and no event sent. Your site states by it that it collected the consent itself, for storing and for whatever the events are used for (an action [sent to TikTok](/guides/send-website-actions-to-tiktok/#consent-in-europe), for one), and is responsible for it. |
 
-Call `adto.consent(true)` or `adto.consent(false)` from your consent banner. The answer is remembered in `adto_consent` for a year; `false` also deletes the click and source cookies and drops anything queued. A browser that sends Global Privacy Control (Brave does by default) counts as no, unless the visitor already has a saved yes (`adto_consent=1`) or the page calls `adto.consent(true)`; `data-consent="granted"` alone does not override it. The server enforces the same rule: from a consent country or an unknown one, or with a `Sec-GPC: 1` header, an event without `consent: true` is answered `202` and not stored.
+Call `adto.consent(true)` or `adto.consent(false)` from your consent banner. The answer is remembered in `adto_consent` for a year; `false` also deletes every other AdTo cookie, the closed banner's included, except `adto_since` or `adto_since_d`, which then notes only the answer, and drops anything queued. A browser that sends Global Privacy Control (Brave does by default) counts as no, unless the visitor already has a saved yes (`adto_consent=1`) or the page calls `adto.consent(true)`; `data-consent="granted"` alone does not override it. The server enforces the same rule: from a consent country or an unknown one, or with a `Sec-GPC: 1` header, an event without `consent: true` is answered `202` and not stored.
 
 | Cookie | Holds | Lifetime |
 |---|---|---|
@@ -271,8 +271,15 @@ Call `adto.consent(true)` or `adto.consent(false)` from your consent banner. The
 | `adto_banner` | `closed`, when the visitor closed the app banner | 30 days |
 | `adto_src` | The visit's source: the landing URL's `utm_*` values and the origin of the page that sent the visitor | 30 days |
 | `adto_ids` | The ad click ids the visitor landed with (`gclid`, `gbraid`, `wbraid`, `fbclid`, `ttclid`, `ScCid`, `twclid`, `li_fat_id`), when there were any | 30 days |
+| `adto_browser` | A random id for this browser, which the [fraud rules of a website referral](/guides/referral-programs/#fraud-rules-on-a-website-referral) compare. Made by the first `identify`, where storing is allowed | 365 days |
+| `adto_since` | When each cookie above was first written, so that writing it again does not make it last longer | As long as the longest of those |
+| `adto_since_d` | The same, on pages with [`data-cookie-domain`](#across-subdomains) | As long as the longest of those |
 
-All five are first-party, `SameSite=Lax`, and `Secure` on https pages; with [`data-cookie-domain`](#across-subdomains) they are written for that domain. Web events never store an IP address; the server only hashes it for the rate limit. Safari shortens the lifetimes. By [WebKit's tracking-prevention rules](https://webkit.org/tracking-prevention/), it keeps a cookie written by a script for 7 days at most, and for one day when the visitor arrived from a site it classes as a tracker on a URL with a query string.
+All of them are first-party, `SameSite=Lax`, and `Secure` on https pages; with [`data-cookie-domain`](#across-subdomains) they are written for that domain. Web events never store an IP address; the server only hashes it for the rate limit. Each page load writes the cookies it may keep again, with only the time they have left, so each lifetime counts from when the value was first written.
+
+Safari shortens the lifetimes. By [WebKit's tracking-prevention rules](https://webkit.org/tracking-prevention/), it keeps a cookie written by a script for 7 days, and for one day when the visitor arrived from a site it classes as a tracker on a URL with a query string. Since each page load writes the cookies again, a visitor loses them after 7 days without a visit.
+
+If your consent tool deletes cookies it does not know, tell it about `adto_since` and `adto_since_d`. Without them the lifetimes start again.
 
 ### Before the visitor has answered
 
@@ -322,7 +329,7 @@ A visitor whom another AdTo link of yours brought to the website (an Instagram b
 
 This works when the first link sends the visitor to one of your listed websites, so the address [carries the click id](#the-click-id-on-your-links): `adto.js` then puts that tap's id on the banner's link as [`adto_via`](/links/url-parameters/#adto_via-the-tap-the-visitor-came-through), and `adto.link()` does the same for your own buttons. It follows the same consent rule as the visit's source: [before the visitor has answered](#before-the-visitor-has-answered) only from the landing page's own address, and not at all after a no, or under Global Privacy Control without a saved yes. A later visit from an ad or a campaign (`utm_*` values or an ad click id, and no AdTo click id) stops it: that visit did not come through the earlier link, so its source is carried alone. Coming back from a search result or another site does not.
 
-The first tap must be your account's, on a link of the same app, and no older than the app's deterministic window (7 days by default; Safari keeps `adto.js`'s cookie 7 days at most, so that is also the most it can carry there). A visitor who taps the banner twice, coming back to the website from the first tap's page in between, still credits the link they came in by. It also counts only once: if another install already has that first tap (the landing URL, with its click id, was shared, and someone else installed first), the banner keeps this install. Otherwise the banner's tap is credited, as before. Branch keeps the original link the same way; Adjust and AppsFlyer offer it as a setting.
+The first tap must be your account's, on a link of the same app, and no older than the app's deterministic window (7 days by default; Safari also deletes `adto.js`'s cookie after 7 days without a visit). A visitor who taps the banner twice, coming back to the website from the first tap's page in between, still credits the link they came in by. It also counts only once: if another install already has that first tap (the landing URL, with its click id, was shared, and someone else installed first), the banner keeps this install. Otherwise the banner's tap is credited, as before. Branch keeps the original link the same way; Adjust and AppsFlyer offer it as a setting.
 
 The banner's own link therefore counts the installs of visitors no other AdTo link brought. The installs it assisted are in each install's detail and the webhooks, not yet in the Links table or the Overview's reports.
 
@@ -362,7 +369,7 @@ Read the link when the button is tapped, as above, not when the page loads: by t
 
 The source is what the visitor arrived with: the landing URL's `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content`, the [ad click id](#ad-click-ids) on it, and the origin of the page that linked to your site (never one of your own pages). `adto.link()` adds them to the link as `utm_*`, the click id under its own name and [`adto_web_referrer`](/links/url-parameters/#adto_web_referrer-the-page-that-sent-the-visitor); a value the link already carries stays as it is.
 
-- The source is kept in the `adto_src` and `adto_ids` cookies for 30 days (less in Safari, see [Consent](#consent)), so a button on a later page, or on a later visit, still has it.
+- The source is kept in the `adto_src` and `adto_ids` cookies for 30 days (in Safari, deleted after 7 days without a visit: see [Consent](#consent)), so a button on a later page, or on a later visit, still has it.
 - A later visit that arrives with `utm_*` values or an ad click id replaces the kept source whole. A referring page alone does not: coming back from a payment page, or over from your blog on another subdomain, keeps the source the visitor first arrived with.
 - Until storing is allowed (see [Consent](#consent)), nothing is kept. On the landing page the link still gets the `utm_*` values and the ad click id of that page's URL ([Before the visitor has answered](#before-the-visitor-has-answered)); on later pages it comes back unchanged. `adto.consent(false)` deletes the cookies.
 - A visit with no UTM values, no ad click id and no outside referrer has no source: the link comes back unchanged and the tap is credited to your website.
