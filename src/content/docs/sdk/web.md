@@ -258,7 +258,7 @@ The script encrypts what it sends in the visitor's browser, events and `identify
 
 | `data-consent` on the script | Behaviour |
 |---|---|
-| `auto` (default) | The script asks the server where the visitor is. In the EU and EEA, the UK, Switzerland, Jersey, Guernsey and the Isle of Man, and wherever the server cannot tell the visitor's country, it stores nothing and sends no event until `adto.consent(true)`; elsewhere it starts at once. |
+| `auto` (default) | The script asks the server where the visitor is. In the EU and EEA, the UK, Switzerland, Jersey, Guernsey and the Isle of Man, and wherever the server cannot tell the visitor's country, it stores only [the click](#the-click-that-goes-with-it) and its start time, and sends no event, until `adto.consent(true)`; elsewhere it starts at once. |
 | `required` | Always waits for `adto.consent(true)`. |
 | `granted` | Your page already has consent; it starts at once, and every event says the visitor agreed. It does not override an answer: a visitor with a saved no, or whose browser sends Global Privacy Control and has no saved yes, still gets nothing stored and no event sent. Your site states by it that it collected the consent itself, for storing and for whatever the events are used for (an action [sent to TikTok](/guides/send-website-actions-to-tiktok/#consent-in-europe), for one), and is responsible for it. |
 
@@ -285,7 +285,7 @@ If your consent tool deletes cookies it does not know, tell it about `adto_since
 
 One thing works before consent, because it stores nothing: on the page the visitor landed on, [`adto.link()`](#carry-the-visits-source-into-the-link) and the app banner copy the `utm_*` values, the ad click id and the AdTo click id ([`adto_via`](#the-link-that-brought-the-visitor-keeps-the-install)) from that page's own URL onto your app link. The values are read from the address the visitor is on, at the moment of the call, and go no further than the link they tap.
 
-- No cookie is written, so the next page has nothing to add: there the link gets no source until the visitor agrees. The same goes for a single-page site once it has changed the address to one without those values.
+- The source is not saved, so the next page has nothing to add: there the link gets no source until the visitor agrees. The same goes for a single-page site once it has changed the address to one without those values.
 - The page that sent the visitor is not part of the URL, so [`adto_web_referrer`](/links/url-parameters/#adto_web_referrer-the-page-that-sent-the-visitor) waits for consent with the cookies.
 - A cookie left from an earlier visit is not read into the link.
 - After `adto.consent(false)`, or in a browser that sends Global Privacy Control and has no saved yes, the link gets no source, on the landing page too. A no also forgets a source kept earlier, so a yes given later on the same page starts from none.
