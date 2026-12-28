@@ -52,7 +52,7 @@ Things that can happen on the way:
 One switch at the top, **Sending**, turns everything on or off. Its label reads **Off**, **Paused** or **Sending**. Off keeps the connection and sends nothing. Paused is a [pause](#when-meta-refuses): nothing is sent, and the card offers **Resume** or **Connect again**. The switches save at once; a new name has a **Save** of its own. Members and owners change the card; a viewer can change nothing.
 
 - **Results** shows what was sent in the last 7 days, for installs, sign-ups, trials, subscriptions, purchases and each of your app's own events, with the held back (by reason), failed and waiting counts, the last 24 hours and the last send. Beside the counts is Meta's [match score](#results) for each event. Under them are the ad sets that use the events, or a strip when none does, and the [recent sends](#the-delivery-log).
-- **Events** is one list of what is sent: what happens in your app, its name on Meta, and a switch. Installs always go. Under the **Sign-ups**, **First trial**, **First payment** and **One-time purchases** rows are [your app's own events](#your-apps-own-events), with **Add event**. **Send a test event** is at the bottom.
+- **Events** is one list of what is sent: what happens in your app, its name on Meta, and a switch. Installs always go. Under the **Sign-ups**, **First free trial**, **First subscription payment** and **One-time purchases** rows are [your app's own events](#your-apps-own-events), with **Add event**. **Send a test event** is at the bottom.
 - **Connection** shows the business, the dataset, the ad accounts AdTo can read campaign names from and who connected, with **Change dataset**, **Connect again** and **Disconnect**.
 
 ### When there is no card
@@ -127,13 +127,13 @@ Three rows on the **Events** tab send these website events for an install from a
 
 | Row | When | Default name |
 |---|---|---|
-| **First trial** | The install's first free trial starts. | `StartTrial` |
-| **First payment** | The install's first paid subscription payment, including the first one after a trial. | `Subscribe` |
-| **One-time purchases** | Every one-time payment. | `Purchase` |
+| **First free trial** | The install's first free trial starts. | `StartTrial` |
+| **First subscription payment** | The install's first paid subscription payment, including the first one after a trial. | `Subscribe` |
+| **One-time purchases** | Every purchase that isn't a subscription, such as a coin pack. An App Store non-renewing subscription counts as one too. | `Purchase` |
 
 New connections start with all three off. A connection made before the rows were separate keeps its earlier setting for all three, and **Connect again** keeps your choices.
 
-Press the pencil to pick one of Meta's events or type your own name. Only **First payment** and **One-time purchases** can share a name or use `Purchase`. A payment that is still waiting goes under the name and switch as they are when it is sent. Renaming a row doesn't send a trial or first payment again. A later renewal is not sent.
+Press the pencil to pick one of Meta's events or type your own name. Only **First subscription payment** and **One-time purchases** can share a name or use `Purchase`. A payment that is still waiting goes under the name and switch as they are when it is sent. Renaming a row doesn't send a trial or first subscription payment again. A later renewal is not sent.
 
 Only [purchases](/sdk/revenue/) AdTo has verified are sent: an App Store purchase from Apple's server notification or from the signed transaction your app sends, a Google Play one-time purchase confirmed by Google's notification, or a purchase RevenueCat reports. A Google Play notification alone cannot tell a trial from a paid start, so Play trials and subscriptions need RevenueCat.
 

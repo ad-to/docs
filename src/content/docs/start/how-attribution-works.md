@@ -92,10 +92,33 @@ The per-app window is the install's own app's: the app whose package or bundle I
 
 | Case | How it is detected | What happens |
 |---|---|---|
-| App update | The SDK sees that the app was installed before this build (`install_state: update`) | Registered, never fingerprint-matched. The Overview's quality panel counts these as "kept out of matching". A deterministic signal still applies. |
+| App update | The SDK sees that the app was updated after it was installed, before the SDK first reported (`install_state: update`) | Registered, never fingerprint-matched. A deterministic signal still applies. It is not a new install, and the Overview's quality panel counts it as "kept out of matching", unless it is a [new user reported after an app update](#a-new-user-reported-after-an-app-update). |
 | Reinstall | The server has seen the device id before, or the SDK classifies it from the iOS Keychain dates (`install_state: reinstall`) | Registered with `is_reinstall: true`. It still runs the ladder, and the dashboard counts it under Reinstalls, next to the installs, on the Overview and per link, unless it comes after a long absence (below). The quality panel includes it. When nothing else matches, it is routed (not credited) to the link its earlier install on the same device came from, if that tap is within the pasted-link window (7 days by default), so the user lands on the same content again. It is not routed back when two taps on its network made since the first install tied, since one of them more likely brought the user back. |
 
 The device id survives a reinstall by default (`ANDROID_ID` on Android, the first IDFV kept in the Keychain on iOS with `persistDeviceId`). Repeated test installs on one device therefore show as reinstalls.
+
+### A new user reported after an app update
+
+The SDK reports `install_state: update` when the app was updated more than a day after it was installed and the SDK had not reported before. Someone who had the app before you added AdTo is an existing user: an app update. Someone who downloaded a build that already had AdTo, but did not open the app, had no connection or had not given consent before the next update, is a new user. AdTo counts that one as a new install.
+
+There is nothing to set up. AdTo learns when your builds with the SDK reached the store from the fresh installs they report: 20 new devices for the app on each platform, and 3 for each Android version. Developer builds, TestFlight, simulators, sideloaded apps and [test devices](/start/fraud-rules/#test-devices) do not count.
+
+An update counts as a new install only when all of these hold:
+
+- the account has no earlier install of the device;
+- the report comes from a real phone, with the app from Google Play or the App Store, and carries a device id (the SDK's default `deviceTier` collection);
+- the app was installed at least 7 days after your builds with AdTo were seen in the store, and at most 30 days before the report (less if your account keeps its installs for a shorter time);
+- on Android, Google Play's referrer names the version first installed, and AdTo has seen that version in the store.
+
+Anything missing leaves it an app update. So an app that has just added AdTo gets none: its existing users installed it before the date. The React Native SDK does not send the store's name on iOS, so its iOS installs stay app updates. If a later build ships with the SDK switched off (or, on iOS, without it), people who already use that build can count as new when the SDK first reports, if they installed within the 30 days before.
+
+A new install of this kind has `counted_as: "install"`, while `install_state` stays `update` and `is_reinstall` is `false`:
+
+- It is in **Installs**, conversion and the retention cohorts, on the day the report arrives.
+- It can record a signup lead and a referral, like any new install.
+- It is never fingerprint-matched, because the report comes from a network the phone was on long after the install. A store referrer, a copied link or Meta's referrer can still credit it.
+
+The decision is made once, when the install arrives.
 
 ### A reinstall after a long absence counts as a new install
 
