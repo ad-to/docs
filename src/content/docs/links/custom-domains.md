@@ -5,7 +5,7 @@ sidebar:
   order: 6
 ---
 
-Your links can live on a subdomain of your own: `https://go.yourbrand.com/sale` instead of `https://yourname.adto.app/sale`. One custom domain per account. Links on your AdTo subdomain keep working either way, so links already shared never break.
+Your links can live on a subdomain of your own: `https://go.yourbrand.com/sale` instead of `https://yourname.adto.app/sale`. One custom domain per account. Links on your AdTo subdomain keep working either way, so links already shared never break. When an owner [changes the link address](/dashboard/settings/#link-address), links stay on the domain, new ones too; only the AdTo address under it changes.
 
 On hosted AdTo, a custom domain comes with the Growth and Scale plans and with custom plans. On Free and Starter, the Settings card says so and links to your Plan card, and your links are on `{username}.adto.app`.
 

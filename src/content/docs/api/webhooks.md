@@ -41,6 +41,8 @@ Every delivery is a POST of the same envelope:
 
 `event_id` is the same on every attempt and on a manual resend: deduplicate on it. `attempt` counts from 1. The signature covers the body bytes only. Verify against the raw bytes exactly as received, before any JSON parsing or re-serialization.
 
+`username` in every `data` is the account's current link address, for older links and installs too. After an owner [changes it in Settings](/dashboard/settings/#link-address), deliveries carry the new one within about a minute.
+
 ## Events
 
 | `event` | Sent when | `data` |
@@ -126,7 +128,7 @@ The `data` of `app.installed` and `app.install_updated`:
 | `counted_as` | string | What the install counts as in the reports: `install`, `reinstall` or `update`. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) says `install` while `is_reinstall` stays `true`. A [new user reported after an app update](/start/how-attribution-works/#a-new-user-reported-after-an-app-update) says `install` while `install_state` stays `update`. |
 | `fraud_flags` | string array | [Fraud rule](/start/fraud-rules/) names; empty when clean. |
 | `blocked_by` | string array | The flags a rule the app blocks acted on: the credit was withheld (`matched` is false) or a stale link was not routed. Empty when none. |
-| `username` | string | Your username. |
+| `username` | string | The account's current link address; see [The request](#the-request). |
 | `slug` | string or null | The matched link's slug; `null` whenever `matched` is false, including an install whose credit a blocked fraud rule withheld (its `fraud_flags`, `blocked_by`, `referrer_source` and `match_confidence` still show what was found). |
 | `link` | object or null | `slug`, `target`, `url`, `created_at`, `external_id` and `metadata` of the matched **permanent** link: `external_id` and `metadata` are your own tags on it (see [Links](/api/links/)), `null` when unset. `null` for organic installs, temporary-link matches and installs whose credit was withheld. |
 | `device` | object | `device_id`, `device_model`, `device_manufacturer`, `os`, `os_version`, `connectivity_type`, `carrier_mcc`, `carrier_mnc`; each `null` when the SDK did not send it. |

@@ -104,6 +104,7 @@ dependencies {
 
    - Write the whole host: `*.adto.app` does not work.
    - Keep the two link filters apart. Only the first one has `autoVerify`.
+   - After an owner [changes the link address](/dashboard/settings/#link-address), add the new host as one more `<data android:host>` next to the old one and release an update: until people have it, links on the new address open in the browser.
    - With `singleTask` or `singleTop` a link goes to the open activity. Without it, Android opens a second one.
    - If a splash activity takes the link and passes the intent on, that is fine. The SDK counts the link once.
 

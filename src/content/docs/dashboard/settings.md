@@ -1,6 +1,6 @@
 ---
 title: Settings
-description: Your account details, your hosted plan, the account key for servers and the SDK keys for apps, how to view, copy, create, revoke and regenerate them, the link configuration of the deployment, and the audit log of every change.
+description: Your account details, your link address and how an owner changes it, your hosted plan, the account key for servers and the SDK keys for apps, how to view, copy, create, revoke and regenerate them, the link configuration of the deployment, and the audit log of every change.
 sidebar:
   order: 6
 ---
@@ -9,14 +9,14 @@ The Settings screen, at https://dashboard.adto.app/dashboard/settings, groups it
 
 | Tab | Cards |
 |---|---|
-| **General** | [Account](#account), [Revenue currency](#revenue-currency), [Test environment](#test-environment), [Test devices](#test-devices) |
+| **General** | [Account](#account), [Link address](#link-address), [Revenue currency](#revenue-currency), [Test environment](#test-environment), [Test devices](#test-devices) |
 | **Team** | [Team](#team) |
 | **Billing** | [Plan](#plan) |
 | **Links & domains** | [Link configuration](#link-configuration), [Custom domain](#custom-domain), [QR code style](#qr-code-style) |
 | **Developers** | [Account key](#account-key), [SDK keys](#sdk-keys), [Flutter SDK quickstart](#flutter-sdk-quickstart), [Websites](#websites), [Web sign-ups](#web-sign-ups), [Connected apps](#connected-apps) |
 | **Audit log** | [Audit log](#audit-log) |
 
-Which you see depends on your [role](/dashboard/account-and-sign-in/#teams) in the account: **Account key** is for owners; **SDK keys**, **Test devices** and the **Team** and **Audit log** tabs are hidden from viewers; only owners can change the revenue currency and the retention window. **Billing** shows only where the deployment bills, as the hosted service does. A tab you cannot see opens **General** instead.
+Which you see depends on your [role](/dashboard/account-and-sign-in/#teams) in the account: **Account key** is for owners; **SDK keys**, **Test devices** and the **Team** and **Audit log** tabs are hidden from viewers; only owners can change the link address, the revenue currency and the retention window. **Billing** shows only where the deployment bills, as the hosted service does. A tab you cannot see opens **General** instead.
 
 Links from before the tabs still land in the right place: `#billing`, a plan picked on the pricing page (`?plan=`) and the return from checkout (`?billing=done`) open **Billing**; `#custom-domain` opens **Links & domains**; `#team` opens **Team**; `#audit-log` opens **Audit log**; `#test-environment`, `#test-devices` and `#revenue-currency` open **General**.
 
@@ -29,15 +29,57 @@ Changing the account or environment in one tab does not retarget edits from anot
 | Field | Value |
 |---|---|
 | **Email** | The email you sign in with. |
-| **Link address** | Your link address with its `.adto.app` ending, the host of your links: `https://{username}.adto.app/{slug}`. Under the label: "The first part is `username` in the SDK." |
 | **Sign in with Google** | Shown when the deployment has Google sign-in configured: **Connect Google** links a Google account to your sign-in (yours, in every account you work in), and the row then reads **Connected**. Connecting signs out your other sessions. See [Connect Google](/dashboard/account-and-sign-in/#connect-google). |
 | **Data retention** | How many days the account keeps raw taps, installs, events and app starts, 1 to the deployment's maximum (400 on the hosted service). Empty keeps the maximum. **Save** applies it from the next daily run (03:17 UTC): older rows lose their personal columns, or go once the daily totals hold their day; totals stay. See [Scheduled jobs and retention](/guides/scheduled-jobs-and-retention/#anonymization-sweep-daily). |
 
-Apart from the retention window and connecting Google nothing on this card is editable. There is no way to rename the account, change its email or delete it; see [Account and sign-in](/dashboard/account-and-sign-in/).
+Apart from the retention window and connecting Google nothing on this card is editable. The link address is a card of its own, right below. There is no way to change the account's email or delete it; see [Account and sign-in](/dashboard/account-and-sign-in/).
+
+## Link address
+
+A card of its own right under **Account**, at `https://dashboard.adto.app/dashboard/settings/#link-address`. It lists the addresses that work, the current one first, `acme.adto.app` on the hosted service, and says "The start of every link you share. The first part is `username` in the SDK." With a [custom domain](#custom-domain) it says "Your links use your own domain, `go.yourbrand.com`, and stay on it. This is the address under it."
+
+Only an owner can change the address. Members and viewers see it and read "Only the account’s owners can change it." The [test environment](#test-environment)'s address follows the live one, so there an owner reads "Your test links are on `t-acme.adto.app`, which follows this address. Switch to live to change it."
+
+### Change the address
+
+Select **Change** next to the current address and type a new one under **New link address**. Its hint reads "Use your app or company name. You can choose 5 more new addresses.", counting down to "You have used all your new addresses. You can still go back to one you had." Addresses the account gave up are buttons under "You had these before:", and taking one back is free. What else the form says depends on the account's links:
+
+| The account's links | The form says | After the change |
+|---|---|---|
+| None | "You have no links yet, so nothing breaks." | Both addresses work. Change again before the first link and the new choice takes the older one's place: that one stops working and stays the account's. |
+| Some, none tapped | "New links use the new address. The links you have keep working on `acme.adto.app` too." | Both addresses work. |
+| Some, tapped | "People already use your links. Without the old address, every link on `acme.adto.app` stops working." with **Keep my old address working too**, ticked. | Ticked, both addresses work. Unticked, the form turns red: "Links on `acme.adto.app` will stop working, including the ones people already shared, posted or printed. Nobody else can get this address, and you can take it back later." The old address must be typed again, the button reads **Change and stop old links**, and only the new one works. |
+
+Then the card says "Your link address is now `new.adto.app`. `acme.adto.app` still works." (or "`acme.adto.app` no longer works.").
+
+### Two addresses
+
+At most two addresses work at once: the current one, marked **New links**, and one older one, marked **Still works**. With two, the card says "Two addresses can work at once. To choose a new one, remove the older one first." The older one has two buttons:
+
+- **Use this one again** asks "Use `acme.adto.app` for new links again? `new.adto.app` keeps working too." and makes it the current one. Both keep working. With webhooks the question ends with: Your webhooks will send "acme" as username.
+- **Remove** shows "Links on `acme.adto.app` will stop working, including the ones people already shared, posted or printed. Nobody else can get this address, and you can take it back later.", asks for the address to be typed again, and **Remove this address** ends with "`acme.adto.app` no longer works. It stays yours, and you can take it back."
+
+The rules:
+
+- Five new addresses per account over its life; the one it signed up with is not one of them. Going back to one the account had is free.
+- An address an account has used never goes to another account, even after it stops working or the account is gone.
+- A new one follows the rules of sign-up: 3 to 32 lowercase letters, digits or hyphens, starting and ending with a letter or digit, and no reserved name. One that another account has answers "That link address is taken".
+- Ten changes a minute at most.
+- The account's email gets a message about each change, "Your AdTo link address was changed", saying who made it; each change is in the [audit log](#audit-log).
+
+### What else a change touches
+
+- **Your app.** The address is written inside the app. The card lists what to add, "iPhone: add to Associated Domains" `applinks:new.adto.app` and "Android: add to the app link’s intent filter" `android:host="new.adto.app"`, under "Your app needs an update. Your link address is written inside your iPhone and Android app. Links on the new address open in the browser until you add it to the app and release an update." Leave the old entry in the app while the old address works: "Links on `acme.adto.app` keep opening the app, so leave that address in the app too." See [Platform setup](/sdk/platform-setup/).
+- **The test environment.** The same note lists its entries "in the debug build": `applinks:t-new.adto.app` and `android:host="t-new.adto.app"`, next to `t-acme.adto.app`.
+- **A custom domain.** Live links stay on the domain, new ones too; only the address under it changes. With a test environment the note is then about the debug build alone: "Your debug build needs an update. Your live links stay on your own domain, but the links of your test environment use the new address. They open in the browser until you add it to the debug build."
+- **Webhooks.** "Your webhooks will send the new name as username, also for older links and installs." That takes about a minute after the change. See [Webhooks](/api/webhooks/).
+- **Your website.** `data-account` and the signatures of `adto.identify` keep working with a name from before the change. See [`adto.js`](/sdk/web/).
+
+If the address was changed in another tab in the meantime, nothing changes and the card says "Your link address was changed in the meantime. This is how it is now."
 
 ## Revenue currency
 
-The currency every revenue total in the dashboard is in, on a card of its own right under **Account**. It is one of the 154 currencies with a daily exchange rate: the 30 the European Central Bank publishes and the other current ISO 4217 currencies but SYP. Each purchase is converted with the exchange rate of its day, and keeps the amount and currency your app sent. See [Revenue](/sdk/revenue/).
+The currency every revenue total in the dashboard is in, on a card of its own under [Link address](#link-address). It is one of the 154 currencies with a daily exchange rate: the 30 the European Central Bank publishes and the other current ISO 4217 currencies but SYP. Each purchase is converted with the exchange rate of its day, and keeps the amount and currency your app sent. See [Revenue](/sdk/revenue/).
 
 - **Where it starts:** a new account starts in the currency of the country it was opened from (the sign-up's, Google sign-up's or, for someone who joined from an invite, the one where they opened their own account): EGP from Egypt, SAR from Saudi Arabia. Without a known country, or from Syria, whose currency has no rate, it starts in EUR.
 - **Changing it:** the button shows the current currency; an owner opens it and searches by code (`egp`), by a word of the name (`egyptian`, `riyal`, `dinar`) or by `UAE`, `KSA`, `UK` or `USA`, then picks one with a click or the arrow keys and Enter. Escape closes the list without a change. Every stored amount is converted again, after fetching the day's rates when the server has none for the new currency yet.
@@ -134,7 +176,7 @@ The people who work in this account: the account itself (always an owner), then 
 
 ## Test environment
 
-A second account, `t-<username>`, for debug builds. **Create test environment** makes it with copies of your apps and shows its first SDK key; the key is also listed under **SDK keys** in the test environment. Put that key in debug builds: their installs, events, customers and links stay out of your live numbers, and test links carry `t-<username>` where yours carry your username (`https://t-acme.adto.app/<slug>` on the hosted service), so add that host to the debug build's associated domains.
+A second account, `t-<username>`, for debug builds. **Create test environment** makes it with copies of your apps and shows its first SDK key; the key is also listed under **SDK keys** in the test environment. Put that key in debug builds: their installs, events, customers and links stay out of your live numbers, and test links carry `t-<username>` where yours carry your username (`https://t-acme.adto.app/<slug>` on the hosted service), so add that host to the debug build's associated domains. Its link address follows the live account's: change yours under [Link address](#link-address) and the test environment's changes with it, older address included.
 
 Once it exists, a **Live** / **Test** switch sits at the top of the sidebar. In the test environment every page shows the test account, an amber banner says so, and **Back to live** returns. Keys you create there are test keys; the custom domain stays with the live account. Changes made there are recorded in the test environment's own audit log, under your email, except team changes: the team is the live account's, so an invite or a role change made while in Test is in the live account's log. The test environment is never signed in to on its own: it has no password.
 
@@ -146,7 +188,7 @@ The phones and emulators your team tests the app on. No [fraud rule](/start/frau
 
 Every change to the account, newest first, 25 at a time (**Show older** loads more):
 
-- links, temporary links, apps, webhooks, SDK keys, websites, signing secrets, the account key, the custom domain and the revenue currency, whether changed in the dashboard or through the API;
+- links, temporary links, apps, webhooks, SDK keys, websites, signing secrets, the account key, the custom domain, the revenue currency and the link address, whether changed in the dashboard or through the API;
 - a plan checkout or plan switch started, and every change to the subscription that follows (bought, plan changed, payment failing, cancelled, ended);
 - the warning for being over the plan's limit, its reminder, the pause and the resumption of SDK traffic, and a custom limit set by AdTo;
 - every sign-in, wrong password, sign-out and password reset;

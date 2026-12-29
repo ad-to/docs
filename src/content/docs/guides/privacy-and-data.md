@@ -133,7 +133,7 @@ When a `/api/v1` call is refused as malformed, the server stores the account, th
 | Erase a device or a customer | See [A request from one person](#a-request-from-one-person). |
 | Shorten the retention window (Settings → **Data retention**) | From the next daily run, the account's raw rows older than its window are anonymized or deleted, as the 400-day window does for every account. |
 
-There is no way through the dashboard or the API to delete an account or to rename a username.
+There is no way through the dashboard or the API to delete an account. An owner can [change the account's link address in Settings](/dashboard/settings/#link-address), and an address an account has used never goes to another one.
 
 ## A request from one person
 

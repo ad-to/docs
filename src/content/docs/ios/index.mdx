@@ -55,7 +55,7 @@ targets: [
    </array>
    ```
 
-   Write the whole host: `applinks:*.adto.app` does not work. If Debug and Release have their own entitlements files, add it to both. iOS reads the Universal Links file when the app is installed or updated, so after a change delete the app and install it again.
+   Write the whole host: `applinks:*.adto.app` does not work. If Debug and Release have their own entitlements files, add it to both. iOS reads the Universal Links file when the app is installed or updated, so after a change delete the app and install it again. After an owner [changes the link address](/dashboard/settings/#link-address), add the new `applinks:` entry next to this one and release an update: until people have it, links on the new address open in the browser.
 
    If you use a URL scheme, add it under **Info → URL Types**, or in `Info.plist`:
 

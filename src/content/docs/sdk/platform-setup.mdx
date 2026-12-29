@@ -21,6 +21,10 @@ Register the app first in **Dashboard → Apps** (see [Apps](/dashboard/apps/)).
 
 Both association files are built for the whole account: every app with the required identifiers appears in them.
 
+<Aside type="note" title="After a change of link address">
+  The address is written inside the app. When an owner [changes it](/dashboard/settings/#link-address), add the new host next to the old one (`applinks:new.adto.app`, `android:host="new.adto.app"`) and release an update: until people have it, links on the new address open in the browser. The Settings card lists the exact entries, the debug build's `t-` ones included.
+</Aside>
+
 <Tabs syncKey="platform">
 <TabItem label="iOS: Universal Links">
 

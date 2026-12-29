@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-A link is a short URL on your account's host, `https://<username>.adto.app/<slug>`. Permanent links live until you delete them or give them an expiry, and carry routing, social-preview and tracking settings. Temporary links expire after a TTL and carry only a target and a social preview. Both kinds can be paused, archived, deleted and restored ([Pause, expire, archive and delete](#pause-expire-archive-and-delete)).
+A link is a short URL on your account's host, `https://<username>.adto.app/<slug>`. After an owner [changes the link address](/dashboard/settings/#link-address), `url` carries the new one and the older one still resolves the same links. Permanent links live until you delete them or give them an expiry, and carry routing, social-preview and tracking settings. Temporary links expire after a TTL and carry only a target and a social preview. Both kinds can be paused, archived, deleted and restored ([Pause, expire, archive and delete](#pause-expire-archive-and-delete)).
 
 Every route on this page except `resolve` needs the Bearer key and the request signature described in [API overview](/api/overview/). All routes are scoped to the account that owns the key: you can only see and change your own links.
 

@@ -105,6 +105,7 @@ Start with the [AASA validator](https://adto.app/tools/aasa-validator). It check
 - The visitor is on a desktop user agent. Desktop never redirects to the target; it gets the QR page or a fallback URL. An iPad asks for desktop sites with a Mac user agent; its Safari tap counts as iOS only when the link's app is set up for iOS (a bundle ID, App Store URL or iOS scheme) or the link has an iOS URL for phones without the app (its own, a rule's, or `adto_redirect_ios` on the tapped URL). See [How a tap is routed](/links/how-a-tap-is-routed/).
 - The SDK reports `Invalid AdTo URL format`: the tapped host does not match `baseUrl` and `linkRootDomain`. For AdTo leave both unset: the SDKs default to `https://api.adto.app` and `adto.app`.
 - The app has no store URL for that platform. A custom mobile URL can still handle the tap. Otherwise the tap tries the app's fallback URL and the effective target before reaching the [shared fallback chain](/links/how-a-tap-is-routed/#desktop-and-the-shared-tail). Add the store URLs on the Apps page.
+- Links on the new address open the browser while the old ones still open the app: the link address was [changed in Settings](/dashboard/settings/#link-address) and the installed build does not list the new host yet. Add it next to the old one (`applinks:new.adto.app`, `android:host="new.adto.app"`) and release an update.
 
 ## 429 Too Many Requests
 
