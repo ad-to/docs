@@ -19,7 +19,7 @@ Your links also send people to your website: the desktop QR page's website link,
 <script src="https://api.adto.app/adto.js" data-account="acme" async></script>
 ```
 
-`data-account` is your account's username (`t-acme` for the test environment of `acme`). It is public: it sits in your page source, and it only lets a listed website record leads, purchases and custom events. The snippet in Settings has the right host and username. The script is about 5 KB gzipped and has no dependencies. Browsers keep it for an hour. A site with a Content-Security-Policy needs that host in `script-src` and `connect-src`.
+`data-account` is your account's username (`t-acme` for the test environment of `acme`). It is public: it sits in your page source, and it only lets a listed website record leads, purchases and custom events. The snippet in Settings has the right host and username. A name from before a [change of link address](/dashboard/settings/#link-address) keeps working, in `data-account` and in [signatures](#the-signature). The script is about 5 KB gzipped and has no dependencies. Browsers keep it for an hour. A site with a Content-Security-Policy needs that host in `script-src` and `connect-src`.
 
 ## The click id on your links
 

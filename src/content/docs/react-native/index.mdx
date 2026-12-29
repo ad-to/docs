@@ -47,7 +47,7 @@ An AdTo link opens the app through Universal Links on iOS and App Links on Andro
 | `scheme` | The app's URL scheme, as on the dashboard's Apps page. |
 | `testEnvironment` | `true` adds `t-<username>.<rootDomain>`, the host of the account's [test environment](/sdk/testing/). |
 
-The plugin adds `applinks:<host>` to the Associated Domains entitlement for each host, an `android:autoVerify="true"` https intent filter for the hosts no filter declares yet, and the scheme where the app does not declare it already. Running it again changes nothing, and it refuses an option it does not know, so a misspelt one fails the build instead of being ignored. The API key is not an option: it goes to `initialize`, in JavaScript.
+The plugin adds `applinks:<host>` to the Associated Domains entitlement for each host, an `android:autoVerify="true"` https intent filter for the hosts no filter declares yet, and the scheme where the app does not declare it already. Running it again changes nothing, and it refuses an option it does not know, so a misspelt one fails the build instead of being ignored. The API key is not an option: it goes to `initialize`, in JavaScript. After an owner [changes the link address](/dashboard/settings/#link-address), put the new one in `username` and the old host in `linkDomains`, then prebuild and release an update: until people have it, links on the new address open in the browser.
 
 The dashboard's [Apps page](/dashboard/apps/) shows the plugin entry filled in for each app. Its Universal Links and App Links file checks confirm the server side; [`diagnostics()`](#check-the-setup) confirms the device side.
 

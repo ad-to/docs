@@ -14,7 +14,7 @@ import SdkFromUrl from '../../../components/SdkFromUrl.astro';
   Firebase Dynamic Links shuts down on January 11, 2027. Follow the [Firebase Dynamic Links migration guide](/guides/migrate-from-firebase-dynamic-links/) to export your links, import them into AdTo and run both services during the switch. The [Firebase Dynamic Links alternative](https://adto.app/firebase-dynamic-links-alternative) page compares AdTo with FDL job by job. [Create a free AdTo account](https://dashboard.adto.app/login?tab=signup&utm_source=docs&utm_medium=page) when you are ready to start.
 </Aside>
 
-This page uses the hosted service: the dashboard lives at `https://dashboard.adto.app` and the API at `https://api.adto.app`, links at `https://{username}.adto.app/{slug}`. The examples use the username `acme` and the slug `welcome`. Steps 3, 4 and 6 have a tab for Flutter and one for React Native: pick yours once and the whole page follows.
+This page uses the hosted service: the dashboard lives at `https://dashboard.adto.app` and the API at `https://api.adto.app`, links at `https://{username}.adto.app/{slug}`. The examples use the link address `acme` and the slug `welcome`; the API and the SDKs call the link address `username`. Steps 3, 4 and 6 have a tab for Flutter and one for React Native: pick yours once and the whole page follows.
 
 Writing your app in Swift or Kotlin? Do steps 1, 2 and 5 here, and take the rest from [iOS](/ios/) or [Android](/android/). Both SDKs are in beta.
 
@@ -26,17 +26,17 @@ Working with a coding agent? [Set up in one sitting](/guides/automation-and-agen
 
    Open [dashboard.adto.app/login?tab=signup](https://dashboard.adto.app/login?tab=signup&utm_source=docs&utm_medium=page). The page opens on the **Sign up** tab.
 
-   <Aside type="caution" title="The username is permanent">
-     It becomes your link subdomain: every link you create is `https://acme.adto.app/{slug}`, and the hint under the field reads "Your links live on acme.adto.app". There is no way to rename an account later.
+   <Aside type="note" title="Choose a good link address">
+     It is the first part of every link you create: `https://acme.adto.app/{slug}`, and people see it in every link, so use your app or company name. The hint under the field reads "Use your app or company name, not your own name. People see it in every link. You can change it later in Settings." An owner changes it under Settings → [Link address](/dashboard/settings/#link-address), where the old one keeps working next to the new one.
    </Aside>
 
    | Field | Rule |
    |---|---|
    | Email | A valid address. It is lowercased and becomes your sign-in name. |
-   | Username | 3 to 32 characters: lowercase letters, digits and hyphens, starting and ending with a letter or digit (`^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$`). About 150 service names are reserved, such as `app`, `api`, `dashboard`, `www`, `admin`, `mail`, `docs`, `blog`, `billing`, `login` and `demo`, and so is any name starting with `t-`. The form suggests a username from your email until you edit it. |
+   | Your link address | 3 to 32 characters: lowercase letters, digits and hyphens, starting and ending with a letter or digit (`^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$`). About 150 service names are reserved, such as `app`, `api`, `dashboard`, `www`, `admin`, `mail`, `docs`, `blog`, `billing`, `login` and `demo`, and so is any name starting with `t-`. The box ends with a fixed `.adto.app`; a whole address pasted in is cut to its name. The form suggests one from the domain of a company email (`jo@acme.com` suggests `acme`), never from a free mail address, until you type in the field. |
    | Password | 8 to 72 characters with at least one uppercase letter, one lowercase letter and one digit. |
 
-   Click **Create Account**. The next screen says "Account created" and shows two keys: **SDK key, for your app** (`adto_pub_` and 32 hex characters), which goes into the SDK, and **Account key, for servers and scripts** (`adto_` and 32 hex characters), which never goes into an app. Copy the account key now: it is shown only this once (**Settings** can replace it). The SDK key stays listed under **Settings**. **Sign up with Google** does the same after asking you to choose a username. If the Sign up tab is missing, or the server answers `Signup is currently closed`, signups are disabled on that deployment.
+   Click **Create Account**. The next screen says "Account created" and shows two keys: **SDK key, for your app** (`adto_pub_` and 32 hex characters), which goes into the SDK, and **Account key, for servers and scripts** (`adto_` and 32 hex characters), which never goes into an app. Copy the account key now: it is shown only this once (**Settings** can replace it). The SDK key stays listed under **Settings**. **Sign up with Google** does the same after asking for your link address. If the Sign up tab is missing, or the server answers `Signup is currently closed`, signups are disabled on that deployment.
 
 2. ## Register the app
 

@@ -12,10 +12,10 @@ Sign-in lives at [dashboard.adto.app/login](https://dashboard.adto.app/login?utm
 | Field | Rules |
 |---|---|
 | **Email** | A valid address. Stored trimmed and lower-cased. |
-| **Username** | Suggested from the part of your email before `@` until you edit it (with the domain's first label added when that part is under 3 characters: `me@example.com` suggests `me-example`). 3 to 32 characters: lowercase letters, digits and hyphens, starting and ending with a letter or digit. Reserved names are refused: about 150 service and infrastructure names, such as `app`, `api`, `dashboard`, `www`, `admin`, `mail`, `docs`, `status`, `blog`, `billing`, `login`, `staging` and `demo`, and any name starting with `t-`, the prefix of [test environments](/dashboard/settings/#test-environment). The hint reads "Your links live on {username}.{root domain}" (`adto.app` on the hosted service): the username is your link subdomain and cannot be changed later. |
+| **Your link address** | Suggested from the domain of a company email address: `jo@acme.com` suggests `acme`. A free mail address such as `gmail.com` suggests nothing. The suggestion follows the email until you type in the field, and what you type stays. The box ends with a fixed `.adto.app` on the hosted service, so you type the name only; a whole address pasted in, such as `https://acme.adto.app/`, is cut to its name. 3 to 32 characters: lowercase letters, digits and hyphens, starting and ending with a letter or digit. Reserved names are refused: about 150 service and infrastructure names, such as `app`, `api`, `dashboard`, `www`, `admin`, `mail`, `docs`, `status`, `blog`, `billing`, `login`, `staging` and `demo`, and any name starting with `t-`, the prefix of [test environments](/dashboard/settings/#test-environment). The hint under the field reads "Use your app or company name, not your own name. People see it in every link. You can change it later in Settings.", and under it an example: "Example link: acme.adto.app/welcome". The link address is the first part of every link you create; an owner can change it later under Settings → [Link address](/dashboard/settings/#link-address), and the old one keeps working next to the new one. The API and the SDKs call it `username`. |
 | **Password** | 8 to 72 characters with at least one lowercase letter, one uppercase letter and one digit. Hint: "At least 8 characters, with upper and lowercase letters and a number". |
 
-**Create Account** submits. [Cloudflare Turnstile](/api/admin-api/#turnstile) checks the browser first: the button waits until the check has passed, which usually takes under a second with nothing to see, and shows a small challenge box above the button when Cloudflare wants an interaction. The same check sits in front of **Log in**, **Send reset link**, joining from an invite and the site's contact form. Errors, verbatim from the server: `Please enter a valid email address`; the password rule that failed, such as `Password must include an uppercase letter`; `Username must be 3-32 lowercase letters, digits or hyphens, starting and ending alphanumeric`; `Username '{name}' is reserved`; `An account with this email or username already exists`; and `Signup is currently closed` when the deployment has closed signups, in which case the Sign up tab is hidden as well.
+**Create Account** submits. [Cloudflare Turnstile](/api/admin-api/#turnstile) checks the browser first: the button waits until the check has passed, which usually takes under a second with nothing to see, and shows a small challenge box above the button when Cloudflare wants an interaction. The same check sits in front of **Log in**, **Send reset link**, joining from an invite and the site's contact form. Errors: `Please enter a valid email address`; the password rule that failed, such as `Password must include an uppercase letter`; `Choose a link address of at least 3 characters (letters, numbers, hyphens)`; `Your link address must be 3 to 32 letters, numbers or hyphens, and start and end with a letter or number.`; `{name}.adto.app is reserved. Try another link address.`; `An account with this email or link address already exists.`; and `Signup is currently closed` when the deployment has closed signups, in which case the Sign up tab is hidden as well.
 
 On success you are signed in and see **Account created — you are signed in.** with two keys: **SDK key, for your app** (listed again under Settings → [SDK keys](/dashboard/settings/#sdk-keys)) and **Account key, for servers and scripts**, which this screen shows once: "Copy it now: it is not shown again (Settings can replace it)." Then **Go to dashboard**.
 
@@ -44,10 +44,10 @@ Local development builds also show "Demo account: demo@adto.local · demo1234" u
 | The Google account is connected to an AdTo account. | You are signed in, whatever its email is now. |
 | An AdTo account uses the same email and has no Google account connected. | Error: `An AdTo account already uses that email. Sign in with its password, then connect Google in Settings → Account.` Nothing is linked. |
 | An AdTo account uses the same email but is connected to a different Google account. | Error: `That email is already linked to a different Google account.` |
-| No account uses the email and signups are open. | One more step: **Signed in with Google as {email}. One last step:** with a **Choose a username** box that follows the signup rules. **Create Account** creates the account and shows the API key screen; **Cancel** abandons it. You have 15 minutes to finish, after which the page reports `Google sign-in expired — try again`. |
+| No account uses the email and signups are open. | One more step: **Signed in with Google as {email}. One last step:** with the same **Your link address** field as the [sign-up form](#sign-up). **Create Account** creates the account and shows the API key screen; **Cancel** abandons it. You have 15 minutes to finish, after which the page reports `Google sign-in expired — try again`. |
 | No account uses the email and signups are closed. | Error: `No AdTo account uses that Google email, and signup is currently closed.` |
 
-Other errors shown on return: `Google sign-in was cancelled.`; `Google sign-in timed out — please try again.` (the handshake must complete within 10 minutes); `Couldn't verify your Google account — please try again.`; `Google sign-in is not available right now.`. Username errors on the last step: `That username is taken` and `An account with this Google email already exists — sign in instead`.
+Other errors shown on return: `Google sign-in was cancelled.`; `Google sign-in timed out — please try again.` (the handshake must complete within 10 minutes); `Couldn't verify your Google account — please try again.`; `Google sign-in is not available right now.`. Link address errors on the last step: `That link address is taken. Try another one.` and `An account with this Google email already exists — sign in instead`.
 
 An account created through Google has no usable password: the server stores a random one. To sign in with a password later, use **Forgot password?** to set one.
 
@@ -77,7 +77,7 @@ Several people can work in one account. Each person signs in as themselves, and 
 
 | Role | Can |
 |---|---|
-| **Owner** | Everything: links (including deleting one permanently), apps, webhooks, customers and exports, plus the keys, the team, the custom domain, the revenue currency, the retention window, the test environment, and erasing a device or a customer. |
+| **Owner** | Everything: links (including deleting one permanently), apps, webhooks, customers and exports, plus the keys, the team, the custom domain, the revenue currency, the retention window, the [link address](/dashboard/settings/#link-address), the test environment, and erasing a device or a customer. |
 | **Member** | Links, temporary links, apps, webhooks, customers, exports and the audit log. Sees the SDK keys but does not create or revoke them. Deletes links, but only an owner deletes one permanently, since that also deletes its history. |
 | **Viewer** | Reads the numbers: Overview, Links, Apps and the parts of Settings without keys. No customers, exports, keys or audit log, and no one's personal data: the events, installs and links a viewer reads leave out customer and device ids, the metadata an app sent, where a tap was (city, region, network) and a referral link's customer, and webhook URLs show only their address (`https://hooks.example.com`), since a webhook's path can work as a password. |
 
@@ -89,7 +89,7 @@ An invite email links to `{WEB_URL}/invite?token=…`; an owner can also copy th
 
 | Situation | The page shows |
 |---|---|
-| The address has no AdTo sign-in yet. | **Choose a password** (the [sign-up password rules](#sign-up)) and **Join {account}**, and **Join with Google** when the deployment has Google sign-in. No username: you sign in as that address and work in the account that invited you. |
+| The address has no AdTo sign-in yet. | **Choose a password** (the [sign-up password rules](#sign-up)) and **Join {account}**, and **Join with Google** when the deployment has Google sign-in. No link address needed: you sign in as that address and work in the account that invited you. |
 | The address already signs in. | **Sign in to join** (the login page, with the address filled in), and **Sign in with Google**. Back on the invite, select **Join {account}**. |
 | You are signed in with that address. | **Join {account}**. |
 | You are signed in with another address. | "You are signed in as {address}. Sign out, then open this link again to join with {invited address}." |
@@ -100,7 +100,7 @@ Joining from an invite works even when the deployment has closed sign-ups: the i
 
 #### No account of your own
 
-Someone who joins from an invite has no account of their own: no username, no link subdomain, no keys. They work only in the accounts they joined. The sidebar shows the **Account** menu with the account they are in, and an **Open your own account** link to `/dashboard/own-account`: choose a username (the [sign-up rules](#sign-up), suggested from your email), select **Open my account**, and copy the two keys it shows once, as after sign-up. **Go to {username}** opens the dashboard on the new account; the accounts you joined stay in the **Account** menu. Opening an account follows the deployment's sign-up setting: it is refused while sign-ups are closed.
+Someone who joins from an invite has no account of their own: no link address, no keys. They work only in the accounts they joined. The sidebar shows the **Account** menu with the account they are in, and an **Open your own account** link to `/dashboard/own-account`. The card is titled **Open an account of your own** and says "You work in the accounts you were invited to. Your own account gets its own link address, apps and keys; you stay in the others." Under it, the same **Your link address** field as the [sign-up form](#sign-up), with a suggestion from your email filled in: select **Open my account**, and copy the two keys it shows once, as after sign-up. **Go to {link address}** opens the dashboard on the new account; the accounts you joined stay in the **Account** menu. Opening an account follows the deployment's sign-up setting: it is refused while sign-ups are closed.
 
 Signing up on the login page, with a password or with Google, always creates an account of your own; only joining from an invite skips it.
 
@@ -108,7 +108,6 @@ After joining, an **Account** menu at the top of the sidebar lists your own acco
 
 ## What the dashboard does not offer
 
-- **Renaming the username.** It is your link subdomain; there is no endpoint to change it.
 - **Changing the email.**
 - **Transferring an account.** Owners can add owners, but the account's own login stays its owner.
 - **Deleting the account.** Links can be deleted one by one, which removes their data; the account itself cannot. Contact the operator of the deployment.

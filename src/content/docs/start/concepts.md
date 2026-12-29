@@ -9,7 +9,7 @@ AdTo is small. Everything in the dashboard, the API and the SDK maps onto the ha
 
 ## Account
 
-An account is one tenant, one username and one link subdomain. The username is the first label of every link URL (`https://acme.adto.app/welcome` belongs to the account `acme`) and the value the SDK and the verdict call `username`. It cannot be renamed, and an account cannot be deleted from the dashboard.
+An account is one tenant with one link address, `acme` in `https://acme.adto.app/welcome`, and `username` in the API and the SDKs. The link address is the first label of every link URL. An owner can [change it in Settings](/dashboard/settings/#link-address); while an older one still works, two addresses answer for the account. An account cannot be deleted from the dashboard.
 
 Each account has an account key (`adto_` and 32 hex characters) for servers and scripts, with every scope, and one or more SDK keys (`adto_pub_` and 32 hex characters) for the apps it ships, which cannot change or delete links unless created with the links:write option. A client authenticates with a key as a Bearer token and signs every request with it. Web pages need no key: [`adto.js`](/sdk/web/) names the account and records only from the websites it lists. Keys and websites are managed under **Settings**. See [Authentication](/api/overview/#authentication).
 
