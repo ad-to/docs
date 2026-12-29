@@ -123,13 +123,13 @@ With **iOS tap-to-store** on, the [tap-to-store page](/links/how-a-tap-is-routed
 
 ## Create a link
 
-`POST /api/v1/links` returns `201` with the Link.
+`POST /api/v1/links` returns `201` with the Link. A NUL character (U+0000) in a text field answers `400` with `<field> cannot hold a NUL character`; a NUL in `group_ids` answers `400 group_ids cannot hold a NUL character`.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `slug` | string | no | See the slug rules above. Absent, `null` or `""`: a generated slug, 5 random letters and digits. |
 | `name` | string | no | Trimmed; at most 200 characters; no control characters. `""` stores `null`. |
-| `group_ids` | array of strings | no | Up to 50 of your [link group](#link-groups) ids. An id that is not one of yours answers `400 Unknown group_id: …`. On update it replaces the link's groups; `[]` or `null` takes the link out of every group, and leaving it out keeps them. |
+| `group_ids` | array of strings | no | Up to 50 of your [link group](#link-groups) ids. A NUL character (U+0000) in this field answers `400 group_ids cannot hold a NUL character`. An id that is not one of yours answers `400 Unknown group_id: …`. On update it replaces the link's groups; `[]` or `null` takes the link out of every group, and leaving it out keeps them. |
 | `target` | string or null | no | An http(s) URL. `null`, `""` or absent stores `null` (inherit the app's fallback URL). |
 | `app_id` | string | no | The id of one of your apps. Default: your oldest app, or `null` when the account has no app yet. |
 | `metadata` | JSON object | no | Your own key-value data. `null` or `""` stores `null`; any other non-object value (a string, number, boolean or array) answers `400 {"error": {"code": "invalid_request", "message": "metadata must be a JSON object"}}`. |

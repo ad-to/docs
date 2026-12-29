@@ -59,6 +59,9 @@ Every delivery is a POST of the same envelope:
 | `link.updated` | A permanent link changed, including pause, resume, archive, an expiry and a restore. | the same |
 | `link.deleted` | A permanent link was deleted. | the same, plus `permanent` (`true` when its history went too) |
 
+For RevenueCat web subscriptions, each payment has its own `event.conversion` row. Stripe subscriptions use the same `transaction_id` (`si_…`) for every payment, so AdTo stores later payments as `si_…:<16 hex digits>`. Use `original_transaction_id`, the bare `si_…` value, to join them to Stripe.
+
+
 ## The install events
 
 The `data` of `app.installed` and `app.install_updated`:
@@ -285,7 +288,7 @@ When a new customer came through a referral link (or a tap whose URL named a ref
 ## Delivery and retries
 
 - The first attempt is sent right after the work that caused it; it never delays the response to the app or the API call. A request that produces more than 25 deliveries (a large event batch or bulk create) sends the first 25 at once and the rest with the next run of the minute job.
-- A delivery succeeds on any 2xx answer. A non-2xx answer, a network error or no answer within 10 seconds is a failure, logged with the status and the first 500 characters of the response. Only the status decides: AdTo reads the start of the response body for the log and no more, so keep it short.
+- A delivery succeeds on any 2xx answer. Any 3xx redirect is a failed delivery and is never followed. The error tells you to enter the final address and shows that address without its query string. Other non-2xx answers, network errors and no answer within 10 seconds are failures too, logged with the status and the first 500 characters of the response. Only the status decides.
 - An attempt whose result AdTo could not record (its server restarted in the middle) counts as a failed one and is retried on the same schedule. The log shows `No result was recorded for this attempt`. Your endpoint may have handled it, so deduplicate on `event_id`.
 - Failures are retried by a job that runs every minute: 1 minute, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 12 hours after the previous attempt, then daily. After the 13th attempt, about 6 days in, the delivery is marked failed. A receiver that is down for days loses nothing.
 - Each webhook keeps a failure streak, from its first failed attempt since its last delivery. The streak works by time, not by count, so a busy receiver that is down for a minute stays on:

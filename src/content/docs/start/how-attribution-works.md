@@ -92,7 +92,7 @@ The per-app window is the install's own app's: the app whose package or bundle I
 
 | Case | How it is detected | What happens |
 |---|---|---|
-| App update | The SDK sees that the app was updated after it was installed, before the SDK first reported (`install_state: update`) | Registered, never fingerprint-matched. A deterministic signal still applies. It is not a new install, and the Overview's quality panel counts it as "kept out of matching", unless it is a [new user reported after an app update](#a-new-user-reported-after-an-app-update). |
+| App update | The SDK sees that the app was updated after it was installed, before the SDK first reported (`install_state: update`) | Registered as **app update**, never fingerprint-matched. A deterministic signal still applies. It is not a new install, and the Overview's quality panel counts it as "kept out of matching", unless it is a [new user reported after an app update](#a-new-user-reported-after-an-app-update). |
 | Reinstall | The server has seen the device id before, or the SDK classifies it from the iOS Keychain dates (`install_state: reinstall`) | Registered with `is_reinstall: true`. It still runs the ladder, and the dashboard counts it under Reinstalls, next to the installs, on the Overview and per link, unless it comes after a long absence (below). The quality panel includes it. When nothing else matches, it is routed (not credited) to the link its earlier install on the same device came from, if that tap is within the pasted-link window (7 days by default), so the user lands on the same content again. It is not routed back when two taps on its network made since the first install tied, since one of them more likely brought the user back. |
 
 The device id survives a reinstall by default (`ANDROID_ID` on Android, the first IDFV kept in the Keychain on iOS with `persistDeviceId`). Repeated test installs on one device therefore show as reinstalls.
@@ -184,4 +184,4 @@ The field is always present on the verdict and is `null` until a token was ever 
 
 - In the app: `onAppInstalled` on first launch and on upgrades; `getAttributionData()` later, re-pulled from the server when the cache is empty.
 - On your server: the `app.installed` webhook.
-- In the dashboard: the Installs and Conversion cards, the **Attribution quality** card, the **Match confidence & referrer health** panel (confidence per platform, Android referrer coverage, fingerprint accuracy, click-to-install latency) and each customer's attribution block.
+- In the dashboard: the Installs and Conversion cards, the **Attribution quality** card, the **Match confidence & referrer health** panel (confidence per platform, Android store answered, fingerprint accuracy, click-to-install latency) and each customer's attribution block.
