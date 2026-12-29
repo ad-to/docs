@@ -22,7 +22,7 @@ Each row shows when the app was installed, the verdict (`referrer`, `clipboard` 
 Above the list:
 
 - **Search** finds one install id, one device id or one link. A viewer searches install ids and links only, because viewers never see device ids.
-- **Kind** opens on **New installs** and offers **New installs**, **App updates**, **Reinstalls** and **All**. **All installs**, **Test devices**, a search, a fraud filter or **Watch** use **All**. Choosing a kind afterwards narrows the list again. A link that opens this screen with a `kind` keeps that choice.
+- **Kind** opens on **New installs** and offers **New installs**, **App updates**, **Reinstalls** and **All**. **All installs**, **Test devices**, **Show this device**, a search, a fraud filter or **Watch** use **All**. Choosing a kind afterwards narrows the list again. A link that opens this screen with a `kind` keeps that choice.
 - **iOS and Android** narrows to one platform.
 - **Every verdict** narrows to credited or organic installs (**Organic** leaves out installs an ad network has), to **Ad network (Apple Ads, Meta)**: installs an ad network has, to one signal (**Store referrer**, **Pasted link** or **Fingerprint**), or to **Blocked by a fraud rule**: installs a blocked rule acted on.
 - **With or without fraud flags** narrows to **Any fraud flag** or to one rule. The Overview's fraud chips open the screen with this filter set (`?flag=<rule>`).
