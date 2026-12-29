@@ -158,7 +158,7 @@ Titles and descriptions are cut to 150 characters. See [Social previews and QR](
 | `That email is already linked to a different Google account.` | The account with that email is linked to another Google identity |
 | `Google sign-in is not available right now.` | Google sign-in is not configured on this deployment |
 
-A Google sign-in whose verified email matches an existing account links that account automatically. New Google users have 15 minutes to choose a username; after that the username step answers `Google sign-in expired — try again` and you start over. Google-only accounts have no usable password; set one with "Forgot password?". Reset links are valid for one hour, work once, and a new request cancels older ones: `This reset link is invalid or has expired`, `This reset link has already been used`. See [Account and sign-in](/dashboard/account-and-sign-in/).
+A Google sign-in whose verified email matches an existing account links that account automatically. New Google users have 15 minutes to choose a link address; after that the link address step answers `Google sign-in expired — try again` and you start over. Google-only accounts have no usable password; set one with "Forgot password?". Reset links are valid for one hour, work once, and a new request cancels older ones: `This reset link is invalid or has expired`, `This reset link has already been used`. See [Account and sign-in](/dashboard/account-and-sign-in/).
 
 ## 404 and 410 pages
 

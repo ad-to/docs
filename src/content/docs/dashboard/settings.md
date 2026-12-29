@@ -29,7 +29,7 @@ Changing the account or environment in one tab does not retarget edits from anot
 | Field | Value |
 |---|---|
 | **Email** | The email you sign in with. |
-| **Username / subdomain** | Your username, which is also the host of your links: `https://{username}.adto.app/{slug}`. |
+| **Link address** | Your link address with its `.adto.app` ending, the host of your links: `https://{username}.adto.app/{slug}`. Under the label: "The first part is `username` in the SDK." |
 | **Sign in with Google** | Shown when the deployment has Google sign-in configured: **Connect Google** links a Google account to your sign-in (yours, in every account you work in), and the row then reads **Connected**. Connecting signs out your other sessions. See [Connect Google](/dashboard/account-and-sign-in/#connect-google). |
 | **Data retention** | How many days the account keeps raw taps, installs, events and app starts, 1 to the deployment's maximum (400 on the hosted service). Empty keeps the maximum. **Save** applies it from the next daily run (03:17 UTC): older rows lose their personal columns, or go once the daily totals hold their day; totals stay. See [Scheduled jobs and retention](/guides/scheduled-jobs-and-retention/#anonymization-sweep-daily). |
 
@@ -130,7 +130,7 @@ On Growth, Scale and custom plans, it puts your links on a subdomain of your own
 
 ## Team
 
-The people who work in this account: the account itself (always an owner), then each member with their role. Owners change a role with its menu, **Remove** someone, and invite by email: enter the address, choose **member**, **viewer** or **owner**, and select **Invite**. The invite email's link works 7 days, once, for that address only; someone new joins from it with a password or Google and no username (see [Joining by invite](/dashboard/account-and-sign-in/#joining-by-invite)). Pending invites are listed with **Copy link** and **Revoke** (at most 20 at a time). **Copy link** copies the link the email carries, for you to send another way when the email does not arrive (it may land in junk mail); it works the same, 7 days, for that address only. An invite whose link cannot be made again has no **Copy link**: revoke it and invite again. Someone who belongs to the account but does not own it sees **Leave {account}** at the bottom. What each role can do is in [Teams](/dashboard/account-and-sign-in/#teams).
+The people who work in this account: the account itself (always an owner), then each member with their role. Owners change a role with its menu, **Remove** someone, and invite by email: enter the address, choose **member**, **viewer** or **owner**, and select **Invite**. The invite email's link works 7 days, once, for that address only; someone new joins from it with a password or Google and no link address needed (see [Joining by invite](/dashboard/account-and-sign-in/#joining-by-invite)). Pending invites are listed with **Copy link** and **Revoke** (at most 20 at a time). **Copy link** copies the link the email carries, for you to send another way when the email does not arrive (it may land in junk mail); it works the same, 7 days, for that address only. An invite whose link cannot be made again has no **Copy link**: revoke it and invite again. Someone who belongs to the account but does not own it sees **Leave {account}** at the bottom. What each role can do is in [Teams](/dashboard/account-and-sign-in/#teams).
 
 ## Test environment
 
