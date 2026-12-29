@@ -59,8 +59,7 @@ Every delivery is a POST of the same envelope:
 | `link.updated` | A permanent link changed, including pause, resume, archive, an expiry and a restore. | the same |
 | `link.deleted` | A permanent link was deleted. | the same, plus `permanent` (`true` when its history went too) |
 
-For RevenueCat web subscriptions, each payment has its own `event.conversion` row. Stripe subscriptions use the same `transaction_id` (`si_…`) for every payment, so AdTo stores later payments as `si_…:<16 hex digits>`. Use `original_transaction_id`, the bare `si_…` value, to join them to Stripe.
-
+Each payment of a RevenueCat web subscription sends its own `event.conversion`. For Stripe, the first purchase (the trial start, if there was one) has the `transaction_id` `si_…`, and later payments have `si_…:<16 hex digits>`. To join them to Stripe, use `original_transaction_id`. See [Web purchases](/sdk/revenue/#web-purchases).
 
 ## The install events
 
@@ -288,7 +287,8 @@ When a new customer came through a referral link (or a tap whose URL named a ref
 ## Delivery and retries
 
 - The first attempt is sent right after the work that caused it; it never delays the response to the app or the API call. A request that produces more than 25 deliveries (a large event batch or bulk create) sends the first 25 at once and the rest with the next run of the minute job.
-- A delivery succeeds on any 2xx answer. Any 3xx redirect is a failed delivery and is never followed. The error tells you to enter the final address and shows that address without its query string. Other non-2xx answers, network errors and no answer within 10 seconds are failures too, logged with the status and the first 500 characters of the response. Only the status decides.
+- A delivery succeeds on any 2xx answer. Everything else is a failure: another status, a network error, or no answer within 10 seconds. The log keeps the status and the first 500 characters of the response.
+- Redirects are not followed, so any 3xx answer is a failure. The error shows the new address when there is a valid one, without its query string. Change the webhook's URL to the address that answers 2xx. The response body of a 3xx is not kept.
 - An attempt whose result AdTo could not record (its server restarted in the middle) counts as a failed one and is retried on the same schedule. The log shows `No result was recorded for this attempt`. Your endpoint may have handled it, so deduplicate on `event_id`.
 - Failures are retried by a job that runs every minute: 1 minute, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 12 hours after the previous attempt, then daily. After the 13th attempt, about 6 days in, the delivery is marked failed. A receiver that is down for days loses nothing.
 - Each webhook keeps a failure streak, from its first failed attempt since its last delivery. The streak works by time, not by count, so a busy receiver that is down for a minute stays on:
@@ -302,7 +302,7 @@ When a new customer came through a referral link (or a tap whose URL named a ref
 
 ## The delivery log
 
-**Deliveries** on a webhook lists its last 20 deliveries of the past 30 days: the time, the event, **Delivered** with the status, **Retry** with the time of the next attempt, or **Failed** with the error, the attempt number and the start of the response. **Resend** sends one again now, with the same `event_id` and the next `attempt` number, whatever its state.
+**Deliveries** on a webhook lists its last 20 deliveries of the past 30 days: the time, the event, **Delivered** with the status, **Retry** with the time of the next attempt and the last error, or **Failed** with the error, plus the attempt number and the start of the response. If a later **Resend** of a delivered event fails, it stays **Delivered** and says "Last Resend failed" with the error. **Resend** sends one again now, with the same `event_id` and the next `attempt` number, whatever its state.
 
 ## Test event
 

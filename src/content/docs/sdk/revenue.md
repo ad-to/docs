@@ -155,7 +155,7 @@ RevenueCat's anonymous IDs (`$RCAnonymousID:…`) are never matched. A purchase 
 
 | RevenueCat event | Recorded as |
 |---|---|
-| `INITIAL_PURCHASE`, `RENEWAL`, `NON_RENEWING_PURCHASE` | a purchase, at the price in the customer's currency (a free trial is 0). A free `RENEWAL` of a web subscription is not stored as a purchase |
+| `INITIAL_PURCHASE`, `RENEWAL`, `NON_RENEWING_PURCHASE` | a purchase, at the price in the customer's currency (a free trial is 0). A web `RENEWAL` with `period_type` `TRIAL` is not stored; see [Web purchases](#web-purchases) |
 | `CANCELLATION` with `cancel_reason` `CUSTOMER_SUPPORT` | a refund of that transaction, when AdTo counted its purchase; otherwise logged as `unmatched` |
 | any other `CANCELLATION` | a cancel (counts nothing) |
 | `UNCANCELLATION` | the subscription's cancel is removed |
@@ -169,7 +169,7 @@ A RevenueCat purchase can add a trial mark to a store-verified purchase and fill
 
 ### Web purchases
 
-Purchases, renewals, cancellations and refunds that RevenueCat reports from Stripe, its Web Billing or Paddle are recorded with `store: "web"` and count in revenue like app store purchases. Every payment is stored. For a Stripe subscription, RevenueCat sends the same `transaction_id` (`si_…`) for every payment. AdTo stores the first payment under that id and each later payment under that id, a colon and 16 hex digits. Every such row has the bare id as `original_transaction_id`, which is the value to use when joining payments to Stripe. One-time web purchases have their own payment id. AdTo records them from the day it started accepting these stores: earlier web purchases are not added later, and loading subscription history does not add them.
+Purchases, renewals, cancellations and refunds that RevenueCat reports from Stripe, its Web Billing or Paddle are recorded with `store: "web"` and count in revenue like app store purchases. Each payment of a subscription is stored. For a Stripe subscription, RevenueCat sends the same `transaction_id` (`si_…`) every time. AdTo keeps that id for the first purchase, which is the trial start if there was a free trial. Each later payment gets that id, a colon and 16 hex digits. To join payments to Stripe, use `original_transaction_id`: it is the `si_…` id RevenueCat sent as the subscription's original. After a plan change it can differ from the start of `transaction_id`. A refund has the `transaction_id` of the payment it takes back. One-time web purchases have their own id. AdTo records them from the day it started accepting these stores: earlier web purchases are not added later, and loading subscription history does not add them.
 
 `web` purchases are **not sent to Meta**: the checkout page's own pixel usually reports them. A web trial or first subscription still counts as the install's first one, so a later App Store or Google Play trial or subscription of that install is not sent to Meta as `StartTrial` or `Subscribe` either.
 
@@ -183,17 +183,19 @@ With the same ID, the purchase counts once, as RevenueCat's row at RevenueCat's 
 
 RevenueCat documents this ID only as the store's transaction identifier. Before you rely on it, make a test purchase and compare the ID your code sends with the one listed for RevenueCat's event under **Apps → your app → Store notifications**.
 
-When RevenueCat reports a free renewal of a web subscription, AdTo starts no new trial. If the subscriber is on a trial, the trial's end moves to the new date, and the first payment after it is the conversion. If the subscriber has already paid, the free time changes nothing, and the next payment is an ordinary renewal.
+A `RENEWAL` of a web subscription with `period_type` `TRIAL` is free time, not a new trial. If the subscriber is on a trial, the trial's end moves to the new date, and the first payment after it is the conversion. If the subscriber has already paid, the free time changes nothing, and the next payment is an ordinary renewal.
 
 ## Free trials
 
-A purchase that starts a free trial is marked as a **trial start** and recorded at revenue 0. The first paid purchase after it in the same subscription is marked as a **trial conversion** and keeps its price. Reports and the Overview count them as **Trials** and **Trial conversions**, and **Purchases** counts purchases with positive revenue. A payment that converts a trial counts under both **Purchases** and **Trial conversions**. Trial conversion rate is the percent of trials that ended in the report period and turned into a paid purchase. Trials still running are left out. When the end date is not stored, AdTo estimates it from the account's past paid trials for that product, then the account's other paid trials, or 7 days when there are too few. An estimate is used after three trials have the same length and is never stored.
+A purchase that starts a free trial is marked as a **trial start** and recorded at revenue 0. The first paid purchase after it in the same subscription is marked as a **trial conversion** and keeps its price. Reports and the Overview count them as **Trials** and **Trial conversions**, and **Purchases** counts purchases with positive revenue. A payment that converts a trial counts under both **Purchases** and **Trial conversions**. **Trial conversion rate** is the percent of trials that ended in the period and turned into a paid purchase. Trials still running are left out. A cancelled trial still ends on its end date. A late payment counts too, so the rate of a past period can still rise.
+
+A trial ends on the date RevenueCat or Apple sent, or earlier if the subscriber paid or changed plan before it. Without a date, AdTo estimates how long the trial lasts: the most common length of your paid trials of that product, else of all your paid trials, else 7 days. A length is used once at least three paid trials had it.
 
 The source determines how AdTo recognises a trial.
 
 | Source | Trial start | Trial conversion |
 |---|---|---|
-| [RevenueCat](#revenuecat), App Store and Google Play | `period_type` `TRIAL` | `is_trial_conversion: true`, or the rule below |
+| [RevenueCat](#revenuecat): App Store, Google Play and web | `period_type` `TRIAL` | `is_trial_conversion: true`, or the rule below |
 | [App Store notifications](#app-store) and [store-verified purchases](#store-verified-app-store-purchases) | an offer whose `offerDiscountType` is `FREE_TRIAL` (on older payloads without it, an introductory offer at price 0) | the rule below |
 | [Google Play notifications](#google-play) | not available: Play's notifications name no offer, so use RevenueCat to see Play trials | not available |
 | `trackConversion` without a store-verified transaction | not available | the rule below when the store and subscription match |

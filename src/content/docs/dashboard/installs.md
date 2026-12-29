@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-The Installs screen, at https://dashboard.adto.app/dashboard/installs, lists every install the SDK recorded, newest first, with how it was matched. Its intro reads "Installs and why each was credited." **Watch** sits in the top bar, and **Search**, **Kind**, **Platform**, **Verdict** and **Fraud** in a filter bar above the list. The Overview's [Recent installs](/dashboard/overview/#recent-installs) card links here with **All installs**, and the installs sheet on the [Links](/dashboard/links/) screen with **Open in Installs**, which opens the screen searched for that link.
+The Installs screen, at https://dashboard.adto.app/dashboard/installs, lists every install the SDK recorded, newest first, with how it was matched. Its intro reads "Installs and why each was credited." An app update that no link or ad network has shows `app update` instead of `organic`. **Watch** sits in the top bar, and **Search**, **Kind**, **Platform**, **Verdict** and **Fraud** in a filter bar above the list. The Overview's [Recent installs](/dashboard/overview/#recent-installs) card links here with **All installs**, and the installs sheet on the [Links](/dashboard/links/) screen with **Open in Installs**, which opens the screen searched for that link.
 
 ## The list
 
@@ -22,14 +22,14 @@ Each row shows when the app was installed, the verdict (`referrer`, `clipboard` 
 Above the list:
 
 - **Search** finds one install id, one device id or one link. A viewer searches install ids and links only, because viewers never see device ids.
-- **Kind** opens on **New installs** and offers **New installs**, **App updates**, **Reinstalls** and **All**. **All installs**, **Test devices**, **Show this device**, a search, a fraud filter or **Watch** use **All**. Choosing a kind afterwards narrows the list again. A link that opens this screen with a `kind` keeps that choice.
+- **Kind** shows **New installs** at first. The others are **App updates**, **Reinstalls** and **All**. It changes to **All** when you search, choose a fraud flag or **Blocked by a fraud rule**, turn on **Watch**, or select **Every install from this device →**. You can then pick a kind again.
 - **iOS and Android** narrows to one platform.
 - **Every verdict** narrows to credited or organic installs (**Organic** leaves out installs an ad network has), to **Ad network (Apple Ads, Meta)**: installs an ad network has, to one signal (**Store referrer**, **Pasted link** or **Fingerprint**), or to **Blocked by a fraud rule**: installs a blocked rule acted on.
-- **With or without fraud flags** narrows to **Any fraud flag** or to one rule. The Overview's fraud chips open the screen with this filter set (`?flag=<rule>`).
+- **With or without fraud flags** narrows to **Any fraud flag** or to one rule. The Overview's fraud chips open the screen with this filter and **New installs** (`?flag=<rule>&kind=install`).
 
 Clicking a row opens the install detail, described below.
 
-When filters match nothing, the list says "No install matches these filters." When a **Kind** choice is the only filter that empties the list, it says "No new install matches these filters, but app updates or reinstalls do." and offers **Show all kinds**. An account with no install yet sees "No installs yet. The SDK records one the first time the app starts." above three made-up rows in the list's columns, marked **Example**, to show what an install row looks like.
+When filters match nothing, the list says "No install matches these filters." When installs of another kind do match, it says so, for example "No new install matches these filters, but app updates or reinstalls do.", and offers **Show all kinds**. An account with no install yet sees "No installs yet. The SDK records one the first time the app starts." above three made-up rows in the list's columns, marked **Example**, to show what an install row looks like.
 
 ## Watch
 
