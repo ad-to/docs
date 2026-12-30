@@ -25,9 +25,11 @@ Your account uses the currency of the country you signed up from, or EUR if the 
 
 If you sign up with a password, AdTo emails you a link. Open it within **24 hours** and select **Confirm this email**. If asked to sign in, use the address the email went to. The link works once.
 
+Older password accounts may be asked to confirm too. Select **Send the link** in the banner. What you already set up keeps working meanwhile. Confirming through the link gives you a new account key, so be ready to update your scripts.
+
 Didn't get the email? The **Confirm your email** banner at the top of the dashboard shows the address. Select **Send again**, or **Send the link** if there's no current link. Once the new email goes out, only the new link works.
 
-If you have an account of your own, copy the **Account key, for servers and scripts** on the confirmation page. It's shown once. If you already had an account key, this one replaces it. Update any scripts that used the old one.
+If you have an account of your own, copy the **Account key, for servers and scripts** on the confirmation page. It's shown once and replaces any account key you had.
 
 You confirm once for all your accounts, including those you [join by invite](#joining-by-invite). These actions need confirmation even if your [role](#teams) allows them.
 
@@ -37,7 +39,7 @@ You confirm once for all your accounts, including those you [join by invite](#jo
 - Add or restore a custom domain, turn on source alert emails, or set up or change store notifications or RevenueCat.
 - Connect an assistant, save a Meta referrer key, or connect, change or test a Meta or TikTok account.
 
-If your role allows it, you can still remove a member, revoke a key or an invite, delete a webhook or disconnect an app.
+If your role allows it, you can still remove a member, revoke a key or an invite, delete a webhook, or disconnect an assistant, store or ad account.
 
 **Sign up with Google** confirms your email and shows both keys at once. A server without email sending skips confirmation for everyone.
 
@@ -77,9 +79,11 @@ To add Google sign-in to an existing account, sign in with its password, open Se
 
 Back in Settings, "Google is connected" confirms it, and the row reads **Connected**. Connecting signs out your other sessions. If your account has no key yet, select **Create key** under Settings → [Account key](/dashboard/settings/#account-key).
 
-Errors shown in Settings: `That Google account already signs in to another AdTo account.`, `Your sign-in is already connected to a different Google account.`, `Connecting Google was cancelled.`, `Connecting Google timed out. Please try again.`, `Couldn't verify your Google account. Please try again.`. Connecting cannot be undone from the dashboard.
+Errors shown in Settings: `That Google account has another email address. Confirm your email first, then connect it.`, `That Google account already signs in to another AdTo account.`, `Your sign-in is already connected to a different Google account.`, `Connecting Google was cancelled.`, `Connecting Google timed out. Please try again.`, `Couldn't verify your Google account. Please try again.`. Connecting cannot be undone from the dashboard.
 
 ## Forgot and reset password
+
+If you can still sign in, confirm your email first. A later reset then leaves your keys and team in place.
 
 **Forgot password?** opens **Reset your password** with an **Email** box and **Send reset link**. The reply is "If that email exists, a reset link is on its way.", whether or not an account exists. More than 5 requests a minute from one network, or 3 a minute for one address, show `Too many reset requests. Wait a minute and try again.`
 
@@ -89,9 +93,9 @@ The email, with the subject "Reset your AdTo password", carries a link to `https
 - can be used once; the server marks it used in the same step that changes the password, so a second submit fails;
 - is cancelled by any newer request: only the most recent link works.
 
-The reset page ("Choose a new password for your account") has **New password** and **Confirm new password** boxes and an **Update Password** button. Errors: `This reset link is missing its token — open the link from your email.`, the password rules, `Passwords do not match`, `This reset link is invalid or has expired`, `This reset link has already been used`. Success: "Password updated — sign in with your new password." The reset does not sign you in, and it ends every session of the account, in every browser.
+The reset page ("Choose a new password for your account") has **New password** and **Confirm new password** boxes and an **Update password** button. Errors: `This reset link is missing its token — open the link from your email.`, the password rules, `Passwords do not match`, `This reset link is invalid or has expired`, `This reset link has already been used`. Success: "Password updated — sign in with your new password." The reset does not sign you in, and it ends every session of the account, in every browser.
 
-If you already confirmed your email, the reset leaves your keys and team in place. If the reset confirms your email for the first time, the following changes also apply. Owners see a notice about them when they sign in.
+If the reset confirms your email for the first time, the following changes also apply. If you have an account of your own, a notice in the dashboard says so.
 
 - Your links, apps and public SDK keys stay in place. Use **Create key** in [Settings](/dashboard/settings/#account-key) for a new account key.
 - AdTo removes the other members of your own account and cancels its pending invites, along with invites you sent for other accounts.

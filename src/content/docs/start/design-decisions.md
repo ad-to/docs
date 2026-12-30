@@ -343,8 +343,9 @@ per screen inside the list, which no index could serve.
 **33. One row per active device and UTC day.** The first daily ping, install
 registration or batch of events to reach AdTo marks the device active in
 `device_days`. Installs and events count only with an SDK key. The same row
-feeds monthly active users and retention. *Rejected:* counting on the ping
-alone, since it can fail while the app's other requests get through.
+feeds monthly active users and retention. *Rejected:* one row per app start, a timeline
+nothing read, and counting on the ping alone, since it can fail while the
+app's other requests get through.
 
 **34. An SDK key and its account come from one read, kept per isolate for a
 minute.** Authentication joins `api_keys` to `users` in one statement, and an

@@ -164,10 +164,13 @@ Titles and descriptions are cut to 150 characters. See [Social previews and QR](
 | `Google sign-in timed out — please try again.` | The OAuth state cookie (10 minutes) was missing or did not match when Google sent you back |
 | `Couldn't verify your Google account — please try again.` | Google's token could not be exchanged or checked, or the Google email is not verified |
 | `No AdTo account uses that Google email, and signup is currently closed.` | Signups are closed and no account has that email |
+| `That Google account has another email address. Confirm your email first, then connect it.` | Confirm your email, then connect that Google account in Settings |
 | `That email is already linked to a different Google account.` | The account with that email is linked to another Google identity |
 | `Google sign-in is not available right now.` | Google sign-in is not configured on this deployment |
 
-If you already use that email with a password, sign in with your password and choose [Connect Google](/dashboard/account-and-sign-in/#connect-google) in Settings. A Google account with the same address confirms it. To connect one with a different address, confirm your email first.
+If you already use that email with a password, sign in with your password and choose [Connect Google](/dashboard/account-and-sign-in/#connect-google) in Settings. Connecting a Google account with the same address also confirms your email.
+
+No password, or didn't make that account? Use **Forgot password?** The link goes to your address.
 
 New Google users have 15 minutes to choose a link address; after that the link address step answers `Google sign-in expired — try again` and you start over. Google-only accounts have no usable password; set one with "Forgot password?". Reset links are valid for one hour, work once, and a new request cancels older ones: `This reset link is invalid or has expired`, `This reset link has already been used`. See [Account and sign-in](/dashboard/account-and-sign-in/).
 

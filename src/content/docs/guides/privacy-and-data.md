@@ -110,7 +110,7 @@ When a `/api/v1` call is refused as malformed, the server stores the account, th
 
 ## Accounts
 
-`users` keeps the email, a PBKDF2-SHA256 password hash (100,000 iterations), the username, the SHA-256 of the account key with its 8-character prefix (never the key itself), the role and the Google `sub`. It also keeps the revenue currency, which starts as the currency of the country the account was opened from: the country Cloudflare's location data gives the sign-up request is read once to pick it and is not stored. Nothing in `users` is ever anonymized. `password_resets` stores token hashes with expiry and use time, never pruned. `contact_messages` stores name, email, subject and message from the public form until an owner deletes them.
+`users` keeps the email, a PBKDF2-SHA256 password hash (100,000 iterations), the username, the SHA-256 of the account key with its 9-character prefix (never the key itself), the role and the Google `sub`. It also keeps the revenue currency. AdTo uses the country of the sign-up request once to choose the currency and does not store the country. Nothing in `users` is ever anonymized. `password_resets` stores token hashes with expiry and use time, never pruned. `contact_messages` stores name, email, subject and message from the public form until an owner deletes them.
 
 AdTo records when you [confirm your email](/dashboard/account-and-sign-in/#confirm-your-email). It keeps a hash of the confirmation token and its expiry. A new link replaces the previous one once the email goes out. Confirmation or a password reset removes the link.
 

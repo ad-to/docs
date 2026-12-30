@@ -176,6 +176,8 @@ The SDK sends one ping a day. AdTo records one active day per `device_id` and UT
 
 AdTo uses the UTC day the request arrives, even for a repeat install registration or a batch of queued or duplicate events. Installs and events sent with the account key don't mark a device active. Neither do requests without a device id.
 
+With an SDK key, one IP address can add only a limited number of new devices a day. Past that, requests are still handled as usual, and the device is counted on a later day it reaches AdTo.
+
 AdTo uses these days for [monthly active users](/dashboard/settings/#plan) and [retention](/dashboard/overview/#retention).
 
 | Field | Type | Required | Meaning |

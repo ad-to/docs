@@ -30,7 +30,7 @@ Connect Claude Code:
 claude mcp add --transport http adto https://api.adto.app/mcp
 ```
 
-The first time Claude Code uses the server, it opens AdTo in your browser. If it does not, run `/mcp`, pick `adto` and choose **Authenticate**. Sign in, pick the account, and choose **Allow**. If AdTo asks you to confirm your email, follow the link in the email, select **Confirm this email**, then start the connection again from your agent.
+The first time Claude Code uses the server, it opens AdTo in your browser. If it does not, run `/mcp`, pick `adto` and choose **Authenticate**. Sign in, pick the account, and choose **Allow**. If AdTo asks you to confirm your email, open the link in the email and select **Confirm this email**, then connect again from your agent. No email? Send one from the dashboard banner.
 
 Other clients take the same URL and sign in the same way the first time they use it:
 

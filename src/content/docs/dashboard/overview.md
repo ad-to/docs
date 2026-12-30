@@ -180,7 +180,7 @@ On the **Audience** tab, under Platforms and Top countries, **Retention** answer
 
 The cohort is the new installs that carry a device id; the other reinstalls and app updates are left out, and a device counts once, on the day of its earliest new install in the window.
 
-Retention counts the same [active days](/api/events-and-attribution/#post-apiv1device-ping) as monthly active users. A daily ping counts, as do installs and events sent with the SDK key. Installs and events sent with the account key don't add active days. Retention also checks for link opens and recorded events with that device id, regardless of the key used.
+A device is active on a day when AdTo received its daily ping, or an install or a batch of events sent with the SDK key. These are the [active days](/api/events-and-attribution/#post-apiv1device-ping) that monthly active users count. Retention also counts a day with a link open or a recorded event that carries the device id, whichever key sent it.
 
 Days are calendar days in UTC. Day 1 is the UTC day after the install's, so an install at 23:30 that opens again at 00:30 is retained on day 1, and one that opens again at 23:50 the same day is not.
 

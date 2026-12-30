@@ -20,7 +20,7 @@ Which you see depends on your [role](/dashboard/account-and-sign-in/#teams) in t
 
 Links from before the tabs still land in the right place: `#billing`, a plan picked on the pricing page (`?plan=`) and the return from checkout (`?billing=done`) open **Billing**; `#custom-domain` opens **Links & domains**; `#team` opens **Team**; `#audit-log` opens **Audit log**; `#test-environment`, `#test-devices` and `#revenue-currency` open **General**.
 
-If you signed up with a password, [confirm your email](/dashboard/account-and-sign-in/#confirm-your-email) to get the account key, invite people and connect apps. Where a setting needs confirmation, you can send the email again from that card.
+If you signed up with a password, [confirm your email](/dashboard/account-and-sign-in/#confirm-your-email) to get the account key, invite people, add webhooks or connect assistants, stores and ad accounts. Where a setting needs confirmation, you can send the email again from that card.
 
 Messages appear in a banner above the cards of every tab: green for a copied or regenerated key, red for an error.
 
@@ -93,7 +93,7 @@ The currency every revenue total in the dashboard is in, on a card of its own un
 
 Your account's plan on hosted AdTo: its name, price (per month, or per year on yearly billing) and the monthly active users it covers (see [Pricing](https://adto.app/pricing)), and a line on where the subscription stands: when it renews, that a failed payment is being retried, or when a cancelled plan ends. Payments, invoices and tax are handled by [Creem](https://www.creem.io), AdTo's merchant of record. The plan is the live account's: the test environment shows the same one. Every role sees the card; only owners act on it, and others read "An owner of this account chooses and manages the plan."
 
-A bar shows **monthly active users** against your plan's limit. Each device counts once across your live apps in the 30 UTC days through yesterday. Test environments don't count.
+A bar shows **monthly active users** against your plan's limit. Each device ID counts once in the 30 UTC days through yesterday, however often it's active. Test environments don't count.
 
 A device is [active](/api/events-and-attribution/#post-apiv1device-ping) on the day AdTo receives its daily ping, or an install registration or batch of events with the SDK key. Installs and events sent by your server with the account key don't count.
 
@@ -121,7 +121,7 @@ Plan changes are recorded in the [audit log](#audit-log), by **AdTo**.
 
 The key your servers and scripts authenticate with. It has every scope, including creating, changing and deleting links, so it never goes into an app: apps get an [SDK key](#sdk-keys). It is `adto_` followed by 32 lowercase hex characters, 36 characters in total. Only owners see this card.
 
-Copy the key when you [confirm your email](/dashboard/account-and-sign-in/#confirm-your-email) or sign up with Google. You see it just once. If the card says **No account key yet**, confirm your email or, if it's already confirmed, select **Create key**. AdTo keeps only its SHA-256 and its first 8 characters, so the card shows those characters followed by dots, for example `adto_3f9a••••••••••••••••••••••••••••`, and nobody, AdTo included, can show the key again.
+Copy the key when you [confirm your email](/dashboard/account-and-sign-in/#confirm-your-email) or sign up with Google. You see it just once. If the card says **No account key yet**, confirm your email or, if it's already confirmed, select **Create key**. AdTo keeps only its SHA-256 and its first 9 characters, so the card shows those characters followed by dots, for example `adto_3f9a••••••••••••••••••••••••••••`, and nobody, AdTo included, can show the key again.
 
 | Action | What happens |
 |---|---|
@@ -202,7 +202,7 @@ Every change to the account, newest first, 25 at a time (**Show older** loads mo
 - links, temporary links, apps, webhooks, SDK keys, websites, signing secrets, the account key, the custom domain, the revenue currency and the link address, whether changed in the dashboard or through the API (for temporary links, see the exceptions below);
 - a plan checkout or plan switch started, and every change to the subscription that follows (bought, plan changed, payment failing, cancelled, ended);
 - the warning for being over the plan's limit, its reminder, the pause and the resumption of SDK traffic, and a custom limit set by AdTo;
-- sign-ins, wrong passwords, sign-outs, confirmation emails sent again, email confirmations and password resets.
+- sign-ins, wrong passwords, sign-outs, confirmation emails sent again, email confirmations and password resets;
 - every CSV export.
 
 Each entry has its number, when it happened, what happened and to what (the link, app, key or webhook), who did it, and the fields that changed, before and after. Who is the email of the person signed in, the account key (by its prefix), an SDK key (by name and prefix), **AdTo** for changes AdTo made itself, or **Someone not signed in** for a wrong password or a reset request. AdTo's own changes are a webhook turned off after 20 failed deliveries, a custom domain's status moving (for example to **Active**), a custom domain removed when the plan no longer includes one, a removed domain deleted at the end of its grace, and the subscription changes Creem reports.
