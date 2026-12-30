@@ -52,6 +52,8 @@ A preset is counted from the day the report runs, so a saved **Last 30 days** al
 
 **Metrics:** **Clicks**, **Installs** (new installs: first installs and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install)), **Reinstalls**, **App opens**, **Leads** (each person once, for the [app's lead event](/dashboard/apps/#lead-event), named beside the word), **Purchases** (purchases with positive revenue, including those later refunded), **Trials** ([free trials](/sdk/revenue/#free-trials) started), **Trial conversions** (trials that turned into a paid purchase, counted on the day of that payment), **Revenue** and **LTV** (net revenue to date per new install of the period). Click one to show or hide it; at least one stays on. A new report starts with **Clicks**, **Installs**, **App opens**, **Leads**, **Purchases**, **Trials** and **Revenue**. A saved report keeps the metrics it was saved with.
 
+**Trial conversion**, shown with **Trials**, is the percent of trials that ended in the period and turned into a paid purchase. By day, a trial counts on the day it ended. Trials still running are shown beside the rate, not in it. A campaign whose trials all still run shows **—**. Some end dates can be [estimates](/sdk/revenue/#free-trials).
+
 **Add event**, after the metrics, adds any event your app, website or server sends, up to 10 in a report. The list shows the app's events with their counts, and you can choose several. Type to search, or type the exact name of an event that has not arrived yet. The events are added when the list closes; × removes one.
 
 Each event has two numbers:
@@ -79,7 +81,7 @@ A filter keeps only the values chosen. Click its chip to change it; × removes i
 
 A report of campaigns shows the same, with a line and a row per campaign where this says link. A campaign with no AdTo link has no clicks, so it has no **Conv.** either; a line under the table says so. A new campaign report charts installs first. In **CSV** a campaign is two columns, `platform` and `campaign`, and `campaign_name` when a name is known for an ID. See also [Spend](#spend).
 
-- **Totals** show each metric over all the report's links. When you choose both clicks and installs, **Conversion** shows attributed new installs divided by clicks. With **Trials** shown, **Trial conversion** is the percent of the period's trials that have converted by now; against a previous period it changes in points. An event shows its times, with its people below.
+- **Totals** show each metric over all the report's links. When you choose both clicks and installs, **Conversion** shows attributed new installs divided by clicks. With **Trials** shown, **Trial conversion** is there too; against a previous period it changes in points. An event shows its times, with its people below.
 - **The chart:** one line per link for one metric; the tabs above it switch the metric. It draws the 10 links with the most of that metric; the others are grey on the chips and the table, and a note gives their sum. For an event it draws the times.
 - **The table:** one row per link with each metric, **Conv.**, **Trial conv.** (with Trials shown) and **Share** (the link's part of the first metric that adds up across links; LTV, an average per install, has none, so a report of LTV alone has no Share).
   - Click a metric header to sort by it. The calculated rate and share columns do not sort.

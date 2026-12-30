@@ -85,7 +85,7 @@ The person who owns an account is always its owner, and cannot be removed or dem
 
 ### Joining by invite
 
-An invite email links to `{WEB_URL}/invite?token=…`; an owner can also copy the same link from Settings → [Team](/dashboard/settings/#team) and send it another way. The link works for 7 days, once, and only for the invited address. The **Join a team** page names the account, your role and the address, then offers what fits:
+An invite email links to `{WEB_URL}/invite?token=…`; an owner can also copy the same link from Settings → [Team](/dashboard/settings/#team) and send it another way. A new invite replaces the earlier invite for that address, and removing a member or leaving revokes that person's open invite. The link works for 7 days, once, and only for the invited address. The **Join a team** page names the account, your role and the address, then offers what fits:
 
 | Situation | The page shows |
 |---|---|
@@ -94,7 +94,7 @@ An invite email links to `{WEB_URL}/invite?token=…`; an owner can also copy th
 | You are signed in with that address. | **Join {account}**. |
 | You are signed in with another address. | "You are signed in as {address}. Sign out, then open this link again to join with {invited address}." |
 
-Joining with a password or with Google signs you in and opens the dashboard on the account you joined. **Join with Google** only accepts the Google account whose verified email is the invited address; another one returns to the invite with "That Google account is not {address}. Choose the Google account for {address}, or join with a password." If the address already signs in with a password, it returns with "{address} already signs in with a password: sign in with it to join."
+Joining with a password or with Google signs you in and opens the dashboard on the account you joined. If you already belong to that account, accepting another invite keeps your existing role. **Join with Google** only accepts the Google account whose verified email is the invited address; another one returns to the invite with "That Google account is not {address}. Choose the Google account for {address}, or join with a password." If the address already signs in with a password, it returns with "{address} already signs in with a password: sign in with it to join."
 
 Joining from an invite works even when the deployment has closed sign-ups: the invite is an owner letting you in.
 

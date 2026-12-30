@@ -172,7 +172,7 @@ On Growth, Scale and custom plans, it puts your links on a subdomain of your own
 
 ## Team
 
-The people who work in this account: the account itself (always an owner), then each member with their role. Owners change a role with its menu, **Remove** someone, and invite by email: enter the address, choose **member**, **viewer** or **owner**, and select **Invite**. The invite email's link works 7 days, once, for that address only; someone new joins from it with a password or Google and no link address needed (see [Joining by invite](/dashboard/account-and-sign-in/#joining-by-invite)). Pending invites are listed with **Copy link** and **Revoke** (at most 20 at a time). **Copy link** copies the link the email carries, for you to send another way when the email does not arrive (it may land in junk mail); it works the same, 7 days, for that address only. An invite whose link cannot be made again has no **Copy link**: revoke it and invite again. Someone who belongs to the account but does not own it sees **Leave {account}** at the bottom. What each role can do is in [Teams](/dashboard/account-and-sign-in/#teams).
+The people who work in this account: the account itself (always an owner), then each member with their role. Owners change a role with its menu, **Remove** someone, and invite by email: enter the address, choose **member**, **viewer** or **owner**, and select **Invite**. A new invite replaces the earlier invite for that address. Removing someone, or their leaving, also revokes their open invite. The invite email's link works 7 days, once, for that address only; someone new joins from it with a password or Google and no link address needed (see [Joining by invite](/dashboard/account-and-sign-in/#joining-by-invite)). Pending invites are listed with **Copy link** and **Revoke** (at most 20 at a time). **Copy link** copies the link the email carries, for you to send another way when the email does not arrive (it may land in junk mail); it works the same, 7 days, for that address only. An invite whose link cannot be made again has no **Copy link**: revoke it and invite again. Someone who belongs to the account but does not own it sees **Leave {account}** at the bottom. What each role can do is in [Teams](/dashboard/account-and-sign-in/#teams).
 
 ## Test environment
 
@@ -188,7 +188,7 @@ The phones and emulators your team tests the app on. No [fraud rule](/start/frau
 
 Every change to the account, newest first, 25 at a time (**Show older** loads more):
 
-- links, temporary links, apps, webhooks, SDK keys, websites, signing secrets, the account key, the custom domain, the revenue currency and the link address, whether changed in the dashboard or through the API;
+- links, temporary links, apps, webhooks, SDK keys, websites, signing secrets, the account key, the custom domain, the revenue currency and the link address, whether changed in the dashboard or through the API (for temporary links, see the exceptions below);
 - a plan checkout or plan switch started, and every change to the subscription that follows (bought, plan changed, payment failing, cancelled, ended);
 - the warning for being over the plan's limit, its reminder, the pause and the resumption of SDK traffic, and a custom limit set by AdTo;
 - every sign-in, wrong password, sign-out and password reset;
@@ -201,7 +201,7 @@ What is never recorded:
 - **Secrets.** A key, a webhook secret, a password or a token never enters the log. A field whose name or value looks like one shows as `[redacted]`. A webhook URL is kept as its origin only (`https://hooks.slack.com`), because the path of a Slack-style URL is a credential.
 - **IP addresses.** The log keeps the same salted hash as clicks.
 
-What is not recorded: what apps and websites report (installs, clicks, events, opens, pings), the share links apps make (temporary links and referral links through the SDK), store notifications, and the card's own once-a-minute domain check. A change that fails, and deleting something that is not there, write nothing. A wrong password is recorded only when the email belongs to an account, in that account's log.
+What is not recorded: what apps and websites report (installs, clicks, events, opens, pings), the referral links apps make, a temporary link created through the API or MCP (with any key or sign-in), a temporary link changed, deleted or restored with an SDK key, store notifications, and the card's own once-a-minute domain check. A change that fails, and deleting something that is not there, write nothing. A wrong password is recorded only when the email belongs to an account, in that account's log.
 
 Entries are numbered 1, 2, 3… and are never changed or removed. **Check for gaps** confirms the numbering has no hole ("Complete: 42 entries, numbered 1 to 42 with none missing") or lists the missing numbers. The numbering shows a deleted entry. It cannot show an entry rewritten by someone with direct access to the database: the log is a plain append-only table, not a hash chain. The log is kept as long as the account. The same entries come from [`GET /api/admin/audit`](/api/admin-api/#audit-log).
 

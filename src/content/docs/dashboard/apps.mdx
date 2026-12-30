@@ -196,7 +196,7 @@ Shown for a saved app. Section text: "Signed POSTs to your servers (HMAC-SHA256 
 | Button | What it does |
 |---|---|
 | **Edit** | Opens the webhook's URL, app scope, **Only attributed**, **Web sign-ups and referrals** and events for a change, with **Save**. The secret stays. |
-| **Deliveries** | The last 20 deliveries: time, event, **Delivered** with the HTTP status, **Retry** with the time of the next attempt, or **Failed** with the error, the attempt number, the start of the response, and **Resend**. |
+| **Deliveries** | The last 20 deliveries: time, event, **Delivered** with the HTTP status, **Retry** with the time of the next attempt and the last error, or **Failed** with the error, the attempt number, the start of the response, and **Resend**. |
 | **Send test** | Delivers a `webhook.test` event now and opens the log; a failure is shown above the list and does not count toward the thresholds. |
 | **Rotate secret** | Asks first, then shows the new signing secret once; the old one stops working at once. |
 | **Turn off**, **Turn on** | Stops or resumes deliveries. Turning on ends the failure streak, and pending retries go out with the next minute's run. |

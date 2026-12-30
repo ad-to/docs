@@ -123,7 +123,7 @@ With **iOS tap-to-store** on, the [tap-to-store page](/links/how-a-tap-is-routed
 
 ## Create a link
 
-`POST /api/v1/links` returns `201` with the Link.
+`POST /api/v1/links` returns `201` with the Link. A NUL character (U+0000) in a text field answers `400` with `<field> cannot hold a NUL character`; a NUL in `group_ids` answers `400 group_ids cannot hold a NUL character`.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|

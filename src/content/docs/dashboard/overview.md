@@ -83,7 +83,7 @@ Counts use the server's own timestamps, so an install counts in the window in wh
 | **Conversion** | `attributed installs ÷ clicks` | Attributed new installs divided by clicks, as a percentage with one decimal. Organic installs had no tap to convert, so they are left out. |
 | **Revenue** | `tracked conversions` | Net revenue of the window: purchases minus refunds, each converted into your revenue currency (Settings) with the exchange rate of its day. Amounts whose rate is not known yet count as 0 until the daily conversion run. |
 | **Leads** | `each person once` | People who sent the [app's lead event](/dashboard/apps/#lead-event) for the first time in the window. The tile names the event, as in **Leads (signup)**, and its menu links to the setting. With `signup`, the automatic signup lead is recorded only on a first install, never on a reinstall (one that counts as a new install included) or an app update, so existing users signing in after an update do not count. |
-| **Trials** | `free trials started · {n} paid this period` | [Free trials](/sdk/revenue/#free-trials) started in the window, linked or not. "Paid this period" counts the trial conversions paid in the window, whenever their trial began. A second line gives the percent of the window's trials that have converted so far, so it grows as the trials end. Not shown by default; pick it with the pencil. |
+| **Trials** | `free trials started · {n} paid this period`, then `{n} of {n} ended trials paid ({n}%) · {n} still running` | [Free trials](/sdk/revenue/#free-trials) started in the window, linked or not. The second line is the trial conversion rate: of the trials that ended in the window, the percent that paid. Trials still running are left out of it. Some end dates can be [estimates](/sdk/revenue/#free-trials). Not shown by default; pick it with the pencil. |
 | **Opens** | `link re-opened the installed app` | App opens in the window: times a link opened an already installed app, as reported by the SDK. |
 | **Referrals** | `referred users who signed up` | Referrals recorded in the window whose referred user signed up (status `converted`). See [Referral programs](/guides/referral-programs/). |
 
@@ -230,7 +230,7 @@ Inside the card, an amber box appears when at least one new install in the windo
 
 ## Match confidence & referrer health
 
-On the **Quality** tab, under How installs were matched, this panel reads a separate endpoint and answers a different question from the cards above: not how many installs, but how reliably they were matched. Its intro text: "How reliably installs were matched in the last {N} days: the confidence the server assigned, how often the store handed back the install referrer, and whether the fingerprint agreed with the referrer when both existed."
+On the **Quality** tab, under How installs were matched, this panel reads a separate endpoint and answers a different question from the cards above: not how many installs, but how reliably they were matched. Its intro text: "How reliably installs were matched in the last {N} days: the confidence the server assigned, how often the store answered when asked for the install referrer, and whether the fingerprint agreed with the referrer when both existed."
 
 :::caution[Different totals]
 The panel counts every install in the window, including reinstalls and app updates. Its totals are higher than the Installs KPI, which counts new installs only.
@@ -241,7 +241,7 @@ The panel counts every install in the window, including reinstalls and app updat
 | Tile | Value | Caption | Color rule |
 |---|---|---|---|
 | **Credited installs** | Matched installs ÷ all installs. | `{m} of {n} matched to a click` | None. |
-| **Android referrer coverage** | Android installs whose store install-referrer read returned `ok`, divided by all Android installs. | `{delivered} delivered · {missing} missing of {n}`, or `no Android installs in this window`. "Missing" counts the read statuses `service_unavailable`, `timeout`, `error` and `not_available`; other statuses count in neither number. | Amber when more than 5% of Android installs are missing. |
+| **Android store answered** | Android installs whose store install-referrer read returned `ok` or `organic`, divided by all Android installs. | `{answered} answered · {missing} missing · {other} other of {n}`, with **other** left out when zero, or `no Android installs in this window`. **Missing** counts `service_unavailable`, `timeout`, `error` and `not_available`. **Other** is a store too old to answer, a developer or permission error, or no status. | Amber when more than 5% of Android installs are missing. |
 | **Fingerprint accuracy** | Among installs matched by a deterministic signal, the share where the fingerprint, run in the background, would have picked the same click with high confidence. | `shadow match agreed on {a} of {n} referrer installs`, or `needs referrer-matched installs to measure`. | Green at 90% or above. |
 | **Click → install** | `{median} median`: the median time between the server-side click time and the install report, over up to the 5,000 most recent matched installs in the window. | `p90 {x} · {n} matched installs`, or `no matched installs yet`. | None. |
 
@@ -251,7 +251,7 @@ Durations are formatted as `45s`, `2m 10s`, `1h 5m` or `3d 2h`. A `—` means th
 
 ### Confidence per platform
 
-One bar per platform (the install's reported OS: **iOS**, **Android**, or the raw value), sorted by installs. The label on the right reads `{percent} credited · {n} installs`, and on Android adds `· referrer {percent}`.
+One bar per platform (the install's reported OS: **iOS**, **Android**, or the raw value), sorted by installs and updates. The label on the right reads `{percent} credited · {n} installs and updates`, and on Android adds `· store answered {percent}`.
 
 Each bar is split into segments by the confidence the server assigned. Hover a segment for `{Label}: {count} ({percent}) — {hint}`:
 
@@ -332,7 +332,7 @@ Empty state: "No events yet. Call `identify` or `trackConversion` in the SDK." S
 
 ## Recent installs
 
-On the **Activity** tab, next to Recent events. Its subtitle: "Open one to see why it was credited, signal by signal, with its tap, opens and events." The 12 newest installs, whatever the range: a chip with how each was matched (`referrer`, `clipboard`, `fingerprint`, or `organic`), the link it was credited to, the OS and device model, a fraud chip when rules fired, and the time. **All installs** opens the [Installs](/dashboard/installs/) screen, which lists every install with filters and a Watch mode for testing. Clicking one opens the **install detail**:
+On the **Activity** tab, next to Recent events. Its subtitle: "Open one to see why it was credited, signal by signal, with its tap, opens and events." The 12 newest installs, whatever the range: a chip with how each was matched (`referrer`, `clipboard`, `fingerprint`, `organic`, or `app update`), the link it was credited to, the OS and device model, a fraud chip when rules fired, and the time. **All installs** opens the [Installs](/dashboard/installs/) screen, which lists every install with filters and a Watch mode for testing. Clicking one opens the **install detail**:
 
 - **Verdict**: credited link, organic, or `credit to /{slug} withheld`, match source, confidence, reinstall, fraud flags. On a reinstall, a line says whether it counts as a new install and why. When an ad network has the install, its name (**Apple Ads**) replaces `organic`; the chip in the card still reads `organic`.
 - **Ad network**, for an install whose app sent an Apple Ads token: the ad Apple Ads says led to the install, or why no network has it (see [Installs](/dashboard/installs/#the-install-detail)).

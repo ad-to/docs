@@ -10,7 +10,7 @@ Every entry describes what the hosted service and the SDK do today. Where a dash
 
 ## An install is not attributed
 
-Start on the Overview page. The "Match confidence & referrer health" panel shows credited installs, Android referrer coverage (amber when more than 5 % are missing), fingerprint accuracy from the shadow match, click-to-install latency, a confidence bar per platform and the "Install referrer reads" chips. It counts reinstalls and app updates, so its totals differ from the Installs KPI. See [Overview](/dashboard/overview/).
+Start on the Overview page. The "Match confidence & referrer health" panel shows credited installs, **Android store answered** (amber when more than 5% are missing), fingerprint accuracy from the shadow match, click-to-install latency, a confidence bar per platform and the "Install referrer reads" chips. It counts reinstalls and app updates, so its totals differ from the Installs KPI. See [Overview](/dashboard/overview/).
 
 The confidence hover texts are: Guaranteed `install referrer, copied link or paste naming a recorded tap`; High `fingerprint, corroborated and unique, or a referrer or paste naming a tap with no record — credited`; Medium `routed to the link, not credited`; Low `two devices tied on different links, or contradicted — nothing`; No candidate `no click from this network in the window`.
 
@@ -32,7 +32,7 @@ Each chip is the result of the SDK's install-referrer read on Android. Amber chi
 | iOS (no referrer API) | `not_android` | Expected on iOS. | iOS attribution uses the pasteboard and the fingerprint. |
 | not reported (older SDK) | `unknown` | The app did not send a status. | Update the app to the current SDK. |
 
-"Missing" in the coverage figure counts `service_unavailable`, `timeout`, `error` and `not_available`.
+**Android store answered** counts `ok` and `organic`. **Missing** counts `service_unavailable`, `timeout`, `error` and `not_available`. **Other** is `feature_not_supported`, `developer_error`, `permission_error` or `unknown`.
 
 ### The click was never recorded
 
