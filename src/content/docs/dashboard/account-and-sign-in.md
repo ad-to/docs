@@ -82,6 +82,7 @@ Each person signs in with their own email. An owner invites them from [Settings 
 | Delete a link permanently | No | No | Yes |
 | Create and edit apps and webhooks | No | Yes | Yes |
 | Delete an app | No | No | Yes |
+| Connect Meta and other ad networks | No | Yes | Yes |
 | See customers and personal data | No | Yes | Yes |
 | Export data and read the audit log | No | Yes | Yes |
 | See SDK keys | No | Yes | Yes |
@@ -89,6 +90,7 @@ Each person signs in with their own email. An owner invites them from [Settings 
 | Erase a listed test device | No | Yes | Yes |
 | Erase any device or customer | No | Test only | Yes |
 | Add or remove test devices | No | Test only | Yes |
+| Add or remove websites, create the test environment and change the QR style | No | No | Yes |
 | Manage the team and invites | No | No | Yes |
 | Manage billing | No | No | Yes |
 | Change the custom domain, link address, currency or retention | No | No | Yes |
