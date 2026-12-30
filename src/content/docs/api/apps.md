@@ -36,6 +36,7 @@ Deleting an app is not in the API: it unbinds the app's links and drops its webh
 | `mobile_interstitial`, `ios_tap_to_store`, `fb_app_id`, OEM store links, attribution windows, `mmp_handoff`, `mmp_pid`, `fraud_block_rules` | As in the [Apps editor](/dashboard/apps/). |
 | `reinstall_new_after_days` | Days since a device's last counted install before a reinstall counts as a new install: 30 to 365, `0` turns the rule off, `null` the default (90). See [A reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install). |
 | `reinstall_new_inactive_days` | Days the device must have gone without opening the app before that reinstall: 1 to 30, `null` the default (14). |
+| `apple_ads_token` | [Apple Ads](/dashboard/apps/#apple-ads) for iOS. Send `true` or `false`, or `1` or `0`. App reads return `1` (default) or `0`. Omit it on update to keep the current setting. When off, AdTo ignores `asa_token` on installs and claims. |
 | `play_campaigns_enabled` | Send `true` or `false` (default `false`). Other values return 400. Read back `1` or `0`. When enabled, Google Play store redirects add the tap's `utm_source` and `utm_medium` (each falls back to the link's value, then `adto` and `link` respectively, up to 50 characters each) and `utm_campaign=adto-<name>` (30 characters total) unless the saved referrer already has tracking fields or cannot be merged. See [Play Console campaigns](/links/play-console-campaigns/). |
 
 On `PUT`, a field you leave out keeps its value. Use `null` or `""` to clear optional text fields. Send `false` to turn off Play campaign tags.
@@ -43,6 +44,12 @@ On `PUT`, a field you leave out keeps its value. Use `null` or `""` to clear opt
 Saving an app publishes, on your link host, `/.well-known/apple-app-site-association` (with the bundle id and Team ID) and `/.well-known/assetlinks.json` (with the package and fingerprints) at once. Then check them with the MCP tool `setup_status`, or the "Are we live yet?" panel on the Apps page.
 
 Both writes are in the account's [audit log](/dashboard/settings/) under the key, as `app.created` and `app.updated`.
+
+## SDK settings
+
+The SDK signs `GET /api/v1/sdk-config?package=com.example.app` with its SDK key. AdTo looks for the app’s package or bundle ID. If it cannot match one, AdTo uses the account’s oldest app. Without an app it returns `404 no_app`.
+
+Every successful response includes `apple_ads_token` as a boolean. It is `true` unless the app has turned Apple Ads off. From the next version, SDKs use this setting when `collect` is unset, falling back to on if the setting is unavailable. An explicit list always wins on the device. Older SDKs require `appleSearchAdsToken` in that list. The server still [checks the switch on every install and claim](/api/clicks-and-installs/#apple-search-ads).
 
 ## Example
 

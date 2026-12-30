@@ -12,8 +12,8 @@ The SDK sends data in tiers. `AdtoConfig.collect` names what a build collects; t
 `collect` is a `Set<AdtoCollection>?`. Leave it `null` for the defaults, or pass a set to say exactly what this build collects. A set is exact: a value it leaves out is never collected, whatever the dashboard says.
 
 ```dart
-// Defaults: the device tier, the pasteboard (iOS) and OEM referrers as the
-// dashboard sets them, no Apple Search Ads token, no advertising id.
+// The device tier is on. The dashboard sets Apple Ads and the pasteboard
+// on iOS, and OEM referrers on Android. No advertising ID without a provider.
 const AdtoConfig(apiKey: 'adto_pub_…');
 
 // Fewer signals: only the store referrers; no device tier, no pasteboard.
@@ -29,7 +29,7 @@ const AdtoConfig(
 | `deviceTier` | on | Device id (IDFV / `ANDROID_ID`), model, manufacturer, CPU, OS build, screen, text size and Increase Contrast (iOS only), dark mode, Reduce Motion, connectivity, carrier; the device ping | Device ID (analytics, linked); Product Interaction | Device or other IDs; App activity |
 | `pasteboard` | the dashboard setting, else on for iOS, off for Android | A copied AdTo link that names a click, read once at first launch | Nothing to declare (no required-reason API); iOS 16 and later shows the paste alert | Nothing to declare; Android 12 and later shows the clipboard notice |
 | `oemReferrers` | the dashboard setting, else on | The Huawei, Samsung, Xiaomi and vivo store referrers (Android) | Not applicable | Nothing of its own: the store's referrer for this install |
-| `appleSearchAdsToken` | off | The AdServices attribution token (iOS 14.3 and later); no IDFA, no prompt | Advertising Data, for developer advertising | Not applicable |
+| `appleSearchAdsToken` | on from the next version unless the dashboard turns it off | The AdServices attribution token (iOS 14.3 and later); no IDFA, no prompt | Advertising Data, for developer advertising | Not applicable |
 | `adId` | on once `advertisingIdProvider` is set | The IDFA after App Tracking Transparency, or the GAID | Device ID, used for tracking; the ATT prompt | Advertising ID; the `AD_ID` permission |
 
 These rows are a starting point for your answers, not legal advice: declare what your app does with the data, including what you send through events.
@@ -46,7 +46,7 @@ These rows are a starting point for your answers, not legal advice: declare what
 | Reliability | `install_attempt_id`, `attempt`, `created_at_client`, `sent_at_client` | The SDK's sentinel |
 | Metadata | plugin version, Dart version, platform, `build_signature` (the Android signing-key hex, when available), every store's raw referrer read status | The SDK |
 
-Optional signals ride along when enabled: `meta_referrer` (with `fbAppId`), `clipboard_url` (the pasteboard read), `asa_token` (with `appleSearchAdsToken`), `ad_id` and `ad_tracking_limited` (with `advertisingIdProvider`). See [Deterministic attribution](/sdk/deterministic-attribution/).
+Optional signals ride along when enabled: `meta_referrer` (with `fbAppId`), `clipboard_url` (the pasteboard read), `asa_token` (Apple Ads on iOS, on by default from the next version), `ad_id` and `ad_tracking_limited` (with `advertisingIdProvider`). See [Deterministic attribution](/sdk/deterministic-attribution/).
 
 ### The device tier (`deviceTier`, on by default)
 
@@ -124,7 +124,9 @@ await FlutterAdto().initialize(const AdtoConfig(
 - Its privacy manifest declares the IDFA as a Device ID used for tracking (`NSPrivacyTracking` `true`, no tracking domains: the package itself contacts no server). On Android, declare the Advertising ID in the Play Console (Policy, App content, Advertising ID) and in Data safety.
 - A `collect` set without `AdtoCollection.adId` turns the read off even with a provider.
 
-The Apple Search Ads token (`appleSearchAdsToken`, off by default) is not an identifier and shows no prompt.
+From the next version, [Apple Ads](/dashboard/apps/#apple-ads) is on by default on iOS. The AdServices token does not need the IDFA or show a prompt. Older SDKs only request it when `collect` includes `appleSearchAdsToken`.
+
+To prevent a build from ever requesting the token, supply an explicit `collect` set without `appleSearchAdsToken`. With `collect` unset, the SDK may send a token before it has the dashboard setting. When the switch is off, the server discards any token without storing it or asking Apple.
 
 ## The iOS privacy manifest
 
@@ -147,6 +149,7 @@ Declare the collection in your privacy policy and in both store forms (Google Pl
 - App info and performance / usage data: install and open events, app version, OS, device model, screen, connectivity, carrier (Android), the UTC offset.
 - Display and accessibility settings, with the device tier: text size and Increase Contrast (iOS only), dark mode and Reduce Motion. The accessibility settings can suggest a disability, which EU law may treat as health data; see [Device settings](#device-settings).
 - User IDs, purchase history, contact info: only if you pass them through `identify` and `trackConversion`.
+- **Advertising Data (App Store)** applies when you use Apple Ads attribution, including with the new defaults. For your own campaigns, include **Developer’s Advertising or Marketing**. Review [Apple’s App Privacy definitions](https://developer.apple.com/app-store/app-privacy-details/) for other uses and whether you link the data to a user.
 - Advertising ID: only when you set `advertisingIdProvider`, usually from `flutter_adto_adid` (see above).
 - **Location:** The SDK does not request device location. AdTo derives approximate location from network addresses. Review whether your use requires a coarse-location disclosure.
 

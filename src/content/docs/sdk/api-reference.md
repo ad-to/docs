@@ -98,7 +98,7 @@ const AdtoConfig({
 | `enableDebugLogging` | `bool` | Print SDK logs. |
 | `installReferrerProvider` | `InstallReferrerProvider?` | Custom Play referrer source, Android only. |
 | `installReferrerTimeout` | `Duration` | First-launch wait for the Android referrer. |
-| `collect` | `Set<AdtoCollection>?` | What this build collects. `null`: the device tier, the pasteboard and OEM referrers as set on the dashboard (else the pasteboard on iOS only, the OEM referrers on), no Apple Search Ads token, the ad id when `advertisingIdProvider` is set. A set is exact: what it leaves out is never collected, whatever the dashboard says. See [Collection](#collection). |
+| `collect` | `Set<AdtoCollection>?` | What this build collects. `null`: the device tier, the pasteboard and OEM referrers as set on the dashboard (else the pasteboard on iOS only, the OEM referrers on), [Apple Ads](/dashboard/apps/#apple-ads) as set on the dashboard (on by default from the next version), the ad id when `advertisingIdProvider` is set. A set is exact: what it leaves out is never collected, whatever the dashboard says. See [Collection](#collection). |
 | `advertisingIdProvider` | `AdvertisingIdProvider?` | Reads the IDFA or GAID; pass `AdtoAdId.provider` from `flutter_adto_adid`. The core package never reads it. |
 | `fbAppId` | `String?` | Enables Meta's on-device referrer on Android; `null` takes the Facebook App ID saved in the dashboard. |
 | `persistDeviceId` | `bool` | Keep the first IDFV in the iOS Keychain. |
@@ -109,9 +109,10 @@ const AdtoConfig({
 | `effectiveBaseUrl` | `String get` | `baseUrl` with trailing slashes removed, or the default. |
 | `effectiveLinkRootDomain` | `String? get` | `linkRootDomain` with trailing dots removed; `adto.app` when both are unset; `null` (use the API host) when only `baseUrl` is set. |
 | `collectsDeviceTier` | `bool get` | The device tier is collected: `collect` is `null` or names `deviceTier`. |
-| `collectsAppleSearchAdsToken` | `bool get` | `collect` names `appleSearchAdsToken`. |
+| `collectsAppleSearchAdsToken` | `bool get` | From the next version, the default is on. An explicit `collect` set must include `appleSearchAdsToken`. See [App settings](#app-settings). |
 | `collectsAdId` | `bool get` | `advertisingIdProvider` is set and `collect` is `null` or names `adId`. |
 | `pasteboardSetting` | `bool? get` | The pasteboard read as `collect` sets it; `null` defers to the dashboard. |
+| `appleSearchAdsTokenSetting` | `bool? get` | The Apple Ads token choice in `collect`. A `null` value leaves the choice to the dashboard. |
 | `oemReferrersSetting` | `bool? get` | The OEM referrers as `collect` sets them; `null` defers to the dashboard. |
 | `resolveReadClipboard` | `static bool resolveReadClipboard(bool? value, {required bool isIOS})` | `value ?? isIOS`. |
 | `readClipboardFor` | `bool readClipboardFor({required bool isIOS})` | The read decision for this config alone (no dashboard) on the given platform. |
@@ -298,8 +299,8 @@ The verdict on `onAppInstalled`, `currentAppInstall`, `getAttributionData()` and
 | `countedAs` | `String?` | | What the install counts as in AdTo's reports: `'install'`, `'reinstall'` or `'update'`. A reinstall after a long absence reads `'install'` while `isReinstall` stays `true` |
 | `claim` | `String?` | | `'upgraded'`, `'unchanged'` or `'rejected'` on claim responses |
 | `claimReason` | `String?` | | `'click_reuse'`, `'click_not_found'`, `'no_signal'`, `'already_deterministic'` or `'stale_click'` |
-| `appleSearchAds` | `AdtoAppleSearchAds?` | | `null` until a token was ever sent |
-| `network` | `AdtoAdNetwork?` | | The ad network that has the install; `null` while none was asked (Apple Ads is asked when the SDK sends the AdServices token) |
+| `appleSearchAds` | `AdtoAppleSearchAds?` | | `null` until AdTo accepts a token |
+| `network` | `AdtoAdNetwork?` | | The ad network that has the install; `null` while none was asked (AdTo asks Apple when it accepts the AdServices token) |
 | `lastOpen` | `AdtoAppOpen?` | | Only on attribution re-pulls |
 
 ### AdtoDeferredRoute
@@ -395,7 +396,9 @@ Arguments of `trackConversion`, sent as their `wire` value.
 
 ## App settings
 
-At `initialize` the SDK reads the app's settings from the server (`GET /api/v1/sdk-config`) and caches them for an hour: a launch with a fresh cache makes no request, a first launch waits at most 2.5 seconds (an answer that comes later is still cached for the next launch), a stale cache is refreshed in the background. An explicit `AdtoConfig` value always wins over the server's.
+At `initialize` the SDK reads the app's settings from the server (`GET /api/v1/sdk-config`) and caches them for an hour: a launch with a fresh cache makes no request, a first launch waits at most 2.5 seconds (an answer that comes later is still cached for the next launch), a stale cache is refreshed in the background. An explicit `AdtoConfig` value takes precedence on the device.
+
+From the next version, `apple_ads_token` in `GET /api/v1/sdk-config` tells the SDK whether to request an Apple Ads token. With `collect` unset, a missing setting means on. Older SDKs and builds with a `collect` set require `appleSearchAdsToken` in it. AdTo discards the token when the switch is off, even if the app requested it.
 
 ### AdtoSdkConfig
 
@@ -403,6 +406,7 @@ At `initialize` the SDK reads the app's settings from the server (`GET /api/v1/s
 |---|---|---|
 | `appId` | `String` | The app the settings belong to |
 | `fbAppId` | `String?` | The Facebook App ID for Meta's install referrer |
+| `appleAdsToken` | `bool` | The [Apple Ads switch](/dashboard/apps/#apple-ads) from `apple_ads_token`. Defaults to `true` when missing. |
 | `oemStoreReferrers` | `bool` | Read the OEM store referrers |
 | `readClipboardOnInstall` | `bool?` | The pasteboard read; `null` is the platform default |
 | `iosTapToStore` | `bool` | Whether the app uses iOS tap-to-store |

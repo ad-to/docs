@@ -152,7 +152,7 @@ case pasteboard            // A copied AdTo link, read until the install is regi
 case appleSearchAdsToken   // The Apple Ads attribution token.
 ```
 
-With `collect` left `nil`: the device tier is on, the pasteboard follows the dashboard (else on), and the Apple Ads token is off.
+With `collect` left `nil`: the device tier is on, the pasteboard follows the dashboard (else on), and from the next version [Apple Ads](/dashboard/apps/#apple-ads) follows the dashboard (else on). Older SDKs and builds that set `collect` require `.appleSearchAdsToken` in the list. AdTo ignores the token when the switch is off.
 
 ## AdtoEnvironment
 

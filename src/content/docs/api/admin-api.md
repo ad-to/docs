@@ -281,6 +281,7 @@ App fields and their validation messages (`400`). Every text field is trimmed be
 | `low_entropy_window_hours` | Whole number 1 to 720, or `null` / `""` for the deployment default: `low_entropy_window_hours must be a whole number of hours between 1 and 720` |
 | `og_title`, `og_description`, `og_image_url` | 150 characters, 150 characters, http(s) URL |
 | `lead_event` | The event reports count as a lead: a name of at most 200 characters, `signup`, `null` or `""` for the default: `lead_event is an event name of at most 200 characters, or null for signup` |
+| `apple_ads_token` | [Apple Ads](/dashboard/apps/#apple-ads) for iOS. Send `true` or `false`, or `1` or `0`. App reads return `1` (default) or `0`. Omit it on update to keep the current setting. When off, AdTo ignores `asa_token` on installs and claims. |
 | `fb_app_id` | Free text, trimmed. Served to the SDK by `GET /api/v1/sdk-config`; the SDK reads Meta's install referrer for this id unless `AdtoConfig.fbAppId` in the app sets one. |
 
 ## Analytics

@@ -332,7 +332,9 @@ Then also set **Pasteboard read at first launch** to **Off** on the same Advance
 
 ### Apple Ads
 
-To see which Apple Ads campaign brought an install, add its token to the list. It is off by default:
+From the next version, leave `collect` unset to follow [Apps → Integrations → Apple Ads](/dashboard/apps/#apple-ads), on by default. Apple reports campaign IDs. Turn the switch off to stop AdTo asking Apple, even for builds that request the token.
+
+Older SDKs and builds that set `collect` need `.appleSearchAdsToken` in the list. For example, this build also collects the device tier and reads the pasteboard.
 
 ```swift
 config.collect = [.deviceTier, .pasteboard, .appleSearchAdsToken]

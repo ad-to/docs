@@ -83,7 +83,7 @@ An install is the first launch of the app on a device, registered once by the SD
 | `is_reinstall`, `install_state` | Reinstall detection (same device seen before, or the SDK's own classification) and the client's `install` / `reinstall` / `update` classification. |
 | `counted_as` | What the install counts as in the reports: `install`, `reinstall` or `update`. A [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install) is an `install` here while `is_reinstall` stays `true`. So is a [new user reported after an app update](/start/how-attribution-works/#a-new-user-reported-after-an-app-update), whose `install_state` stays `update`. |
 | `fraud_flags` | [Fraud rule](/start/fraud-rules/) hits such as `emulator` or `click_reuse`. |
-| `apple_search_ads` | Always present; `null` until the SDK ever sent an AdServices token. |
+| `apple_search_ads` | Always present; `null` until AdTo accepts an AdServices token. |
 
 A claim is a deterministic signal that arrives after the first launch: a Play referrer the store delivered late, a link pasted through `AdtoPasteButton`, a late Meta read. The SDK sends it to `POST /api/v1/app-installs/{id}/claim`; the verdict changes at most once, from organic or fingerprint to deterministic, and the SDK re-emits it with `claim: 'upgraded'`. [How attribution works](/start/how-attribution-works/) explains the signals and the confidence levels.
 

@@ -55,7 +55,9 @@ type AdtoConfig = {
 | `appleSearchAdsToken` | The AdServices attribution token (iOS 14.3+); no IDFA, no prompt | Advertising Data | Not applicable |
 | `adId` | The id from `advertisingIdProvider` | Device ID used for tracking; the ATT prompt | Advertising ID; the `AD_ID` permission |
 
-Without `collect`: the device tier on, the pasteboard and OEM referrers as set on the dashboard's Apps page (else the pasteboard on iOS only, OEM referrers on), no Apple Search Ads token, the advertising id only with a provider.
+Without `collect`: the device tier on, the pasteboard and OEM referrers as set on the dashboard's Apps page (else the pasteboard on iOS only, OEM referrers on), [Apple Ads](/dashboard/apps/#apple-ads) as set on the dashboard (on by default from the next version), the advertising id only with a provider.
+
+From the next version, when `collect` is unset, the SDK follows `apple_ads_token` from `GET /api/v1/sdk-config` and assumes on if it is missing. Older SDKs and builds with a `collect` list need `appleSearchAdsToken` in it. AdTo ignores the token when the switch is off.
 
 `type AdtoAdvertisingId = { id: string | null; limited?: boolean }`: a limited id is never sent; the install carries `ad_tracking_limited: true` instead.
 
@@ -180,7 +182,7 @@ A null platform URL on `AdtoLink` leaves that link-level override unset. A null 
 | `replayed` | `boolean` | The server returned the stored verdict of a retried registration. |
 | `claim`, `claimReason` | `string \| null` | A late claim's outcome (`upgraded`, …). |
 | `appleSearchAds` | `AdtoAppleSearchAds \| null` | `status` (`pending` until Apple answers), `attribution`, `campaignId`, `adGroupId`, `keywordId`, … |
-| `network` | `AdtoAdNetwork \| null` | The ad network that has the install; `null` while none was asked (Apple Ads is asked when the SDK sends the AdServices token). |
+| `network` | `AdtoAdNetwork \| null` | The ad network that has the install; `null` while none was asked (AdTo asks Apple when it accepts the AdServices token). |
 | `lastOpen` | `AdtoAppOpen \| null` | The link that last re-opened the app: `username`, `slug`, `clickId`, `openedAt`. |
 
 `AdtoAdNetwork` says which ad network has the install, in one shape for every network: `status` is `'pending'` until every network asked has answered, then `'resolved'`, and `touch` is the ad behind the install when a network has it, else `null` (an AdTo link has the install, or nobody does). A network has it only when no AdTo link is credited (`matched` is false) and the install is not an app update; `matched` and `type` keep their meanings, so an install Apple Ads has reads `matched: false`, `type: 'organic'`. A credited link keeps the install whatever a network answers later, and a later claim that credits a link takes it from the network.

@@ -31,7 +31,7 @@ The oldest app is the account's default app. It serves links created with **Defa
 
 ## The editor
 
-The editor replaces the table while it is open. Its top bar reads **Apps /** and the app's name for a saved app (the **Apps** link goes back to the table), or **Register your first app** or **New app** with the line "Only the name is required. Fill in each platform as you set it up." The top bar holds **Delete** (saved apps), **Close** (**Discard** once something changed) and **Save changes** (**Add app** for a new app). The sections are in tabs under the top bar: **Setup** (saved apps only), **General** (name, fallback URL, desktop, social preview), **Platforms** (iOS, Android, React Native), **Integrations** (webhooks, store notifications, Meta ads), **Fraud rules** and **Advanced**. A saved app opens on Setup, a new one on General. **Save changes** saves every tab at once. A link to a section, such as the checklist's **Open iOS settings** or `/dashboard/apps?app=<id>#app-ios`, opens its tab. The editor is always open while the account has no app.
+The editor replaces the table while it is open. Its top bar reads **Apps /** and the app's name for a saved app (the **Apps** link goes back to the table), or **Register your first app** or **New app** with the line "Only the name is required. Fill in each platform as you set it up." The top bar holds **Delete** (saved apps), **Close** (**Discard** once something changed) and **Save changes** (**Add app** for a new app). The sections are in tabs under the top bar: **Setup** (saved apps only), **General** (name, fallback URL, desktop, social preview), **Platforms** (iOS, Android, React Native), **Integrations** (webhooks, store notifications, Meta ads, Apple Ads, Meta Conversions API and TikTok Events API), **Fraud rules** and **Advanced**. A saved app opens on Setup, a new one on General. **Save changes** saves every tab at once. A link to a section, such as the checklist's **Open iOS settings** or `/dashboard/apps?app=<id>#app-ios`, opens its tab. The editor is always open while the account has no app.
 
 ### Check setup
 
@@ -235,6 +235,16 @@ Shown for a saved app, under **Integrations**. An Android install from a Faceboo
 With a key saved, each new install's referrer is opened as it arrives (or when a late claim first brings it), and the app's earlier installs are opened once, in the background. Meta's record is stored on the install: campaign, ad set and ad with their ids and names, the ad account, the objective, and the platform and placement (for example `instagram` and `instagram_reels`). Meta's long ids are kept exactly, as text. The verdict the app received doesn't change, and nothing is sent to webhooks. A referrer from another Meta app's ads, or one Meta didn't encrypt, stays as it is.
 
 The key belongs to the Meta app the ads run under, which isn't always the one in the **Facebook App ID** field above. Each Meta referrer names its Meta app, so a key that opens none of them is the wrong one.
+
+### Apple Ads
+
+If you run Apple Ads, see which campaign brought an iPhone install. Apple gives AdTo campaign IDs. Look up each ID in Apple Ads to find the name.
+
+Open **Apps → your app → Integrations → Apple Ads**. The switch is **on by default** for existing and new apps. To change it, set the switch and select **Save changes**. If you see no switch, add the iOS bundle ID under **Platforms** first.
+
+From the next version of the Flutter, React Native and iOS SDKs, leave `collect` unset to follow this switch. Older versions only request a token when `collect` includes `appleSearchAdsToken`. An explicit list is exact in every version. If it leaves that value out, the switch cannot turn Apple Ads on.
+
+Turning the switch off stops AdTo from asking Apple about new installs and late claims, even if the app requests the token. Existing results stay in your reports. See [how Apple Ads works](/sdk/deterministic-attribution/#apple-search-ads) and [App Store privacy answers](/sdk/device-data-and-privacy/#store-declarations).
 
 ### Meta Conversions API
 

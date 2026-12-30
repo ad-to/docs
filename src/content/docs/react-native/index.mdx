@@ -88,7 +88,7 @@ Since 1.2.0, the link that opened the app also reaches a first `onLinkClick` lis
 
 ## Deferred deep links and attribution
 
-On the first launch `initialize` registers the install, once per install, with an idempotency key it keeps until the server answers; a failure is retried on later launches with the same key. It reads the deterministic signals first: the Google Play, Huawei, Samsung, Xiaomi and vivo install referrers on Android, a copied AdTo link on iOS, Meta's on-device referrer when the app has a Facebook App ID, and the Apple Search Ads token when `collect` names it. The verdict arrives on `onAppInstalled`:
+On the first launch `initialize` registers the install, once per install, with an idempotency key it keeps until the server answers; a failure is retried on later launches with the same key. It reads the deterministic signals first: the Google Play, Huawei, Samsung, Xiaomi and vivo install referrers on Android, a copied AdTo link on iOS, Meta's on-device referrer when the app has a Facebook App ID, and the [Apple Search Ads token](/dashboard/apps/#apple-ads) on iOS. From the next version, Apple Ads follows the dashboard by default and starts on. Older SDKs and builds that set `collect` need `appleSearchAdsToken` in the list. The verdict arrives on `onAppInstalled`:
 
 ```ts
 Adto.onAppInstalled((verdict) => {
