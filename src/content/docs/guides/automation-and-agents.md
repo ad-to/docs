@@ -48,6 +48,16 @@ The connection works with your role in that account. A viewer can only read. A m
 - you leave the account
 - you sign out everywhere
 
+### Live or test environment
+
+When the account has a [test environment](/dashboard/settings/#test-environment), the Allow page lists it beside the live account: `acme, live` and `acme, test environment`. Live is selected first. A test connection works only in the test environment and cannot change live links or numbers. It has your role in the live account and ends the same way as a live connection. `initialize` and `list_apps` tell the assistant which one it has. One connection works in one environment, so to use both, add the server twice under two names:
+
+```bash
+claude mcp add --transport http adto-test https://api.adto.app/mcp
+```
+
+When its Allow page opens, pick `acme, test environment`. An existing connection stays where it is; to move it to the other environment, connect again.
+
 On a server or in CI, where no browser can open, send the account key instead:
 
 ```bash
@@ -55,7 +65,7 @@ claude mcp add --transport http adto https://api.adto.app/mcp \
   --header "Authorization: Bearer $ADTO_ACCOUNT_KEY"
 ```
 
-Other clients take the same two values, the URL and the `Authorization` header, in their MCP settings.
+Other clients take the same two values, the URL and the `Authorization` header, in their MCP settings. The test environment's account key, shown once when the environment is created, works the same way, in the test environment only.
 
 | Tool | What it does |
 |---|---|
@@ -87,7 +97,7 @@ Other clients take the same two values, the URL and the `Authorization` header, 
 | `analytics` | Clicks, new installs, reinstalls, opens, leads and revenue over a window, by day (by hour for `24h`), by one or two dimensions, or as totals, with filters that keep or drop values. Name `trials` in `event` for free trials and their conversion rate. The [analytics query](/api/admin-api/#analytics) as a tool; for a campaign use `ad_campaign`, such as `meta:Summer`. Leads count each person once, for the app's lead event; answers name it in `lead_definition`. Needs a sign-in or the account key. |
 | `list_saved_reports` | The saved reports of the dashboard: id, name, what each compares, metrics, filters and period. A sign-in sees what you see in the dashboard; the account key sees only the reports shared with the team. Needs a sign-in or the account key. |
 | `run_saved_report` | The numbers of one saved report, as the dashboard shows them: totals, table, chart or breakdown. You can ask for another period for one run; the saved report does not change. Needs a sign-in or the account key; the account key runs only reports shared with the team. |
-| `list_apps` | Your apps with their store and platform identifiers and the [Play campaign switch](/links/play-console-campaigns/) as a boolean, without secrets. Needs a sign-in or the account key. |
+| `list_apps` | The username and `environment` (`live` or `test`) of the account connected, and its apps with their store and platform identifiers and the [Play campaign switch](/links/play-console-campaigns/) as a boolean, without secrets. Needs a sign-in or the account key. |
 | `create_app`, `update_app` | Register an app, or change some of its fields (bundle ids, store links, signing fingerprints, social preview), through [`/api/v1/apps`](/api/apps/); its well-known files are served at once. Requires member or owner sign-in or the account key. |
 | `doctor` | [Check setup after each step](#set-up-in-one-sitting), including the latest test install and its credit. Read-only. Requires member or owner sign-in or the account key. |
 | `setup_status` | The [setup checklist](/dashboard/apps/) of one app, including the Apple and Google rules for the well-known files. Needs a sign-in or the account key. |
