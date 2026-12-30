@@ -26,7 +26,7 @@ Records a click that happened inside the app: the app was already installed and 
 | `device_id` | string | no | Stored as sent; also keys the per-device rate limit. |
 | `device_model` | string | no | Trimmed, unquoted and lowercased. |
 | `metadata` | JSON | no | Stored when truthy. |
-| `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` | string | no | Stored as strings. |
+| `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `utm_id` | string | no | Stored as strings. `utm_id` is the campaign's ID at the ad network; one the network left unfilled is not stored. |
 | `link_params` | object | no | String-to-string map of the opened URL's `adto_*` parameters. Parsed like the redirect engine does: `adto_deeplink` is checked against the link's app schemes, tracking values are capped at 255 characters, and the link's own `label`, `campaign`, `adgroup` and `creative` fill whatever the URL did not set. See [URL parameters](/links/url-parameters/). |
 | `client_click_time` | string | no | ISO 8601, device clock, when the link reached the device. Dropped silently when unparseable; stored up to 64 characters. |
 | `launch_referrer` | string | no | The launching app's referrer (`Activity.getReferrer()` or `referrerURL`), up to 512 characters. |
@@ -106,7 +106,7 @@ Strings are trimmed and truncated to the stated length; empty strings become `nu
 | `referrer_click_server_ts`, `install_begin_server_ts` | epoch ms | Google's server-side pair. `referrer_click_server_ts` dates synthesized clicks; `install_begin_server_ts` is when the download began, for `click_injection` and `impossible_speed`. |
 | `install_version` | string, 64 | The version first installed, from Google Play's referrer. Read for a [new user reported after an app update](/start/how-attribution-works/#a-new-user-reported-after-an-app-update). |
 | `google_play_instant` | boolean | Must be a JSON boolean; any other type stores `null`. |
-| `meta_referrer`, `meta_referrer_ts` | string 512, epoch ms | Meta's on-device install referrer. The SDK reads it when the app has a Facebook App ID: `AdtoConfig.fbAppId`, else the `fb_app_id` saved on the Apps page, which the SDK gets from `GET /api/v1/sdk-config`. |
+| `meta_referrer`, `meta_referrer_ts` | string 512, epoch ms | Meta's on-device install referrer. The SDK reads it when the app has a Facebook App ID: `AdtoConfig.fbAppId`, else the `fb_app_id` saved in the dashboard under Integrations → Meta, which the SDK gets from `GET /api/v1/sdk-config`. |
 | `meta_referrer_is_ct` | boolean | Click-through (`true`) or view-through (`false`). Stored only together with `meta_referrer`. |
 | `clipboard_url` | string, up to 2048 | An AdTo link found on the pasteboard. Only links of this account on this deployment are read: `https://<username>.<root>/<slug>`, `/r/<username>/<slug>` on the root domain or the public base host, a custom-scheme URL carrying `adto_l=<username>/<slug>`, or the development form `adto://<username>/<slug>`. A link of another account, `/r/` on any other host, or an untagged scheme URL is ignored. The slug is stored as `clipboard_slug`; the raw clipboard content is never stored. |
 | `asa_token` | string, 4096 | The Apple Search Ads attribution token from AdServices. |

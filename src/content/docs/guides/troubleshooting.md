@@ -121,7 +121,7 @@ Start with the [AASA validator](https://adto.app/tools/aasa-validator). It check
 
 ## Webhooks not arriving
 
-Open the app on the Apps page, then **Deliveries** on the webhook:
+Open **Integrations → Webhooks**, choose the app, then **Deliveries** on the webhook:
 
 | What the log shows | Meaning |
 |---|---|

@@ -34,7 +34,7 @@ A test environment cannot be connected: its traffic is your own. It has no TikTo
 
 An app is connected in one way: **Connect with TikTok**, a login in the dashboard. You copy no access token, and AdTo takes none: the token is one TikTok gives AdTo, and you never see it. A person has to do it in the dashboard; an API key or an MCP client cannot log in to TikTok, so the [Admin API](/api/admin-api/) connects nothing. Once the app is connected, the API reads the connection and changes its settings.
 
-In the AdTo dashboard open **Apps**, the app, **Integrations → TikTok Events API**.
+In the AdTo dashboard open **Integrations → TikTok**, choose the app at the top, and go to **TikTok Events API**.
 
 1. Press **Connect with TikTok**. TikTok's authorization page opens.
 2. On TikTok's page tick the ad accounts AdTo may use and confirm. AdTo asks for three permissions: reading the ad account's information, reading its pixels, and reporting conversion events. It cannot create or change ads, and it reads no spend, audiences or reports.
@@ -56,9 +56,9 @@ Things that can happen on the way:
 
 ### When there is no card
 
-The **TikTok Events API** card is on an app's page only for an account that Connect with TikTok is offered to.
+The **TikTok Events API** card is under **Integrations → TikTok** only for an account that Connect with TikTok is offered to.
 
-- **Hosted AdTo:** the login is being opened account by account. Until your account has it, the app page has no TikTok Events API card.
+- **Hosted AdTo:** the login is being opened account by account. Until your account has it, that page has no TikTok Events API card.
 - **Self-hosted:** the login needs your own TikTok for Business developer app. Set `TIKTOK_APP_ID`, `TIKTOK_APP_SECRET` and `TIKTOK_AUTH_URL` (the **Advertiser authorization URL** the developer portal shows on the app's page), register `<WEB_URL>/api/integrations/tiktok/callback` as the app's **Advertiser redirect URL**, and name the accounts that get the button in `TIKTOK_LOGIN_ACCOUNTS` (usernames or account IDs, comma-separated, or `*` for every account). With any of the first three unset, or for an account that is not named, there is no card. Apps that are already connected need only `TIKTOK_APP_ID` and `TIKTOK_APP_SECRET`: with those two set their actions are sent, their logins are checked, and a token AdTo lets go of is ended at TikTok. So keep those two set while any app is still connected; unsetting `TIKTOK_AUTH_URL` alone only stops new logins.
 - **A test environment** never has it.
 

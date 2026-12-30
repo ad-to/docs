@@ -138,7 +138,7 @@ This page goes from an empty account to the first `referral.converted`. The exam
 
 8. ## Turn the webhook's switch on
 
-   In [**Apps > Integrations > Webhooks**](/dashboard/apps/#webhooks), select **Add webhook** (or **Edit** on the one you have), turn on **Web sign-ups and referrals**, and keep `customer.identified`, `event.lead` and `referral.converted` ticked. Copy the webhook's signing secret when it is shown; [Webhooks](/api/webhooks/#verifying-the-signature) has the code that checks a delivery.
+   In [**Integrations > Webhooks**](/dashboard/apps/#webhooks), select **Add webhook** (or **Edit** on the one you have), turn on **Web sign-ups and referrals**, and keep `customer.identified`, `event.lead` and `referral.converted` ticked. Copy the webhook's signing secret when it is shown; [Webhooks](/api/webhooks/#verifying-the-signature) has the code that checks a delivery.
 
    The switch is off until you turn it on, because these events have no install: `install` and `install_id` are `null`, and a `web` object names the website, the tap and the link. Turn it on once your handler reads them that way. [From your website](/api/webhooks/#from-your-website) shows both payloads.
 
@@ -186,7 +186,7 @@ This page goes from an empty account to the first `referral.converted`. The exam
 | The answer has `"credited_slug": null` | No tap counted: the page had no click (a redirect, another subdomain or another browser lost it, or the visitor said no to cookies), or the tap is older than the window. |
 | `customer.identified` arrives, `referral.converted` does not | `new_customer` is `false` (see [what counts as new](#what-counts-as-new)), `credited_slug` is `null`, the tap was not on a referral link, the user tapped their own link, or another new user already signed up through the same tap: open the link again. Or the app rejects on a [fraud rule](/guides/referral-programs/#fraud-rules-on-a-website-referral) that hit: the customer's page then shows the referral with a **rejected** chip. |
 
-Refused calls, except `origin_not_allowed`, are also listed in the dashboard, under [Overview > Quality > Rejected requests](/dashboard/overview/#rejected-requests), with the route `POST /api/v1/web-identify` and the reason. Each delivery to your webhook is in **Apps > Integrations > Webhooks > Deliveries**.
+Refused calls, except `origin_not_allowed`, are also listed in the dashboard, under [Overview > Quality > Rejected requests](/dashboard/overview/#rejected-requests), with the route `POST /api/v1/web-identify` and the reason. Each delivery to your webhook is in **Integrations > Webhooks > Deliveries**.
 
 ## What counts as new
 

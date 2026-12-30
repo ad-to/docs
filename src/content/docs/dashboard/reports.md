@@ -108,7 +108,7 @@ If the previous period starts before the data your account keeps, a note above t
 
 The **name** is the first of these:
 1. the campaign of the [ad network](/api/clicks-and-installs/#ad-networks) that has the install (its name, else its id);
-2. the tap's `utm_campaign`, unless it is blank or a placeholder the ad platform never filled in, such as `{{campaign.name}}` or `__CAMPAIGN_NAME__`;
+2. the tap's `utm_campaign`, unless it is blank or a placeholder the ad platform never filled in, such as `{{campaign.name}}`, `{campaignid}` or `__CAMPAIGN_NAME__`;
 3. the link's **Campaign**, or the tap's `adto_campaign`.
 
 The **platform** is the first of these:
@@ -160,7 +160,7 @@ Revenue here has refunds taken off, but not store fees. Amounts are in your acco
 
 ### Import spend
 
-For networks AdTo doesn't read spend from, such as TikTok, Snapchat, Google Ads, Apple Ads or X, upload what your campaigns cost. Open a report, choose **Campaigns** under **Comparing**, and choose **Import spend**. Members and owners can import.
+For networks AdTo doesn't read spend from, such as TikTok, Snapchat, Google Ads, Apple Ads or X, upload what your campaigns cost. Open a report, choose **Campaigns** under **Comparing**, and choose **Import spend**. Or open the network in [Integrations](/dashboard/integrations/#costs) and choose **Import costs**. Members and owners can import.
 
 The file is a CSV (UTF-8) with these columns, in any order:
 
