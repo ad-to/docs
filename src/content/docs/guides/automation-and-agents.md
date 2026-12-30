@@ -61,6 +61,9 @@ Other clients take the same two values, the URL and the `Authorization` header, 
 |---|---|
 | `list_links` | One page of links, newest first, with click counts. Takes `limit` (1 to 200) and the `cursor` from the previous page. |
 | `list_link_groups` | List the account's link groups with ids and link counts; put ids in a link's `group_ids`, or pass one to `list_links` as `group`. Requires `links:read`. |
+| `create_link_group` | Create a link group. Needs a member. |
+| `rename_link_group` | Give a link group another name. Needs a member. |
+| `delete_link_group` | Delete a link group. Its links stay. Needs a member. |
 | `get_link` | One link by slug. |
 | `create_link` | One link. Takes the fields of [`POST /api/v1/links`](/api/links/); without a slug it gets a generated one. |
 | `create_links` | Up to 100 links in one call; those without a slug get generated ones. Each succeeds or fails on its own; the result lists `created` and `errors`, with the index, slug and error code of each failure. |
@@ -69,20 +72,31 @@ Other clients take the same two values, the URL and the `Authorization` header, 
 | `delete_link` | Deletes a link: it answers 404 and its history stays. With `permanent: true` its clicks, attributed installs, events and opens go too; that needs the account key, not an SDK key. |
 | `restore_link` | Brings back a link deleted without `permanent`. |
 | `clone_link` | Makes a new link from one by slug: its target, app, preview, routing, rules, tracking and switches, under `new_slug` or a generated one. See [Clone](/api/links/#clone). |
+| `get_link_qr` | The QR code of a permanent link, as a PNG picture in your QR style. SVG text only in the plain style. |
 | `create_temp_link` | A link that expires after `ttlSeconds`, 60 to 2,592,000, default 900. Without a slug it gets a generated one. |
+| `list_temp_links` | Your temporary links, newest first, expired ones included. Needs a sign-in or the account key. |
+| `get_temp_link` | One temporary link by slug. |
+| `update_temp_link` | Change the destination or preview of a temporary link, pause it or archive it. Its expiry cannot change. |
+| `delete_temp_link` | Delete a temporary link. `restore_temp_link` brings it back, unless you delete it permanently, which needs an owner or the account key. |
+| `restore_temp_link` | Bring back a deleted temporary link. It keeps its expiry. |
 | `resolve_link` | What a link points to, as the public resolve route answers it. |
 | `get_attribution` | The verdict of one install, by `device_id` or `install_id`. |
 | `overview` | The Overview page numbers for the last N days: clicks, visitors, new installs (first installs and reinstalls after a long absence), the other reinstalls, conversion, revenue, leads, opens, referrals and free trials, each with the previous value and relative change up to the same UTC time, plus campaigns, sources, countries, devices and fraud flags. Trials come with their conversion rate and the number still running. Account key only. |
 | `attribution_quality` | Match sources and confidence per platform, referrer health, click-to-install latency, SDK versions, and how each fingerprint signal compared on installs a deterministic signal decided (`signal_check`). Account key only. |
 | `retention` | Day 1, 7 and 30 retention and weekly cohorts, optionally of one link, campaign or platform. Account key only. |
 | `analytics` | Clicks, new installs, reinstalls, opens, leads and revenue over a window, by day (by hour for `24h`), by one or two dimensions, or as totals, with filters that keep or drop values. Name `trials` in `event` for free trials and their conversion rate. The [analytics query](/api/admin-api/#analytics) as a tool; for a campaign use `ad_campaign`, such as `meta:Summer`. Leads count each person once, for the app's lead event; answers name it in `lead_definition`. Account key only. |
+| `list_saved_reports` | The saved reports of the dashboard: id, name, what each compares, metrics, filters and period. A sign-in sees what you see in the dashboard; the account key sees only the reports shared with the team. |
+| `run_saved_report` | The numbers of one saved report, as the dashboard shows them: totals, table, chart or breakdown. You can ask for another period for one run; the saved report does not change. |
 | `list_apps` | Your apps with their store and platform identifiers and the [Play campaign switch](/links/play-console-campaigns/) as a boolean, without secrets. Account key only. |
 | `create_app`, `update_app` | Register an app, or change some of its fields (bundle ids, store links, signing fingerprints, social preview), through [`/api/v1/apps`](/api/apps/); its well-known files are served at once. Account key only. |
 | `doctor` | [Check setup after each step](#set-up-in-one-sitting), including the latest test install and its credit. Read-only. Requires member or owner sign-in or the account key. |
 | `setup_status` | The [setup checklist](/dashboard/apps/) of one app, including the Apple and Google rules for the well-known files. Account key only. |
 | `link_health` | One link's [health score](/links/how-a-tap-is-routed/#link-health), 0 to 100: the app's identifiers and association files on the link's host, where a phone without the app goes, and the shared preview, each failing check with what to fix. Check `status` too. Play referrer warnings have zero weight. Counts no tap. Account key only. |
 | `get_flutter_snippet` | The `pubspec.yaml` line and the `initialize()` call, filled with one of your SDK keys and your base URL. Account key only. |
+| `get_react_native_snippet` | For a React Native or Expo app: the install command, the Expo plugin or the bare setup, and the start code with your SDK key. Needs a member. |
 | `get_native_snippet` | The same for a Swift or Kotlin app: the install lines and the `initialize` call of the [iOS](/ios/) or [Android](/android/) SDK (`platform`: `ios` or `android`). Account key only. |
+
+The `attribution_quality` numbers can be up to a minute old. The `retention` tool reads its report directly and does not use the dashboard's retained retention answer. In the dashboard, retention answers and customer answers in the Audience tab can be kept for up to ten minutes, never past midnight UTC.
 
 To compare clicks with the previous week, call `analytics` with `{"event":"clicks","interval":"7d","compare":"previous"}`. Each row includes `previous.clicks`. The [analytics query](/api/admin-api/#the-analytics-query) returns the earlier dates and retention flag in `window.previous`.
 
@@ -233,6 +247,8 @@ while :; do
   [ -n "$cursor" ] || break
 done
 ```
+
+A temporary link changed, deleted or restored by a person or the account key through the API or MCP is recorded in the audit log. The same changes made with an SDK key are not. Creating one through the `/api/v1` route used by MCP is not recorded; dashboard creation is recorded.
 
 There is no list endpoint for temporary links on `/api/v1`; read them one at a time with `GET /api/v1/temp-links/{slug}`. Installs, opens, leads and revenue per link come from the MCP server's [`analytics` tool](#mcp-server) with `group_by: link`, or row by row from the [raw export](/api/export/); both need the account key. The dashboard's own API uses a cookie session and is not meant for scripts; see [Admin API](/api/admin-api/).
 
