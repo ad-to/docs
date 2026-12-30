@@ -42,7 +42,9 @@ Other clients take the same URL and sign in the same way the first time they use
 
 **Settings → Connected apps** also has a prompt to copy into any agent; the agent adds the server itself.
 
-The connection works with your role in that account. A viewer can only read. A member can change links and apps, but cannot delete a link permanently or erase personal data. It keeps working until one of these happens:
+The connection works with your role in that account. A viewer can only read. Members can change links and apps. Only owners can delete a link permanently. MCP has no tool to erase data or change the test device list. A sign-in token used with the [signed API](/guides/privacy-and-data/#a-request-from-one-person) follows the dashboard rules. On Live, members can erase listed test devices. In Test, they can erase any device or customer.
+
+The connection keeps working until one of these happens:
 
 - someone disconnects it in **Settings → Connected apps** (the owner can disconnect anyone's, everyone else only their own)
 - you leave the account
