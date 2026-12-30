@@ -60,10 +60,10 @@ Other clients take the same two values, the URL and the `Authorization` header, 
 | Tool | What it does |
 |---|---|
 | `list_links` | One page of links, newest first, with click counts. Takes `limit` (1 to 200) and the `cursor` from the previous page. |
-| `list_link_groups` | List the account's link groups with ids and link counts; put ids in a link's `group_ids`, or pass one to `list_links` as `group`. Requires `links:read`. |
-| `create_link_group` | Create a link group. Needs a member. |
-| `rename_link_group` | Give a link group another name. Needs a member. |
-| `delete_link_group` | Delete a link group. Its links stay. Needs a member. |
+| `list_link_groups` | List the account's link groups with ids and link counts; put ids in a link's `group_ids`, or pass one to `list_links` as `group`. Requires a sign-in or the account key; an SDK key is refused. |
+| `create_link_group` | Create a link group. Requires member or owner sign-in or the account key; an SDK key is refused. |
+| `rename_link_group` | Give a link group another name. Requires member or owner sign-in or the account key; an SDK key is refused. |
+| `delete_link_group` | Delete a link group. Its links stay. Requires member or owner sign-in or the account key; an SDK key is refused. |
 | `get_link` | One link by slug. |
 | `create_link` | One link. Takes the fields of [`POST /api/v1/links`](/api/links/); without a slug it gets a generated one. |
 | `create_links` | Up to 100 links in one call; those without a slug get generated ones. Each succeeds or fails on its own; the result lists `created` and `errors`, with the index, slug and error code of each failure. |
@@ -85,15 +85,15 @@ Other clients take the same two values, the URL and the `Authorization` header, 
 | `attribution_quality` | Match sources and confidence per platform, referrer health, click-to-install latency, SDK versions, and how each fingerprint signal compared on installs a deterministic signal decided (`signal_check`). Account key only. |
 | `retention` | Day 1, 7 and 30 retention and weekly cohorts, optionally of one link, campaign or platform. Account key only. |
 | `analytics` | Clicks, new installs, reinstalls, opens, leads and revenue over a window, by day (by hour for `24h`), by one or two dimensions, or as totals, with filters that keep or drop values. Name `trials` in `event` for free trials and their conversion rate. The [analytics query](/api/admin-api/#analytics) as a tool; for a campaign use `ad_campaign`, such as `meta:Summer`. Leads count each person once, for the app's lead event; answers name it in `lead_definition`. Account key only. |
-| `list_saved_reports` | The saved reports of the dashboard: id, name, what each compares, metrics, filters and period. A sign-in sees what you see in the dashboard; the account key sees only the reports shared with the team. |
-| `run_saved_report` | The numbers of one saved report, as the dashboard shows them: totals, table, chart or breakdown. You can ask for another period for one run; the saved report does not change. |
+| `list_saved_reports` | The saved reports of the dashboard: id, name, what each compares, metrics, filters and period. A sign-in sees what you see in the dashboard; the account key sees only the reports shared with the team. Needs a sign-in or the account key. |
+| `run_saved_report` | The numbers of one saved report, as the dashboard shows them: totals, table, chart or breakdown. You can ask for another period for one run; the saved report does not change. Needs a sign-in or the account key; the account key runs only reports shared with the team. |
 | `list_apps` | Your apps with their store and platform identifiers and the [Play campaign switch](/links/play-console-campaigns/) as a boolean, without secrets. Account key only. |
 | `create_app`, `update_app` | Register an app, or change some of its fields (bundle ids, store links, signing fingerprints, social preview), through [`/api/v1/apps`](/api/apps/); its well-known files are served at once. Account key only. |
 | `doctor` | [Check setup after each step](#set-up-in-one-sitting), including the latest test install and its credit. Read-only. Requires member or owner sign-in or the account key. |
 | `setup_status` | The [setup checklist](/dashboard/apps/) of one app, including the Apple and Google rules for the well-known files. Account key only. |
 | `link_health` | One link's [health score](/links/how-a-tap-is-routed/#link-health), 0 to 100: the app's identifiers and association files on the link's host, where a phone without the app goes, and the shared preview, each failing check with what to fix. Check `status` too. Play referrer warnings have zero weight. Counts no tap. Account key only. |
 | `get_flutter_snippet` | The `pubspec.yaml` line and the `initialize()` call, filled with one of your SDK keys and your base URL. Account key only. |
-| `get_react_native_snippet` | For a React Native or Expo app: the install command, the Expo plugin or the bare setup, and the start code with your SDK key. Needs a member. |
+| `get_react_native_snippet` | For a React Native or Expo app: the install command, the Expo plugin or the bare setup, and the start code with your SDK key. Requires member or owner sign-in or the account key. |
 | `get_native_snippet` | The same for a Swift or Kotlin app: the install lines and the `initialize` call of the [iOS](/ios/) or [Android](/android/) SDK (`platform`: `ios` or `android`). Account key only. |
 
 The `attribution_quality` numbers can be up to a minute old. The `retention` tool always reads the current numbers. The dashboard can keep its retention numbers, and the customers in its Audience tab, for up to ten minutes, so the two can differ for a few minutes.
