@@ -176,7 +176,6 @@ Apple Search Ads is a separate signal and never changes `matched`. With the [App
 | `no_attribution` | Apple found no record |
 | `invalid` | Apple rejected the token |
 | `expired` | 24 hours passed without an answer |
-| `failed` | No token was present when the lookup ran |
 
 The field is always present on the verdict and is `null` until AdTo accepts a token. The Overview's Apple Search Ads card appears once the window contains a result.
 

@@ -318,7 +318,7 @@ A report sent with an SDK key is held to the [rate limit](/api/overview/#rate-li
 
 ## Apple Search Ads
 
-The [Apple Ads switch](/dashboard/apps/#apple-ads) defaults to on. AdTo checks the install’s app on both routes, using the stored package on a claim. An unknown or missing package uses the account’s oldest app, including the only app on a one-app account. When off, both routes return their usual success and ignore `asa_token`. AdTo stores no token, leaves `asa_status` null for a new install and makes no call to Apple. This also applies when `collect` explicitly requests the token or a first launch has no [SDK settings](/api/apps/#sdk-settings) yet.
+The [Apple Ads switch](/dashboard/apps/#apple-ads) defaults to on. AdTo checks the install’s app on both routes, using the stored package on a claim. An unknown or missing package uses the account’s oldest app with an iOS bundle ID, or the only app on a one-app account. An Android app with the same ID never decides. When off, both routes return their usual success and ignore `asa_token`. AdTo stores no token, leaves `asa_status` null for a new install and makes no call to Apple. This also applies when `collect` explicitly requests the token or a first launch has no [SDK settings](/api/apps/#sdk-settings) yet.
 
 An accepted `asa_token` is exchanged server-side with Apple's attribution API. The result is provenance only: it never changes `matched`, which is about AdTo links. Whether Apple Ads has the install is in `network` ([Ad networks](#ad-networks)). See [Deterministic attribution](/sdk/deterministic-attribution/) for the SDK side.
 

@@ -147,7 +147,7 @@ Without an explicit set, the SDK uses `apple_ads_token` from `GET /api/v1/sdk-co
 
 When enabled, the plugin reads the AdServices attribution token (`AAAttribution.attributionToken()`, iOS 14.3 and newer). The token carries no identifier and shows no prompt; it is `nil` on the simulator. Flutter waits up to half a second on first launch. If the token was requested but was not ready, the SDK can send it as `asa_token` in a later claim. The new default does not start lookups for installs already registered with an older SDK.
 
-On iOS 16.1 through 16.5, Flutter skips late reads by default to protect SKAdNetwork conversion values. An explicit `collect` set that includes `appleSearchAdsToken` allows late reads on those versions too.
+On iOS 16.1 through 16.5, the iOS, Flutter and React Native SDKs skip late reads by default to protect SKAdNetwork conversion values. An explicit `collect` set that includes `appleSearchAdsToken` allows late reads on those versions too.
 
 AdTo asks Apple in the background. If Apple cannot find the token yet, AdTo tries up to three times, five seconds apart. [Scheduled retries](/guides/scheduled-jobs-and-retention/#apple-search-ads-retry-both-triggers) can continue for up to 24 hours. The result is `AdtoAppInstallResponse.appleSearchAds`, a `AdtoAppleSearchAds`:
 
@@ -158,7 +158,6 @@ AdTo asks Apple in the background. If Apple cannot find the token yet, AdTo trie
 | `no_attribution` | Apple found no record, or the ad group uses age or gender targeting (`attribution` is `false`) |
 | `invalid` | Apple rejected the token |
 | `expired` | The 24-hour lifetime passed before Apple answered |
-| `failed` | The token was missing when the server tried |
 
 `appleSearchAds` is `null` until AdTo accepts a token. Once resolved it carries `orgId`, `campaignId`, `adGroupId`, `keywordId`, `adId`, `conversionType` (`Download`, `Redownload`, `PreOrder`), `claimType` (`Click` for tap-through, `Impression` for view-through), `clickDate`, `impressionDate`, `countryOrRegion` and `supplyPlacement`, plus `resolvedAt`. The ids match the Apple Ads campaign reports; names are not part of Apple's payload. `isPending` and `isAttributed` are convenience getters.
 
