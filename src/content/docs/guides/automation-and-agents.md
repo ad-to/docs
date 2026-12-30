@@ -96,7 +96,7 @@ Other clients take the same two values, the URL and the `Authorization` header, 
 | `get_react_native_snippet` | For a React Native or Expo app: the install command, the Expo plugin or the bare setup, and the start code with your SDK key. Needs a member. |
 | `get_native_snippet` | The same for a Swift or Kotlin app: the install lines and the `initialize` call of the [iOS](/ios/) or [Android](/android/) SDK (`platform`: `ios` or `android`). Account key only. |
 
-The `attribution_quality` numbers can be up to a minute old. The `retention` tool reads its report directly and does not use the dashboard's retained retention answer. In the dashboard, retention answers and customer answers in the Audience tab can be kept for up to ten minutes, never past midnight UTC.
+The `attribution_quality` numbers can be up to a minute old. The `retention` tool always reads the current numbers. The dashboard can keep its retention numbers, and the customers in its Audience tab, for up to ten minutes, so the two can differ for a few minutes.
 
 To compare clicks with the previous week, call `analytics` with `{"event":"clicks","interval":"7d","compare":"previous"}`. Each row includes `previous.clicks`. The [analytics query](/api/admin-api/#the-analytics-query) returns the earlier dates and retention flag in `window.previous`.
 
@@ -250,7 +250,7 @@ done
 
 A temporary link changed, deleted or restored by a person or the account key through the API or MCP is recorded in the audit log. The same changes made with an SDK key are not. Creating one through the `/api/v1` route used by MCP is not recorded; dashboard creation is recorded.
 
-There is no list endpoint for temporary links on `/api/v1`; read them one at a time with `GET /api/v1/temp-links/{slug}`. Installs, opens, leads and revenue per link come from the MCP server's [`analytics` tool](#mcp-server) with `group_by: link`, or row by row from the [raw export](/api/export/); both need the account key. The dashboard's own API uses a cookie session and is not meant for scripts; see [Admin API](/api/admin-api/).
+There is no list endpoint for temporary links on `/api/v1`; read them one at a time with `GET /api/v1/temp-links/{slug}`, or list them with the MCP server's `list_temp_links` tool. Installs, opens, leads and revenue per link come from the MCP server's [`analytics` tool](#mcp-server) with `group_by: link`, or row by row from the [raw export](/api/export/); both need the account key. The dashboard's own API uses a cookie session and is not meant for scripts; see [Admin API](/api/admin-api/).
 
 ## A temporary link for every CI build
 
