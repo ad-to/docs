@@ -36,7 +36,13 @@ Working with a coding agent? [Set up in one sitting](/guides/automation-and-agen
    | Your link address | 3 to 32 characters: lowercase letters, digits and hyphens, starting and ending with a letter or digit (`^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$`). About 150 service names are reserved, such as `app`, `api`, `dashboard`, `www`, `admin`, `mail`, `docs`, `blog`, `billing`, `login` and `demo`, and so is any name starting with `t-`. The box ends with a fixed `.adto.app`; a whole address pasted in is cut to its name. The form suggests one from the domain of a company email (`jo@acme.com` suggests `acme`), never from a free mail address, until you type in the field. |
    | Password | 8 to 72 characters with at least one uppercase letter, one lowercase letter and one digit. |
 
-   Click **Create Account**. The next screen says "Account created" and shows two keys: **SDK key, for your app** (`adto_pub_` and 32 hex characters), which goes into the SDK, and **Account key, for servers and scripts** (`adto_` and 32 hex characters), which never goes into an app. Copy the account key now: it is shown only this once (**Settings** can replace it). The SDK key stays listed under **Settings**. **Sign up with Google** does the same after asking for your link address. If the Sign up tab is missing, or the server answers `Signup is currently closed`, signups are disabled on that deployment.
+   Select **Create account**. Copy the **SDK key, for your app** (`adto_pub_` and 32 hex characters). You can start setting up your app right away. The SDK key stays in **Settings**.
+
+   Open the email from AdTo and select **Confirm this email** in the browser where you signed up. The link works for 24 hours. If you need another, use **Send again** in the [dashboard banner](/dashboard/account-and-sign-in/#confirm-your-email).
+
+   Copy the **Account key, for servers and scripts** (`adto_` and 32 hex characters) when you confirm. AdTo shows it once. Keep it out of your app. With **Sign up with Google**, your email is already confirmed and you get both keys together.
+
+   If the Sign up tab is missing, or the server answers `Signup is currently closed`, signups are disabled on that deployment.
 
 2. ## Register the app
 

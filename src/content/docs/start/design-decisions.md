@@ -340,21 +340,20 @@ screen; the screens on the open's own row (`app_opens`, `app_installs`),
 which had no place for the sessions a customer or an install lists; an open
 per screen inside the list, which no index could serve.
 
-**33. An app start is one row per device and day.** `POST /api/v1/device-ping`
-writes a `device_days` row for the device's first start of the UTC day and
-nothing for the rest; the SDKs ping once a day. The retention read-out counts
-device days, which is all a ping ever fed. *Rejected:* one row per app start
-(three written rows each, at every start of every device), a timeline nothing
-read.
+**33. One row per active device and UTC day.** The first daily ping, install
+registration or batch of events to reach AdTo marks the device active in
+`device_days`. Installs and events count only with an SDK key. The same row
+feeds monthly active users and retention. *Rejected:* counting on the ping
+alone, since it can fail while the app's other requests get through.
 
 **34. An SDK key and its account come from one read, kept per isolate for a
 minute.** Authentication joins `api_keys` to `users` in one statement, and an
 isolate keeps the pair for `SDK_AUTH_CACHE_SECONDS` (default 60), so an SDK
-call spends its round trips on its own data: a ping is one statement instead
-of three. The isolate that revokes a key or erases a subject forgets the
-account at once; the others keep their copy until it expires, so a revoked
-key may work, and an erasure may go unseen, for up to a minute. The daily
-job deletes the events that slipped past an erasure in that minute.
+call spends its round trips on its own data. The isolate that revokes a key
+or erases a subject forgets the account at once. The others keep their copy
+until it expires, so a revoked key may work, and an erasure may go unseen,
+for up to a minute. The daily job deletes the events that slipped past an
+erasure in that minute.
 *Rejected:* a shared cache (KV, a Durable Object), a round trip of its own;
 no cache, which held the measured D1 ceiling at about 130 pings a second.
 

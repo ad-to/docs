@@ -148,6 +148,14 @@ The button fills empty preview fields from the fallback URL's Open Graph tags. I
 
 Titles and descriptions are cut to 150 characters. See [Social previews and QR](/links/social-previews-and-qr/).
 
+## Email confirmation
+
+| Message | What to do |
+|---|---|
+| `403 email_unconfirmed` | [Confirm your email](/dashboard/account-and-sign-in/#confirm-your-email) and try again. You can still set up your app and create links. |
+| This link has expired or was replaced by a newer one. | Use the newest email or request another link from the dashboard banner. Each link lasts 24 hours. |
+| This link was sent to another email address. | Select **Sign in with the other address** and use the address the email went to. |
+
 ## Google sign-in
 
 | Message | Meaning |
@@ -159,7 +167,9 @@ Titles and descriptions are cut to 150 characters. See [Social previews and QR](
 | `That email is already linked to a different Google account.` | The account with that email is linked to another Google identity |
 | `Google sign-in is not available right now.` | Google sign-in is not configured on this deployment |
 
-A Google sign-in whose verified email matches an existing account links that account automatically. New Google users have 15 minutes to choose a link address; after that the link address step answers `Google sign-in expired — try again` and you start over. Google-only accounts have no usable password; set one with "Forgot password?". Reset links are valid for one hour, work once, and a new request cancels older ones: `This reset link is invalid or has expired`, `This reset link has already been used`. See [Account and sign-in](/dashboard/account-and-sign-in/).
+If you already use that email with a password, sign in with your password and choose [Connect Google](/dashboard/account-and-sign-in/#connect-google) in Settings. A Google account with the same address confirms it. To connect one with a different address, confirm your email first.
+
+New Google users have 15 minutes to choose a link address; after that the link address step answers `Google sign-in expired — try again` and you start over. Google-only accounts have no usable password; set one with "Forgot password?". Reset links are valid for one hour, work once, and a new request cancels older ones: `This reset link is invalid or has expired`, `This reset link has already been used`. See [Account and sign-in](/dashboard/account-and-sign-in/).
 
 ## 404 and 410 pages
 
