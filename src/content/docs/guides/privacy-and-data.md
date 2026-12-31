@@ -139,6 +139,8 @@ There is no way through the dashboard or the API to delete an account. An owner 
 
 ## A request from one person
 
+Owners and members can download personal data. Owners can erase any device or customer. On Live, members can erase only devices on the account’s [test device list](/dashboard/settings/#test-devices). Only owners can change that list. In the test environment, members can change the list and erase any device or customer. Viewers and support sessions cannot export or erase personal data.
+
 When someone asks what you hold about them, or asks you to delete it, find their device or customer id (the Customers screen, or the install detail on Overview and Links) and use **Download everything stored (JSON)** or **Erase this device** / **Erase this customer** there. From a server, with the account key and the `adto` helper from [Signing with curl](/api/overview/#signing-with-curl):
 
 ```bash

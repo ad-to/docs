@@ -181,7 +181,9 @@ On Growth, Scale and custom plans, it puts your links on a subdomain of your own
 
 ## Team
 
-The people who work in this account: the account itself (always an owner), then each member with their role. Owners can **Remove** someone. To change a role, copy an invite link or invite someone, an owner must [confirm their email](/dashboard/account-and-sign-in/#confirm-your-email). Enter the address, choose **member**, **viewer** or **owner**, and select **Invite**.
+The card lists the people who work in the account and their roles. Open **Compare roles** for the [full table](/dashboard/account-and-sign-in/#teams). Owners can change a role or **Remove** someone. To change a role, copy an invite link or invite someone, an owner must [confirm their email](/dashboard/account-and-sign-in/#confirm-your-email). Choosing **Owner** asks for confirmation because owners can delete data, change keys and manage the team and billing.
+
+To invite someone, enter their email and choose **Member**, **Viewer** or **Owner**. Read the description below the menu, then select **Invite**.
 
 A new invite replaces the earlier invite for that address. Removing someone, or their leaving, revokes their open invite. If an owner leaves, is removed or changes to member or viewer, their pending invites for this account end too. The invite email's link works 7 days, once, for that address only; someone new joins from it with a password or Google and no link address needed (see [Joining by invite](/dashboard/account-and-sign-in/#joining-by-invite)). Pending invites are listed with **Copy link** and **Revoke** (at most 20 at a time). **Copy link** copies the link the email carries, for you to send another way when the email does not arrive (it may land in junk mail); it works the same, 7 days, for that address only. If **Copy link** is missing after you confirm, revoke the invite and invite again. Someone who belongs to the account but does not own it sees **Leave {account}** at the bottom. What each role can do is in [Teams](/dashboard/account-and-sign-in/#teams).
 
@@ -193,7 +195,9 @@ Once it exists, a **Live** / **Test** switch sits at the top of the sidebar. In 
 
 ## Test devices
 
-The phones and emulators your team tests the app on. No [fraud rule](/start/fraud-rules/#test-devices) runs on their installs, late claims or referrals, so a test is never flagged or blocked. Each row shows the device's name (or **Unnamed device**), its device ID and when it was added. Owners add a device by its **Device ID** and an optional **Name**, and **Remove** one; members see the list. The quickest way to add your own phone is **Mark as a test device** in one of its installs on the [Installs](/dashboard/installs/#the-install-detail) page, where its device ID is. A device counts from its next install on. The live account and its test environment each keep their own list, at most 100 devices.
+The phones and emulators your team tests the app on. No [fraud rule](/start/fraud-rules/#test-devices) runs on their installs, late claims or referrals, so a test is never flagged or blocked. Each row shows the device's name (or **Unnamed device**), its device ID and when it was added. On **Live**, only owners can add or remove devices. Members can see the list and erase a listed phone from its install. On **Test**, members can also change the list and erase any device or customer.
+
+To add a device, enter its **Device ID** and an optional **Name**. Choose **Remove** to take it off the list. The quickest way to add your own phone is **Mark as a test device** in one of its installs on the [Installs](/dashboard/installs/#the-install-detail) page, where its device ID is. A device counts from its next install on. The live account and its test environment each keep their own list, at most 100 devices.
 
 ## Audit log
 

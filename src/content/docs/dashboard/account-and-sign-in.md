@@ -103,13 +103,33 @@ If the reset confirms your email for the first time, the following changes also 
 
 ## Teams
 
-Several people can work in one account. Each person signs in as themselves, and the account's owners invite others from Settings → [Team](/dashboard/settings/#team), each with a role:
+Each person signs in with their own email. An owner invites them from [Settings → Team](/dashboard/settings/#team). Open **Compare roles** there to see what each role can do.
 
-| Role | Can |
-|---|---|
-| **Owner** | Everything: links (including deleting one permanently), apps, webhooks, customers and exports, plus the keys, the team, the custom domain, the revenue currency, the retention window, the [link address](/dashboard/settings/#link-address), the test environment, and erasing a device or a customer. |
-| **Member** | Links, temporary links, apps, webhooks, customers, exports and the audit log. Sees the SDK keys but does not create or revoke them. Deletes links, but only an owner deletes one permanently, since that also deletes its history. |
-| **Viewer** | Reads the numbers: Overview, Links, Apps and the parts of Settings without keys. No customers, exports, keys or audit log, and no one's personal data: the events, installs and links a viewer reads leave out customer and device ids, the metadata an app sent, where a tap was (city, region, network) and a referral link's customer, and webhook URLs show only their address (`https://hooks.example.com`), since a webhook's path can work as a password. |
+| Action | Viewer | Member | Owner |
+|---|---|---|---|
+| Read the numbers | Yes | Yes | Yes |
+| Create and edit links | No | Yes | Yes |
+| Delete a link permanently | No | No | Yes |
+| Create and edit apps and webhooks | No | Yes | Yes |
+| Delete an app | No | No | Yes |
+| Connect Meta and other ad networks | No | Yes | Yes |
+| See customers and personal data | No | Yes | Yes |
+| Export data and read the audit log | No | Yes | Yes |
+| See SDK keys | No | Yes | Yes |
+| Create or revoke SDK keys and replace the account key | No | No | Yes |
+| Erase a listed test device | No | Yes | Yes |
+| Erase any device or customer | No | Test only | Yes |
+| Add or remove test devices | No | Test only | Yes |
+| Add or remove websites, create the test environment and change the QR style | No | No | Yes |
+| Manage the team and invites | No | No | Yes |
+| Manage billing | No | No | Yes |
+| Change the custom domain, link address, currency or retention | No | No | Yes |
+
+**Test only** means the separate [test environment](/dashboard/settings/#test-environment). On Live, an owner can mark a tester’s phone as a [test device](/dashboard/settings/#test-devices). A member can then erase that phone to test another install. Removing it from the list ends that permission.
+
+Members can delete a link and restore it. Only owners can delete its history permanently. Everyone can see the plan where billing is available.
+
+Viewers see reports without customer or device IDs, app metadata or the city, region and network of a tap. They see only the start of a webhook URL, such as `https://hooks.example.com`, because its path can work as a password.
 
 The person who owns an account is always its owner, and cannot be removed or demoted. Owners can make others owners too.
 
