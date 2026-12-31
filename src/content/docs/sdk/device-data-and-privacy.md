@@ -109,23 +109,20 @@ The core SDK does not read or send the Google Advertising ID or the IDFA. It dep
 Apps that want the advertising id add the companion package `flutter_adto_adid`. It is the only AdTo package that links `AdSupport` and `AppTrackingTransparency` (iOS) and Play services ads-identifier with the `AD_ID` permission (Android):
 
 ```dart
-import 'dart:io' show Platform;
-
 import 'package:flutter_adto_adid/flutter_adto_adid.dart';
 
 await AdtoAdId.requestTracking(); // iOS: the ATT prompt, once
-await FlutterAdto().initialize(AdtoConfig(
+await FlutterAdto().initialize(const AdtoConfig(
   apiKey: 'adto_pub_…',
-  advertisingIdProvider: Platform.isIOS ? AdtoAdId.provider : null,
+  advertisingIdProvider: AdtoAdId.provider,
 ));
 ```
 
 - `AdtoAdId.provider` only reads; it never prompts. Ask with `requestTracking()` before `initialize()` so the install registration can carry the IDFA. iOS shows the prompt only while the app is active and only when `Info.plist` has `NSUserTrackingUsageDescription`.
 - When the user did not allow tracking (ATT not authorized, an Android opt-out, the all-zero id), the install carries `ad_tracking_limited: true` and no id.
-- On iOS, the server stores the IDFA in its own table, by install id. The install also has the device id, so the two can be linked: the device's [data export](/guides/privacy-and-data/#a-request-from-one-person) includes the IDFA, and erasing the device deletes it. Nothing else reads it: AdTo does not match, report or send with it, and it is deleted at the retention cutoff.
-- On Android, the server does not store the Google Advertising ID. An app may send it; the install is registered as usual and the ID is ignored. AdTo has no use for it, so you can set `advertisingIdProvider` on iOS only.
-- The server does not check consent. Ask for it in your app before you pass an ID.
-- The package's privacy manifest declares the IDFA as a Device ID used for tracking (`NSPrivacyTracking` `true`, no tracking domains: the package itself contacts no server). On Android the package's `AD_ID` permission merges into your manifest whether or not you set the provider there: declare the Advertising ID in the Play Console (Policy, App content, Advertising ID) and in Data safety, or remove the permission with `tools:node="remove"` if nothing else in your app reads the ID.
+- The server stores `ad_id` in its own table, by install id, on iOS and Android, and deletes it at the retention cutoff. It is not used to match installs and not sent to ad networks. The device's [data export and erasure](/guides/privacy-and-data/#a-request-from-one-person) include it.
+- On Android, Google Play's [rules on using the advertising ID](https://support.google.com/googleplay/android-developer/answer/9857753) together with persistent identifiers such as `ANDROID_ID` apply to your app; leaving `AdtoCollection.deviceTier` out of `collect` stops the SDK from sending `ANDROID_ID`.
+- The package's privacy manifest declares the IDFA as a Device ID used for tracking (`NSPrivacyTracking` `true`, no tracking domains: the package itself contacts no server). On Android the package's `AD_ID` permission merges into your manifest whether or not you set the provider there: declare the Advertising ID in the Play Console (Policy, App content, Advertising ID) and in Data safety, or, if nothing in your app reads the ID on Android, remove the permission with `tools:node="remove"`.
 - A `collect` set without `AdtoCollection.adId` turns the read off even with a provider.
 
 The Apple Search Ads token (`appleSearchAdsToken`, off by default) is not an identifier and shows no prompt.
