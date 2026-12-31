@@ -121,7 +121,7 @@ Response: `{"accepted": 2, "duplicates": 0, "rejected": []}`. Sending the same b
 
 ## POST /api/v1/store/apple/:token
 
-App Store Server Notifications v2 for one app. `:token` comes from the dashboard (**Apps → Store notifications**); there is no API key. The body is Apple's `{"signedPayload": "<JWS>"}`. The notification and the `signedTransactionInfo` inside it must verify against Apple Root CA - G3 and name the app's iOS bundle ID. What each notification type records is on [Revenue](/sdk/revenue/#store-notifications).
+App Store Server Notifications v2 for one app. `:token` comes from the dashboard (**Integrations → App Store and Google Play**); there is no API key. The body is Apple's `{"signedPayload": "<JWS>"}`. The notification and the `signedTransactionInfo` inside it must verify against Apple Root CA - G3 and name the app's iOS bundle ID. What each notification type records is on [Revenue](/sdk/revenue/#store-notifications).
 
 | Status | Body |
 |---|---|

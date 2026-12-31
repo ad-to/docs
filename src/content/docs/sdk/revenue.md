@@ -92,11 +92,11 @@ A Sandbox transaction, which is what TestFlight, App Review and Sandbox test acc
 
 ## Store notifications
 
-The stores can report purchases, renewals and refunds themselves, including renewals that happen while the app is closed and refunds the app never hears about. Turn it on per app in the dashboard: **Apps → your app → Store notifications → Turn on store notifications**. It shows two URLs; each contains a token that names the app, and **New URLs** replaces them.
+The stores can report purchases, renewals and refunds themselves, including renewals that happen while the app is closed and refunds the app never hears about. Turn it on per app in the dashboard: **Integrations → App Store and Google Play → Turn on store notifications**. It shows two URLs; each contains a token that names the app, and **New URLs** replaces them.
 
 ### App Store
 
-In App Store Connect, open the app, then **App Information → App Store Server Notifications**, choose **Version 2** and paste the App Store URL for Production. For Sandbox, paste the URL of the same app in your [test environment](/dashboard/settings/#test-environment): switch the dashboard to **Test**, then **Apps → your app → Store notifications → Turn on store notifications**. Sandbox purchases (TestFlight, App Review and Sandbox test accounts) then count in the test environment. Sent to the live URL, a Sandbox notification is logged as `sandbox` and changes nothing. The server verifies each notification and the transaction inside it against Apple Root CA - G3 and refuses one for another bundle ID than the app's, with a `422` so Apple sends it again: once you fix the app's bundle ID, the next attempt is recorded. A recorded purchase is also sent to your webhooks as `event.conversion` with `source: "store"`.
+In App Store Connect, open the app, then **App Information → App Store Server Notifications**, choose **Version 2** and paste the App Store URL for Production. For Sandbox, paste the URL of the same app in your [test environment](/dashboard/settings/#test-environment): switch the dashboard to **Test**, then **Integrations → App Store and Google Play → Turn on store notifications**. Sandbox purchases (TestFlight, App Review and Sandbox test accounts) then count in the test environment. Sent to the live URL, a Sandbox notification is logged as `sandbox` and changes nothing. The server verifies each notification and the transaction inside it against Apple Root CA - G3 and refuses one for another bundle ID than the app's, with a `422` so Apple sends it again: once you fix the app's bundle ID, the next attempt is recorded. A recorded purchase is also sent to your webhooks as `event.conversion` with `source: "store"`.
 
 | Notification | Recorded as |
 |---|---|
@@ -139,7 +139,7 @@ Select **Deliveries** to see the last 20 notifications for the app and their res
 
 If the app sells through [RevenueCat](https://www.revenuecat.com/), RevenueCat can report purchases, renewals, cancellations and refunds instead of the stores. Prices then arrive for Google Play too, and the app doesn't need to call `trackConversion`. It also reports what customers buy on the web ([web purchases](#web-purchases)). RevenueCat's webhooks come with its Pro plan.
 
-Use one source per app to avoid counting the same Play purchase twice under different IDs. In **Apps → your app → Store notifications**, select **Use RevenueCat**. If store notifications are already on, confirm the switch to disable both store URLs. Copy the webhook URL and authorization value into RevenueCat. The dashboard shows the value only once. **New URL and value** replaces both and disables the old ones.
+Use one source per app to avoid counting the same Play purchase twice under different IDs. In **Integrations → RevenueCat**, select **Use RevenueCat**. If store notifications are already on, confirm the switch to disable both store URLs. Copy the webhook URL and authorization value into RevenueCat. The dashboard shows the value only once. **New URL and value** replaces both and disables the old ones.
 
 In RevenueCat, open **Integrations → Webhooks**, add a webhook with the URL, paste the value as the **authorization header value**, and send it production events. Use **Send test event** to check it: the dashboard lists it as `test`. A request without the value is refused with `401`. Sandbox events are logged as `sandbox` and never count as revenue.
 
@@ -181,7 +181,7 @@ adto.track('purchase', { revenue: 49.9, currency: 'EUR', order_id: 'A-1001', tra
 
 With the same ID, the purchase counts once, as RevenueCat's row at RevenueCat's amount, whichever report arrives first, and a refund takes that amount back once. A report with another ID, or without one, counts a second time. Reports from installs of different apps are counted separately.
 
-RevenueCat documents this ID only as the store's transaction identifier. Before you rely on it, make a test purchase and compare the ID your code sends with the one listed for RevenueCat's event under **Apps → your app → Store notifications**.
+RevenueCat documents this ID only as the store's transaction identifier. Before you rely on it, make a test purchase and compare the ID your code sends with the one listed for RevenueCat's event in **Integrations → RevenueCat**.
 
 A `RENEWAL` of a web subscription with `period_type` `TRIAL` is free time, not a new trial. If the subscriber is on a trial, the trial's end moves to the new date, and the first payment after it is the conversion. If the subscriber has already paid, the free time changes nothing, and the next payment is an ordinary renewal.
 

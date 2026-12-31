@@ -120,7 +120,7 @@ See [URL parameters](/links/url-parameters/) for the values a tap carries.
 
 #### Names of Meta campaigns
 
-Links in Meta ads often carry IDs: `utm_campaign={{campaign.id}}`, `utm_term={{adset.id}}`, `utm_content={{ad.id}}`. With an app [connected to Meta](/guides/send-installs-to-meta/#connect-to-meta) and your ad account selected in Meta's dialog, AdTo reads the names and shows them with the ID beside them, for past and new taps. They show here, in the chart's comparison, in Breakdown, filters and reports, on a customer's page and in an install's details.
+Links in Meta ads often carry IDs, as the [ad link](/dashboard/integrations/#ad-link) AdTo gives you does once Meta is connected: `utm_campaign={{campaign.id}}`, `utm_term={{adset.id}}`, `utm_content={{ad.id}}`. With an app [connected to Meta](/guides/send-installs-to-meta/#connect-to-meta) and your ad account selected in Meta's dialog, AdTo reads the names and shows them with the ID beside them, for past and new taps. They show here, in the chart's comparison, in Breakdown, filters and reports, on a customer's page and in an install's details.
 
 The ID stays the value: two campaigns with one name are two rows, and filters, CSV files, webhooks and the API keep the ID. An ID without a name yet shows as it is. New IDs usually get their name within 30 minutes; a long history takes longer, the campaigns with the most taps first. A campaign renamed at Meta gets its new name within about a week.
 

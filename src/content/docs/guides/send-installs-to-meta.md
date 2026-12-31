@@ -29,7 +29,7 @@ A test environment cannot be connected: its installs are debug builds, and Meta 
 
 ### Connect to Meta
 
-In the AdTo dashboard open **Apps**, the app, **Integrations → Meta Conversions API**.
+In the AdTo dashboard open **Integrations → Meta**, choose the app at the top, and go to **Meta Conversions API**.
 
 1. Press **Connect to Meta**. Meta's dialog opens.
 2. In Meta's dialog choose your business portfolio, the dataset AdTo may send to and, to see [campaign names](/dashboard/overview/#names-of-meta-campaigns) in place of IDs and what campaigns cost, your ad account, and confirm. AdTo asks for two permissions, `ads_read` and `business_management`. It asks for no Page, and cannot create or change ads.
@@ -57,9 +57,9 @@ One switch at the top, **Sending**, turns everything on or off. Its label reads 
 
 ### When there is no card
 
-The **Meta Conversions API** card is on an app's page only for an account that Connect to Meta is offered to.
+The **Meta Conversions API** card is under **Integrations → Meta** only for an account that Connect to Meta is offered to.
 
-- **Hosted AdTo:** the login is being opened account by account while Meta reviews AdTo's app. Until your account has it, the app page has no Meta Conversions API card.
+- **Hosted AdTo:** the login is being opened account by account while Meta reviews AdTo's app. Until your account has it, that page has no Meta Conversions API card.
 - **Self-hosted:** the login needs your own Meta app. Set `META_APP_ID`, `META_APP_SECRET` and `META_LOGIN_CONFIG_ID` (the ID of a Facebook Login for Business configuration made from Meta's "Conversions API partner integration" template), and name the accounts that get it in `META_LOGIN_ACCOUNTS` (usernames or account IDs, comma-separated, or `*` for every account). With any of the first three unset, or for an account that is not named, there is no card. Apps that are already connected need only the first two: with `META_APP_ID` and `META_APP_SECRET` set their installs are sent, their logins are checked and renewed, and AdTo asks Meta to end a token it lets go of. Keep those two set while any app is connected; unsetting `META_LOGIN_CONFIG_ID` alone only stops new logins.
 - **A test environment** never has it.
 

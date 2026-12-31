@@ -126,7 +126,7 @@ A customer is referred once, wherever they sign up first:
 
 ### The webhook
 
-It goes only to webhooks with **Web sign-ups and referrals** turned on ([Apps > Integrations > Webhooks](/dashboard/apps/#webhooks)); the switch is off until you turn it on. The payload is the one of step 4 with `install_id: null`, `match_source: "web_click"`, `match_confidence: "guaranteed"`, a `fraud_flags` that lists only [the website's rules](#fraud-rules-on-a-website-referral), and two more fields, `source: "web"` and `web` (the website, the country, the tap and the link). A whole example is in [Webhooks](/api/webhooks/#a-referral-from-your-website). Key the reward on `referral.id`, as for the app's.
+It goes only to webhooks with **Web sign-ups and referrals** turned on ([Integrations > Webhooks](/dashboard/apps/#webhooks)); the switch is off until you turn it on. The payload is the one of step 4 with `install_id: null`, `match_source: "web_click"`, `match_confidence: "guaranteed"`, a `fraud_flags` that lists only [the website's rules](#fraud-rules-on-a-website-referral), and two more fields, `source: "web"` and `web` (the website, the country, the tap and the link). A whole example is in [Webhooks](/api/webhooks/#a-referral-from-your-website). Key the reward on `referral.id`, as for the app's.
 
 ### Fraud rules on a website referral
 

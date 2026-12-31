@@ -28,7 +28,7 @@ On the first launch the SDK registers the install once (an idempotent `install_a
 
 - the Google Play install referrer, or the Huawei, Samsung, Xiaomi or vivo one, waiting at most 5 seconds (`installReferrerTimeout`);
 - the pasteboard, on iOS by default (`AdtoCollection.pasteboard`), only when it holds a URL and only if that URL is an AdTo link for this deployment;
-- Meta's on-device install referrer on Android, when the app has a Facebook App ID (`AdtoConfig.fbAppId`, else the one saved on the Apps page);
+- Meta's on-device install referrer on Android, when the app has a Facebook App ID (`AdtoConfig.fbAppId`, else the one saved in the dashboard under Integrations → Meta);
 - the device tier (model, OS, language, screen, text size and Increase Contrast (iOS only), dark mode, Reduce Motion, connectivity, carrier), on by default, which the fingerprint needs;
 - the Apple Search Ads token when `collect` names `appleSearchAdsToken`.
 

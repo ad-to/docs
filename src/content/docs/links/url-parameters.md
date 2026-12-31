@@ -111,6 +111,8 @@ The Overview's **Installs by source** chart groups installs by the `utm_source` 
 
 `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content` are stored on the click as sent, up to 255 characters each; a longer value is cut there. A key the tapped URL does not carry is taken from the link's own UTM values, when it has them (see below). They are kept as long as the click (the retention window) and drive two Overview charts: installs grouped by the matched click's platform and [campaign](/dashboard/reports/#how-adto-reads-a-campaign) (`(direct)` when the click named none, `Organic` when the install matched nothing) and by its `utm_source`. The SDK sends the same five keys when it reports a click from an opened URL.
 
+The tap also keeps `utm_id`, the campaign's ID at the ad network. No report reads it yet. A placeholder the network left unfilled, such as `{{ad.id}}`, counts as no value in `utm_id`, `utm_source`, `utm_term` and `utm_content`. For the last three, the link's own value takes its place.
+
 ### Link-level UTM values
 
 A link can carry its own `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content` (API fields of the same names; **Tracking** in the link editor). They do two things:
