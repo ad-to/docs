@@ -86,17 +86,18 @@ Events are appended to `.adto_event_queue.jsonl` in the SDK's backup-excluded di
 | Batch size | up to 100 events per request |
 | Queue cap | 1000 events; the oldest are dropped first under pressure |
 | Event size | 32 KB serialized; larger events are dropped |
-| Transient failure (network, 5xx, 401, 408, 429) | the batch stays at the head of the queue and is retried on the next tick |
+| Transient failure (network, 5xx, 401, 408, 429) | the batch stays at the head of the queue and is retried on the next 30-second tick. Since 1.5.3 new events wait for that tick too; `flush()` still sends at once |
 | Permanent rejection (any other 4xx) | the batch is discarded so it cannot block the queue |
+| An answer that is not from AdTo, such as a Wi-Fi sign-in page (since 1.5.3) | the batch stays queued for the next send |
 | An invalid event in a delivered batch | the server stores the rest and lists it in `rejected`; the batch leaves the queue and debug logging prints the reason |
 | Time to live | 7 days: an event still undelivered after that is dropped unsent |
 
 ```dart
 await adto.flush();   // send what is queued now
-await adto.logout();  // flush, then forget the customer id
+await adto.logout();  // forget the customer id, then flush
 ```
 
-Events queued by a previous launch are sent shortly after `initialize()`. `dispose()` makes a final flush attempt and keeps whatever did not go out for the next launch.
+Events queued by a previous launch are sent shortly after `initialize()`. Since 1.5.3 `logout()` forgets the customer at once, so an event you track right after it has none, even if you did not await it. Events already queued keep theirs. `dispose()` makes a final flush attempt and keeps whatever did not go out for the next launch.
 
 Each queued event carries a `client_timestamp` (device clock, ISO 8601), a `client_event_id` (a UUID stamped when it is queued and stored with it) and, when known, the persisted `customer_id`. A batch resent after a lost response is byte-identical, and the server stores each `client_event_id` once, so a retry never counts a purchase twice. Each batch carries the `install_id` from the first-launch verdict and, with the device tier, the `device_id`.
 

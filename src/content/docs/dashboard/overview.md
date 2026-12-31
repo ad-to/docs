@@ -321,7 +321,7 @@ A table of the SDK builds that reported in the window: the build (`flutter_adto 
 
 ## Apple Search Ads
 
-On the **Quality** tab, this card appears only once the window contains at least one install for which AdTo accepted an AdServices token. Look up campaign IDs in your Apple Ads reports. Manage the switch under [Apps → Integrations → Apple Ads](/dashboard/apps/#apple-ads).
+On the **Quality** tab, this card appears only once the window contains at least one install for which AdTo accepted an AdServices token. Look up campaign IDs in your Apple Ads reports. Manage the switch under [Integrations → Apple Ads](/dashboard/apps/#apple-ads).
 
 | Tile | Caption | Counts installs whose lookup status is | Color rule |
 |---|---|---|---|

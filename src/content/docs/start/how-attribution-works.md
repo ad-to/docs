@@ -30,7 +30,7 @@ On the first launch the SDK registers the install once (an idempotent `install_a
 - the pasteboard, on iOS by default (`AdtoCollection.pasteboard`), only when it holds a URL and only if that URL is an AdTo link for this deployment;
 - Meta's on-device install referrer on Android, when the app has a Facebook App ID (`AdtoConfig.fbAppId`, else the one saved in the dashboard under Integrations → Meta);
 - the device tier (model, OS, language, screen, text size and Increase Contrast (iOS only), dark mode, Reduce Motion, connectivity, carrier), on by default, which the fingerprint needs;
-- the [Apple Search Ads token](/dashboard/apps/#apple-ads) on iOS, on by default from the next version.
+- the [Apple Search Ads token](/dashboard/apps/#apple-ads) on iOS, on by default for new installs since flutter_adto 1.5.3, react-native-adto 1.3.0 and the iOS SDK 1.0.0-beta.2.
 
 A signal that arrives later, in the same process or on a later launch, is sent as a claim. See [Late claims](#late-claims) below.
 

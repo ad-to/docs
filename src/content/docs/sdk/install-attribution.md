@@ -12,8 +12,8 @@ The server-side rules (the deterministic ladder, the fingerprint, fraud rules) a
 ## What happens on the first launch
 
 1. **Sentinel check.** The SDK reads `.adto_install.json` from its backup-excluded directory. No file (or a file whose stored package first-install time differs from the current one) means a fresh install: a new `install_attempt_id` (a UUID) is generated and persisted as `pending` before anything is sent.
-2. **Signal collection, concurrently.** The Android install referrer (up to `installReferrerTimeout`, 5 seconds by default), the device and hardware tier, network and carrier, the WebView user agent (Android), Meta's referrer (Android, with `fbAppId`), the pasteboard (iOS by default), and the [Apple Search Ads token](/dashboard/apps/#apple-ads) (iOS, on by default from the next version). Every read except the referrer and the pasteboard is capped at 1.5 seconds; the Apple Search Ads token at 0.5 seconds; the pasteboard at 6 seconds. A slow read is simply left out.
-3. **Registration.** One `POST /api/v1/app-installs` with up to two in-process attempts of 15 seconds each. Network errors, timeouts, 408, 429 and 5xx are retried after a jittered backoff; a `Retry-After` header up to 10 seconds is honored, a longer one defers to the next launch. Other 4xx responses are not retried in-process.
+2. **Signal collection, concurrently.** The Android install referrer (up to `installReferrerTimeout`, 5 seconds by default), the device and hardware tier, network and carrier, the WebView user agent (Android), Meta's referrer (Android, with `fbAppId`), the pasteboard (iOS by default), and the [Apple Search Ads token](/dashboard/apps/#apple-ads) (iOS, on by default for new installs since 1.5.3). Every read except the referrer and the pasteboard is capped at 1.5 seconds; the Apple Search Ads token at 0.5 seconds; the pasteboard at 6 seconds. A slow read is simply left out.
+3. **Registration.** One `POST /api/v1/app-installs` with up to two in-process attempts of 15 seconds each. Network errors, timeouts, 408, 429 and 5xx are retried after a jittered backoff; a `Retry-After` header up to 10 seconds is honored, a longer one defers to the next launch. Other 4xx responses are not retried in-process. Since 1.5.3 a 2xx answer without an install id, such as a Wi-Fi sign-in page, does not count as registered, and the SDK tries again.
 4. **Verdict.** The response is emitted on `onAppInstalled`, the sentinel becomes `tracked` with the server's `installId`, and the install id is persisted for later event batches and app-open reports.
 5. **Signals that were still in flight** when the request left (a referrer the store delivered late, a pasteboard alert the user answered late, a paste-button URL) are sent as late claims; see below.
 
@@ -83,7 +83,7 @@ Outcomes, as `claim` and `claimReason` on the returned verdict:
 | `rejected` | `no_signal` | The body carried no `adto_click` at all. |
 | `rejected` | `stale_click` | The pasted link or Meta referrer names a click older than the app's deterministic window (7 days by default). |
 
-The referrer question is marked settled in the sentinel only after the server acknowledged the claim (200, or 404 for an install the server no longer knows), so a claim lost to a network error is retried on the next launch. Claims never run the fingerprint.
+The referrer question is marked settled in the sentinel only after the server acknowledged the claim (200, or 404 for an install the server no longer knows; since 1.5.3 a 404 that is not from AdTo does not count), so a claim lost to a network error is retried on the next launch. Claims never run the fingerprint.
 
 ## Install state and app updates
 

@@ -20,7 +20,7 @@ sidebar:
 npx expo install react-native-adto
 ```
 
-Updating an app to 1.2.0 needs a new native build, not only a JavaScript (OTA) update: part of the [consent](#consent) fix is in the Swift and Kotlin code.
+Updating an app to 1.3.0 needs a new native build, not only a JavaScript (OTA) update. The iOS privacy manifest, the Android store referrer fixes and part of the language fix are in the native code.
 
 `react-native-adto` 1.1.0 adds `iosRedirectUrl` and `androidRedirectUrl` to `AdtoLinkFields`, `AdtoLink` and `AdtoRoutingRule`. Use them for [phones without the app](/api/links/#without-the-app). The deprecated `redirectUrl` still sends `redirect_url` for any platform you omit. AdTo always returns `null` for `redirectUrl` on links and rules. The next major SDK version will remove it.
 
@@ -88,7 +88,7 @@ Since 1.2.0, the link that opened the app also reaches a first `onLinkClick` lis
 
 ## Deferred deep links and attribution
 
-On the first launch `initialize` registers the install, once per install, with an idempotency key it keeps until the server answers; a failure is retried on later launches with the same key. It reads the deterministic signals first: the Google Play, Huawei, Samsung, Xiaomi and vivo install referrers on Android, a copied AdTo link on iOS, Meta's on-device referrer when the app has a Facebook App ID, and the [Apple Search Ads token](/dashboard/apps/#apple-ads) on iOS. From the next version, Apple Ads follows the dashboard by default and starts on. Older SDKs and builds that set `collect` need `appleSearchAdsToken` in the list. The verdict arrives on `onAppInstalled`:
+On the first launch `initialize` registers the install, once per install, with an idempotency key it keeps until the server answers; a failure is retried on later launches with the same key. It reads the deterministic signals first: the Google Play, Huawei, Samsung, Xiaomi and vivo install referrers on Android, a copied AdTo link on iOS, Meta's on-device referrer when the app has a Facebook App ID, and the [Apple Search Ads token](/dashboard/apps/#apple-ads) on iOS. Since 1.3.0, Apple Ads follows the dashboard by default and starts on, for new installs only. Older SDKs and builds that set `collect` need `appleSearchAdsToken` in the list. The verdict arrives on `onAppInstalled`:
 
 ```ts
 Adto.onAppInstalled((verdict) => {
@@ -169,7 +169,7 @@ try {
 }
 ```
 
-`setEnabled(false)` rejects when the choice could not be saved or the queued events could not be cleared. Collection stays off, and `setEnabled(true)` rejects too until `setEnabled(false)` succeeds. A rejected answer holds only while the app runs: if the opt-out was not saved, the next launch reads the previous choice again, and after a saved yes it collects and sends what is queued. So call `setEnabled` until it succeeds, and if you use a consent manager, call it at every start-up with the answer it holds.
+`setEnabled(false)` rejects when the choice could not be saved or the queued events could not be cleared. Collection stays off, and `setEnabled(true)` rejects too until `setEnabled(false)` succeeds. A rejected answer holds only while the app runs: if the opt-out was not saved, the next launch reads the previous choice again, and after a saved yes it collects. Since 1.3.0 the queued events are cleared even when the opt-out could not be saved. So call `setEnabled` until it succeeds, and if you use a consent manager, call it at every start-up with the answer it holds.
 
 If the saved choice cannot be read, the SDK sends nothing until it can read it, or until the app calls `setEnabled`. A damaged file that names no choice stays off until `setEnabled` is called. The [API reference](/react-native/api-reference/#events) has every case.
 
@@ -193,4 +193,13 @@ The same as the Flutter SDK, under the same switches, named in `AdtoConfig.colle
 
 ## Differences from the Flutter SDK
 
-The behaviour is the same, except for the Android [store referrers](/links/app-stores-and-oem-routing/#how-the-sdk-reads-the-referrer-back). react-native-adto 1.2.0 never reads Samsung Galaxy Store's, can lose Xiaomi GetApps' in a release build with R8 on (the default in Expo SDK 58), and among several referrers takes the one whose install began last. The shape is JavaScript's. Methods take option objects (`createLink({ slug, target })`), listeners return a subscription with `remove()`, times are `Date` objects and absent values `null`, `collect` is an array, and the referrer wait is `installReferrerTimeoutMs`. The paste button is a component, and React Navigation and Expo Router tracking is `trackNavigation` instead of a navigator observer.
+The behaviour is mostly the same. These differ between react-native-adto 1.3.0 and flutter_adto 1.5.3:
+
+- **The app of a new link.** On an account with several apps, `createLink` without `appId` and `createReferralLink` make the link for your oldest app. Flutter makes it for the app that called.
+- **`logout()`** sends the queued events first and then forgets the customer. Await it before you track the next user's events. Flutter forgets the customer at once.
+- **Events after a failed send.** Once 20 events wait, each new event tries to send again. Flutter waits for the next 30-second send.
+- **Wi-Fi sign-in pages.** Before the phone is signed in to the network, such a page can answer in place of AdTo, and the events sent then can be lost. Flutter keeps them for the next send.
+
+The Android [store referrers](/links/app-stores-and-oem-routing/#how-the-sdk-reads-the-referrer-back) work the same since 1.3.0.
+
+The shape is JavaScript's. Methods take option objects (`createLink({ slug, target })`), listeners return a subscription with `remove()`, times are `Date` objects and absent values `null`, `collect` is an array, and the referrer wait is `installReferrerTimeoutMs`. The paste button is a component, and React Navigation and Expo Router tracking is `trackNavigation` instead of a navigator observer.

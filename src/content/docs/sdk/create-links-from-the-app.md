@@ -30,7 +30,7 @@ Only `slug` is required; pass `''` and the server generates one, 5 random letter
 |---|---|
 | `slug` | Letters, digits, `-` and `_`, 1 to 128 characters. Unique across your permanent **and** temporary links. |
 | `target` | An `http(s)` URL. `null` or `''` means the link inherits the app's fallback URL (or the QR page when that is unset). |
-| `appId` | The id of one of your apps. Omit it to bind the link to your oldest app. App ids come from the dashboard's admin API, see [Admin API](/api/admin-api/). |
+| `appId` | The id of one of your apps. Omit it to bind the link to the app that makes it, when the dashboard has its package name or bundle ID (since 1.5.3). Otherwise, and in older versions, the link goes to your oldest app. App ids come from the dashboard's admin API, see [Admin API](/api/admin-api/). |
 | `iosDeepLinkPath`, `androidDeepLinkPath` | A relative route such as `products/42?color=black`: at most 512 characters, no `:`, whitespace, `#` or `;`; a leading `/` is stripped. The link opens `{scheme}://{path}` on that platform. |
 | `iosRedirectUrl`, `androidRedirectUrl` | Since `flutter_adto` 1.4.0. Each `http(s)` URL replaces the store for visitors without the app on that platform. Omit it to leave that platform’s override unset. |
 | `fallbackUrl` | `http(s)` URL for desktop visitors. |

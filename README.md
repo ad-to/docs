@@ -91,9 +91,9 @@ The site wears the adto.app identity on top of Starlight:
 
 - State behaviour, not intentions: numbers, limits, defaults and error strings come from the
   server and SDK source, and the page says which.
-- The footer on every page states the versions the docs apply to (`flutter_adto` 1.5.2,
-  `react-native-adto` 1.2.0, the iOS and Android SDKs 1.0.0-beta.1 and the AdTo service). When that changes, bump it in
-  `src/components/Footer.astro` and in the `starlightLlmsTxt` `details` in `astro.config.mjs`,
+- The footer on every page states the versions the docs apply to (`flutter_adto` 1.5.3,
+  `react-native-adto` 1.3.0, the iOS SDK 1.0.0-beta.2, the Android SDK 1.0.0-beta.1 and the AdTo
+  service). When that changes, bump it in `src/components/Footer.astro` and in the `starlightLlmsTxt` `details` in `astro.config.mjs`,
   which feed `llms.txt`.
 - `https://docs.adto.app/llms.txt` and `/llms-full.txt` are generated at build time for AI
   agents; `adto.app/SKILL.md` links to them.

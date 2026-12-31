@@ -5,7 +5,7 @@ sidebar:
   order: 10
 ---
 
-This is the public API of `AdtoSDK` `1.0.0-beta.1`. It is a beta, so it can still change. The guide is on [iOS (Swift)](/ios/).
+This is the public API of `AdtoSDK` `1.0.0-beta.2`. It is a beta, so it can still change. The guide is on [iOS (Swift)](/ios/).
 
 `import AdtoSDK` gives everything below. All public types are `Sendable`. The model structs are also `Equatable`, apart from `AdtoConfig`. The enums are `Equatable`, and all of them except `AdtoValue` are `Hashable`. You cannot create the structs that the SDK gives back: only `AdtoConfig` and `AdtoLinkRequest` have a public `init`.
 
@@ -152,7 +152,7 @@ case pasteboard            // A copied AdTo link, read until the install is regi
 case appleSearchAdsToken   // The Apple Ads attribution token.
 ```
 
-With `collect` left `nil`: the device tier is on, the pasteboard follows the dashboard (else on), and from the next version [Apple Ads](/dashboard/apps/#apple-ads) follows the dashboard (else on). Older SDKs and builds that set `collect` require `.appleSearchAdsToken` in the list. AdTo ignores the token when the switch is off.
+With `collect` left `nil`: the device tier is on, the pasteboard follows the dashboard (else on), and [Apple Ads](/dashboard/apps/#apple-ads) follows the dashboard (else on), for new installs only. `1.0.0-beta.1` and builds that set `collect` require `.appleSearchAdsToken` in the list. AdTo ignores the token when the switch is off.
 
 ## AdtoEnvironment
 

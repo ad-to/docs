@@ -23,7 +23,7 @@ The **default app** is the oldest app of the account, the first one you register
 
 | Situation | What the default app does |
 |---|---|
-| A permanent link created without an app, or whose app was deleted | The link routes through the default app's store URLs, schemes and fallback URL. |
+| A permanent link created without an app (no `app_id`, and no `package_name` that names one), or whose app was deleted | The link routes through the default app's store URLs, schemes and fallback URL. |
 | Every temporary link | Temporary links have no app of their own and always use the default app. |
 | The blocked fraud rules, the low-entropy attribution window and the webhooks of an app | Only as the last resort. These are read from the app the install concerns: the app of the credited or routed link; else the install's own app, the one whose Android package or iOS bundle ID equals the `package_name` the SDK sends (on an account with one app, that app); else the oldest app. |
 | Deleting an app | Its links are re-pointed to the default app. Clicks and installs are untouched. |

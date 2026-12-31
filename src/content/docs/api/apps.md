@@ -49,7 +49,7 @@ Both writes are in the account's [audit log](/dashboard/settings/) under the key
 
 The SDK signs `GET /api/v1/sdk-config?package=com.example.app` with its SDK key. AdTo looks for the app’s package or bundle ID. If it cannot match one, AdTo uses the account’s oldest app (for `apple_ads_token`, the oldest app with an iOS bundle ID). Without an app it returns `404 no_app`.
 
-Every successful response includes `apple_ads_token` as a boolean. It is `true` unless the app has turned Apple Ads off. From the next version, SDKs use this setting when `collect` is unset, falling back to on if the setting is unavailable. An explicit list always wins on the device. Older SDKs require `appleSearchAdsToken` in that list. The server still [checks the switch on every install and claim](/api/clicks-and-installs/#apple-search-ads).
+Every successful response includes `apple_ads_token` as a boolean. It is `true` unless the app has turned Apple Ads off. Since flutter_adto 1.5.3, react-native-adto 1.3.0 and the iOS SDK 1.0.0-beta.2, the SDKs use this setting when `collect` is unset, falling back to on if the setting is unavailable. An explicit list always wins on the device. Older SDKs require `appleSearchAdsToken` in that list. The server still [checks the switch on every install and claim](/api/clicks-and-installs/#apple-search-ads).
 
 ## Example
 

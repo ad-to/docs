@@ -88,7 +88,7 @@ On the first launch the Flutter SDK reads the install referrer natively and send
 | Samsung Galaxy Store | Reached by reflection | `store.galaxy.samsung.installreferrer:samsung_galaxystore_install_referrer:4.0.0` in the app's Gradle dependencies |
 | Xiaomi GetApps | Reached by reflection | `com.miui.referrer:homereferrer:1.0.0.7` in the app's Gradle dependencies |
 
-The Samsung and Xiaomi referrers need flutter_adto 1.5.2 or later. Earlier versions never read Samsung's, and lost Xiaomi's in release builds with code shrinking (R8, on by default in Flutter).
+The Samsung and Xiaomi referrers need flutter_adto 1.5.2 or react-native-adto 1.3.0, or later. Earlier versions never read Samsung's, and lost Xiaomi's in release builds with code shrinking (R8, on by default in Flutter and in Expo SDK 58).
 
 The OEM readers are on by default (`AdtoCollection.oemReferrers`). When more than one store returns a referrer, one that names an AdTo click (`adto_click`) wins; otherwise the one whose install began last. If the store that installed the app has not answered and no referrer names a click, later launches ask again, at most five times. The first-launch registration waits at most `installReferrerTimeout` (default 5 seconds); a referrer that arrives later is sent as a claim and upgrades the verdict. The verdict's `referrer_source` names the store: `google_play`, `huawei`, `samsung`, `xiaomi` or `vivo` (`meta` is the Meta on-device referrer, read on Android when the app has a Facebook App ID, in `AdtoConfig(fbAppId:)` or on the Apps page). The Overview's **Install referrer reads** chips show how often each outcome occurred. SDK details are in [Deterministic attribution](/sdk/deterministic-attribution/).
 

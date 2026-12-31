@@ -141,13 +141,15 @@ The pasted link must carry `adto_click` to attribute; the same server rules as t
 
 ## Apple Search Ads
 
-From the next version, the SDK follows [Apps → Integrations → Apple Ads](/dashboard/apps/#apple-ads) by default. The switch starts on. If you supply `AdtoConfig.collect`, the SDK requests the token only when the set includes `AdtoCollection.appleSearchAdsToken`. Older SDKs always require that explicit choice.
+Since flutter_adto 1.5.3, react-native-adto 1.3.0 and the iOS SDK 1.0.0-beta.2, the SDK follows [Integrations → Apple Ads](/dashboard/apps/#apple-ads) by default. The switch starts on. If you supply `AdtoConfig.collect`, the SDK requests the token only when the set includes `AdtoCollection.appleSearchAdsToken`. Older SDKs always require that explicit choice.
 
 Without an explicit set, the SDK uses `apple_ads_token` from `GET /api/v1/sdk-config`. It assumes on if the setting is missing. A first launch may send a token before it learns the switch is off. AdTo checks the switch separately on installs and late claims. When off, AdTo acknowledges the request, discards the token and skips the Apple lookup, even if the app explicitly requested it.
 
-When enabled, the plugin reads the AdServices attribution token (`AAAttribution.attributionToken()`, iOS 14.3 and newer). The token carries no identifier and shows no prompt; it is `nil` on the simulator. Flutter waits up to half a second on first launch. If the token was requested but was not ready, the SDK can send it as `asa_token` in a later claim. The new default does not start lookups for installs already registered with an older SDK.
+When enabled, the plugin reads the AdServices attribution token (`AAAttribution.attributionToken()`, iOS 14.3 and newer). The token carries no identifier and shows no prompt; it is `nil` on the simulator. Flutter waits up to half a second on first launch. If the token was requested but was not ready, the SDK can send it as `asa_token` in a later claim. By default only a new install sends the token. A phone that had the app before sends none, also when an update brings the SDK or this version.
 
 On iOS 16.1 through 16.5, the iOS, Flutter and React Native SDKs skip late reads by default to protect SKAdNetwork conversion values. An explicit `collect` set that includes `appleSearchAdsToken` allows late reads on those versions too.
+
+While Apple Ads is on, include Advertising Data in your [App Store privacy answers](/sdk/device-data-and-privacy/#store-declarations).
 
 AdTo asks Apple in the background. If Apple cannot find the token yet, AdTo tries up to three times, five seconds apart. [Scheduled retries](/guides/scheduled-jobs-and-retention/#apple-search-ads-retry-both-triggers) can continue for up to 24 hours. The result is `AdtoAppInstallResponse.appleSearchAds`, a `AdtoAppleSearchAds`:
 

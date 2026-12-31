@@ -25,7 +25,7 @@ With several apps, choose one at the top. Every card is about that app, except w
 | **Costs**, **Costs from a file** | **Automatic** when AdTo reads them from Meta. Else the last day you imported, or **No file yet**. |
 | **Send results** | **On**, **Off**, **Paused** or **Not set up** for Meta and TikTok. **Not open to your account yet** and **Not in the test environment** say why you can't connect. **Coming soon** means AdTo can't send results to that network. |
 
-Apple's ads take no link, so its card has **iPhone installs** instead: **On**, **Off**, or **No iPhone app yet**. Its switch saves at once. See [Apple Search Ads](/sdk/deterministic-attribution/#apple-search-ads).
+Apple's ads take no link, so its card has **iPhone installs** instead: **On**, **Off**, or **No iPhone app yet**. Its switch saves at once. See [Apple Ads](/dashboard/apps/#apple-ads).
 
 ## Ad link
 

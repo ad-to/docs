@@ -10,7 +10,7 @@ import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 `AdtoSDK` is the AdTo SDK for iOS apps written in Swift. It opens your AdTo links on the right screen, also when the user has to install the app first, tells you which link brought each install, and reports sign-ups, purchases and other events. It is MIT licensed, with the source in [ad-to/adto-ios](https://github.com/ad-to/adto-ios). Every public symbol is on the [API reference](/ios/api-reference/).
 
 <Aside type="caution" title="Beta">
-  `1.0.0-beta.1` is a beta, and the API can still change. It was tried against the live AdTo server on iOS simulators and on a real iPhone with iOS 27. It was not tried with an install from the App Store or TestFlight, or on any iOS before 26.
+  `1.0.0-beta.2` is a beta, and the API can still change. The first beta was tried against the live AdTo server on iOS simulators and on a real iPhone with iOS 27. It was not tried with an install from the App Store or TestFlight, or on any iOS before 26.
 </Aside>
 
 ## Requirements
@@ -23,13 +23,13 @@ An app that moves from `flutter_adto` to this SDK keeps its install: the SDK rea
 
 ## Install
 
-In Xcode, choose **File → Add Package Dependencies…** and paste `https://github.com/ad-to/adto-ios`. Set **Dependency Rule** to **Exact Version** and enter `1.0.0-beta.1`. Then add the product **AdtoSDK** to your app's target. Do not use **Up to Next Major Version**: from `1.0.0`, it does not find a beta.
+In Xcode, choose **File → Add Package Dependencies…** and paste `https://github.com/ad-to/adto-ios`. Set **Dependency Rule** to **Exact Version** and enter `1.0.0-beta.2`. Then add the product **AdtoSDK** to your app's target. Do not use **Up to Next Major Version**: from `1.0.0`, it does not find a beta.
 
 Or in a `Package.swift`:
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/ad-to/adto-ios", exact: "1.0.0-beta.1")
+  .package(url: "https://github.com/ad-to/adto-ios", exact: "1.0.0-beta.2")
 ],
 targets: [
   .target(name: "MyApp", dependencies: [.product(name: "AdtoSDK", package: "adto-ios")])
@@ -328,13 +328,17 @@ iOS 16 and later can ask the user to allow the paste. The install waits up to 6 
 config.collect = [.deviceTier]
 ```
 
-Then also set **Pasteboard read at first launch** to **Off** on the same Advanced tab. Otherwise iPhone taps still get a page that copies a link which nothing reads.
+This list also turns off [Apple Ads](#apple-ads). Then also set **Pasteboard read at first launch** to **Off** on the same Advanced tab. Otherwise iPhone taps still get a page that copies a link which nothing reads.
 
 ### Apple Ads
 
-From the next version, leave `collect` unset to follow [Apps → Integrations → Apple Ads](/dashboard/apps/#apple-ads), on by default. Apple reports campaign IDs. Turn the switch off to stop AdTo asking Apple, even for builds that request the token.
+See which Apple Ads campaign brought an install. Since `1.0.0-beta.2` this is on by default for new installs, and the user sees no prompt. Apple reports campaign IDs, not names.
 
-Older SDKs and builds that set `collect` need `.appleSearchAdsToken` in the list. For example, this build also collects the device tier and reads the pasteboard.
+To turn it off, use the switch in [Integrations → Apple Ads](/dashboard/apps/#apple-ads). AdTo then stops asking Apple, even for builds that request the token. A first launch can still send the token before the SDK knows the setting, and AdTo discards it. To never send it, set `collect` without `.appleSearchAdsToken`.
+
+While it is on, include **Advertising Data** in your [App Store privacy answers](/sdk/device-data-and-privacy/#store-declarations).
+
+`1.0.0-beta.1` and builds that set `collect` need `.appleSearchAdsToken` in the list. For example, this build also collects the device tier and reads the pasteboard:
 
 ```swift
 config.collect = [.deviceTier, .pasteboard, .appleSearchAdsToken]

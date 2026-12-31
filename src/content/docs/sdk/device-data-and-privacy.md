@@ -29,7 +29,7 @@ const AdtoConfig(
 | `deviceTier` | on | Device id (IDFV / `ANDROID_ID`), model, manufacturer, CPU, OS build, screen, text size and Increase Contrast (iOS only), dark mode, Reduce Motion, connectivity, carrier; the device ping | Device ID (analytics, linked); Product Interaction | Device or other IDs; App activity |
 | `pasteboard` | the dashboard setting, else on for iOS, off for Android | A copied AdTo link that names a click, read once at first launch | Nothing to declare (no required-reason API); iOS 16 and later shows the paste alert | Nothing to declare; Android 12 and later shows the clipboard notice |
 | `oemReferrers` | the dashboard setting, else on | The Huawei, Samsung, Xiaomi and vivo store referrers (Android) | Not applicable | Nothing of its own: the store's referrer for this install |
-| `appleSearchAdsToken` | on from the next version unless the dashboard turns it off | The AdServices attribution token (iOS 14.3 and later); no IDFA, no prompt | Advertising Data, for developer advertising | Not applicable |
+| `appleSearchAdsToken` | the dashboard setting, else on, for new installs (since flutter_adto 1.5.3, react-native-adto 1.3.0 and the iOS SDK 1.0.0-beta.2; off before) | The AdServices attribution token (iOS 14.3 and later); no IDFA, no prompt | Advertising Data (analytics and developer advertising, linked, not used for tracking) | Not applicable |
 | `adId` | on once `advertisingIdProvider` is set | The IDFA after App Tracking Transparency, or the GAID | Device ID, used for tracking; the ATT prompt | Advertising ID; the `AD_ID` permission |
 
 These rows are a starting point for your answers, not legal advice: declare what your app does with the data, including what you send through events.
@@ -46,7 +46,7 @@ These rows are a starting point for your answers, not legal advice: declare what
 | Reliability | `install_attempt_id`, `attempt`, `created_at_client`, `sent_at_client` | The SDK's sentinel |
 | Metadata | plugin version, Dart version, platform, `build_signature` (the Android signing-key hex, when available), every store's raw referrer read status | The SDK |
 
-Optional signals ride along when enabled: `meta_referrer` (with `fbAppId`), `clipboard_url` (the pasteboard read), `asa_token` (Apple Ads on iOS, on by default from the next version), `ad_id` and `ad_tracking_limited` (with `advertisingIdProvider`). See [Deterministic attribution](/sdk/deterministic-attribution/).
+Optional signals ride along when enabled: `meta_referrer` (with `fbAppId`), `clipboard_url` (the pasteboard read), `asa_token` (Apple Ads on iOS, on by default), `ad_id` and `ad_tracking_limited` (with `advertisingIdProvider`). See [Deterministic attribution](/sdk/deterministic-attribution/).
 
 ### The device tier (`deviceTier`, on by default)
 
@@ -124,7 +124,7 @@ await FlutterAdto().initialize(const AdtoConfig(
 - Its privacy manifest declares the IDFA as a Device ID used for tracking (`NSPrivacyTracking` `true`, no tracking domains: the package itself contacts no server). On Android, declare the Advertising ID in the Play Console (Policy, App content, Advertising ID) and in Data safety.
 - A `collect` set without `AdtoCollection.adId` turns the read off even with a provider.
 
-From the next version, [Apple Ads](/dashboard/apps/#apple-ads) is on by default on iOS. The AdServices token does not need the IDFA or show a prompt. Older SDKs only request it when `collect` includes `appleSearchAdsToken`.
+Since flutter_adto 1.5.3, react-native-adto 1.3.0 and the iOS SDK 1.0.0-beta.2, [Apple Ads](/dashboard/apps/#apple-ads) is on by default on iOS, for new installs. The AdServices token does not need the IDFA or show a prompt. Older SDKs only request it when `collect` includes `appleSearchAdsToken`.
 
 To prevent a build from ever requesting the token, supply an explicit `collect` set without `appleSearchAdsToken`. With `collect` unset, the SDK may send a token before it has the dashboard setting. When the switch is off, the server discards any token without storing it or asking Apple.
 
@@ -136,7 +136,7 @@ To prevent a build from ever requesting the token, supply an explicit `collect` 
 |---|---|
 | `NSPrivacyTracking` | `false` |
 | `NSPrivacyTrackingDomains` | empty |
-| Collected data types | Device ID (linked to the user), Other usage data (not linked), User ID, Purchase history, Name, Email address, Phone number (linked). Every type is for the Analytics purpose and not used for tracking. |
+| Collected data types | Device ID (linked to the user), Other usage data (not linked), User ID, Purchase history, Name, Email address, Phone number (linked), and since 1.5.3 Advertising Data (linked). Every type is for the Analytics purpose and not used for tracking. Advertising Data is also for Developer’s Advertising or Marketing. |
 | Accessed API types | `NSPrivacyAccessedAPICategoryFileTimestamp`, reason `C617.1`: the install and update dates are read from the creation timestamps of the app's own executable, Library and Documents directories. No user defaults, disk space or boot time APIs. |
 
 The User ID, purchase, name, email and phone entries cover the event tier. The name, email and phone your app passes to `identify` are sent and stored **as given, not hashed**; declare them in your App Privacy answers when you pass them. If your app never calls `identify` with contact fields, those types are declared but never sent.
@@ -149,7 +149,7 @@ Declare the collection in your privacy policy and in both store forms (Google Pl
 - App info and performance / usage data: install and open events, app version, OS, device model, screen, connectivity, carrier (Android), the UTC offset.
 - Display and accessibility settings, with the device tier: text size and Increase Contrast (iOS only), dark mode and Reduce Motion. The accessibility settings can suggest a disability, which EU law may treat as health data; see [Device settings](#device-settings).
 - User IDs, purchase history, contact info: only if you pass them through `identify` and `trackConversion`.
-- **Advertising Data (App Store)** applies when you use Apple Ads attribution, including with the new defaults. For your own campaigns, include **Developer’s Advertising or Marketing**. Review [Apple’s App Privacy definitions](https://developer.apple.com/app-store/app-privacy-details/) for other uses and whether you link the data to a user.
+- **Advertising Data (App Store)**, for the Apple Ads token. It is on by default since flutter_adto 1.5.3, react-native-adto 1.3.0 and the iOS SDK 1.0.0-beta.2. Unless you turn it off, answer: linked to the user, not used for tracking, for **Analytics** and **Developer’s Advertising or Marketing**. See [Apple’s App Privacy definitions](https://developer.apple.com/app-store/app-privacy-details/).
 - Advertising ID: only when you set `advertisingIdProvider`, usually from `flutter_adto_adid` (see above).
 - **Location:** The SDK does not request device location. AdTo derives approximate location from network addresses. Review whether your use requires a coarse-location disclosure.
 
@@ -214,7 +214,7 @@ try {
 }
 ```
 
-`setEnabled(false)` throws when the choice could not be saved or the queued events could not be cleared. Collection stays off, and `setEnabled(true)` throws too until `setEnabled(false)` succeeds. A failed answer holds only while the app runs: if the opt-out was not saved, the next launch reads the previous choice again, and after a saved yes it collects and sends what is queued. So call `setEnabled` until it succeeds, and if you use a consent manager, call it at every start-up with the answer it holds.
+`setEnabled(false)` throws when the choice could not be saved or the queued events could not be cleared. Collection stays off, and `setEnabled(true)` throws too until `setEnabled(false)` succeeds. A failed answer holds only while the app runs: if the opt-out was not saved, the next launch reads the previous choice again, and after a saved yes it collects. Since 1.5.3 the queued events are cleared even when the opt-out could not be saved. So call `setEnabled` until it succeeds, and if you use a consent manager, call it at every start-up with the answer it holds.
 
 If the saved choice cannot be read, the SDK sends nothing on its own until it can read it, or until the app calls `setEnabled`. A damaged file that names no choice stays off until `setEnabled` is called, so an app without a consent manager calls `setEnabled(true)` when `isEnabled()` is false and nobody opted out. The [API reference](/sdk/api-reference/#events) has every case.
 
