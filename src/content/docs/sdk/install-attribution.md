@@ -83,7 +83,7 @@ Outcomes, as `claim` and `claimReason` on the returned verdict:
 | `rejected` | `no_signal` | The body carried no `adto_click` at all. |
 | `rejected` | `stale_click` | The pasted link or Meta referrer names a click older than the app's deterministic window (7 days by default). |
 
-The referrer question is marked settled in the sentinel only after the server acknowledged the claim (200, or 404 for an install the server no longer knows; since 1.5.3 a 404 that is not from AdTo does not count), so a claim lost to a network error is retried on the next launch. Claims never run the fingerprint.
+The referrer question is marked settled in the sentinel only after the server acknowledged the claim (a 200 that names the install, or a 404 for an install the server no longer knows; since 1.5.3 an answer that is not from AdTo counts as neither), so a claim lost to a network error is retried on the next launch. Claims never run the fingerprint.
 
 ## Install state and app updates
 

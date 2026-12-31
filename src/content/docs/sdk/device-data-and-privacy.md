@@ -26,7 +26,7 @@ const AdtoConfig(
 
 | Value | Default (`collect: null`) | What it sends | App Store (App Privacy) | Google Play (Data safety) |
 |---|---|---|---|---|
-| `deviceTier` | on | Device id (IDFV / `ANDROID_ID`), model, manufacturer, CPU, OS build, screen, text size and Increase Contrast (iOS only), dark mode, Reduce Motion, connectivity, carrier; the device ping | Device ID (analytics, linked); Product Interaction | Device or other IDs; App activity |
+| `deviceTier` | on | Device id (IDFV / `ANDROID_ID`), model, manufacturer, CPU, OS build, screen, text size and Increase Contrast (iOS only), dark mode, Reduce Motion, connectivity, carrier; the device ping | Device ID (analytics and app functionality, linked); Product Interaction; Other Data Types | Device or other IDs; App activity |
 | `pasteboard` | the dashboard setting, else on for iOS, off for Android | A copied AdTo link that names a click, read once at first launch | Nothing to declare (no required-reason API); iOS 16 and later shows the paste alert | Nothing to declare; Android 12 and later shows the clipboard notice |
 | `oemReferrers` | the dashboard setting, else on | The Huawei, Samsung, Xiaomi and vivo store referrers (Android) | Not applicable | Nothing of its own: the store's referrer for this install |
 | `appleSearchAdsToken` | the dashboard setting, else on, for new installs (since flutter_adto 1.5.3, react-native-adto 1.3.0 and the iOS SDK 1.0.0-beta.2; off before) | The AdServices attribution token (iOS 14.3 and later); no IDFA, no prompt | Advertising Data (analytics and developer advertising, linked, not used for tracking) | Not applicable |
@@ -136,8 +136,16 @@ To prevent a build from ever requesting the token, supply an explicit `collect` 
 |---|---|
 | `NSPrivacyTracking` | `false` |
 | `NSPrivacyTrackingDomains` | empty |
-| Collected data types | Device ID (linked to the user), Other usage data (not linked), User ID, Purchase history, Name, Email address, Phone number (linked), and since 1.5.3 Advertising Data (linked). Every type is for the Analytics purpose and not used for tracking. Advertising Data is also for Developer’s Advertising or Marketing. |
+| Collected data types | Since 1.5.3: Device ID, Coarse Location, Product Interaction, Advertising Data, Other Usage Data, Other Diagnostic Data, Other Data Types, User ID, Purchase History, Name, Email Address and Phone Number. All are linked to the user, and none is used for tracking. |
 | Accessed API types | `NSPrivacyAccessedAPICategoryFileTimestamp`, reason `C617.1`: the install and update dates are read from the creation timestamps of the app's own executable, Library and Documents directories. No user defaults, disk space or boot time APIs. |
+
+The purposes are:
+
+- **Analytics:** every type except Other Diagnostic Data.
+- **App Functionality:** Device ID, Product Interaction, Other Diagnostic Data, Other Data Types and User ID.
+- **Developer’s Advertising or Marketing:** Advertising Data.
+
+The React Native SDK since 1.3.0 and the iOS SDK since 1.0.0-beta.2 have the same manifest. Earlier versions listed fewer types and did not mark Other Usage Data as linked. Apart from the Apple Ads token, the SDK sends nothing new, but compare your App Store privacy answers with this list.
 
 The User ID, purchase, name, email and phone entries cover the event tier. The name, email and phone your app passes to `identify` are sent and stored **as given, not hashed**; declare them in your App Privacy answers when you pass them. If your app never calls `identify` with contact fields, those types are declared but never sent.
 
@@ -151,7 +159,7 @@ Declare the collection in your privacy policy and in both store forms (Google Pl
 - User IDs, purchase history, contact info: only if you pass them through `identify` and `trackConversion`.
 - **Advertising Data (App Store)**, for the Apple Ads token. It is on by default since flutter_adto 1.5.3, react-native-adto 1.3.0 and the iOS SDK 1.0.0-beta.2. Unless you turn it off, answer: linked to the user, not used for tracking, for **Analytics** and **Developer’s Advertising or Marketing**. See [Apple’s App Privacy definitions](https://developer.apple.com/app-store/app-privacy-details/).
 - Advertising ID: only when you set `advertisingIdProvider`, usually from `flutter_adto_adid` (see above).
-- **Location:** The SDK does not request device location. AdTo derives approximate location from network addresses. Review whether your use requires a coarse-location disclosure.
+- **Location:** The SDK does not request device location. AdTo derives approximate location from network addresses. The iOS privacy manifest declares this as Coarse Location, linked to the user, for analytics. For Google Play, review whether your use requires a location disclosure.
 
 If your consent regime is opt-in, start with `AdtoConfig(enabled: false)` and call `setEnabled(true)` once the user agrees; see [Waiting for consent](#waiting-for-consent). Leaving `deviceTier` out of `collect` only drops the device tier, the four device settings with it.
 

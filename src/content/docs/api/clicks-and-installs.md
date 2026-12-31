@@ -329,7 +329,6 @@ An accepted `asa_token` is exchanged server-side with Apple's attribution API. T
 | `no_attribution` | Apple answered `attribution: false` (no record, or an age or gender targeted ad group). Record fields are `null`. No webhook. |
 | `invalid` | Apple answered HTTP 400: the token is malformed. Not retried. |
 | `expired` | More than 24 hours passed since the token reached the server. Marked without calling Apple. |
-| `failed` | No token was available when the server tried to resolve. |
 
 How the round-trip runs:
 
@@ -337,7 +336,7 @@ How the round-trip runs:
 - Inline, after the response: up to 3 attempts, 5 seconds apart (`ASA_RETRY_DELAY_MS`). Each request times out after 5 seconds. HTTP 200 settles the row as `resolved` or `no_attribution`; 400 settles it as `invalid`; 404 (token minted too recently) is retried on the next attempt; a 5xx, a network error or a malformed body stops the inline attempts at once and leaves the row `pending`.
 - Both scheduled jobs (hourly at :07 and daily at 03:17 UTC) take up to 400 pending tokens, least recently updated first, five at a time, and make one attempt each. Tokens older than 24 hours are marked `expired` without a call. See [Scheduled jobs and retention](/guides/scheduled-jobs-and-retention/).
 - Settling clears the token from the row; `asa_attempts` keeps the count.
-- Only `resolved` and `no_attribution` are final: a later token on a `pending`, `invalid`, `expired` or `failed` row restarts the process; a later token on a settled row is ignored.
+- Only `resolved` and `no_attribution` are final: a later token on a `pending`, `invalid` or `expired` row restarts the process; a later token on a settled row is ignored.
 
 ## Ad networks
 
@@ -349,7 +348,7 @@ How the round-trip runs:
 | `network` | When |
 |---|---|
 | `null` | No network was asked about the install: AdTo accepted no Apple Search Ads token, and no Meta ad was opened from the referrer. |
-| `{"status": "pending", "touch": null}` | A network was asked and has not answered. The install response reads this whenever it carried a token, since Apple is asked after the response is sent: [`GET /api/v1/attribution`](/api/events-and-attribution/#get-apiv1attribution) and the `app.install_updated` webhook bring the answer. |
+| `{"status": "pending", "touch": null}` | A network was asked and has not answered. The install response reads this whenever AdTo accepted its token, since Apple is asked after the response is sent: [`GET /api/v1/attribution`](/api/events-and-attribution/#get-apiv1attribution) and the `app.install_updated` webhook bring the answer. |
 | `{"status": "resolved", "touch": null}` | Every network asked has answered and none has the install: an AdTo link has it, or nobody does. |
 | `{"status": "resolved", "touch": {…}}` | A network has the install. `touch` is the ad behind it. |
 

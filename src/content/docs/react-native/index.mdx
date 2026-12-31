@@ -193,8 +193,9 @@ The same as the Flutter SDK, under the same switches, named in `AdtoConfig.colle
 
 ## Differences from the Flutter SDK
 
-The behaviour is mostly the same. These differ between react-native-adto 1.3.0 and flutter_adto 1.5.3:
+The behaviour is mostly the same. The main differences between react-native-adto 1.3.0 and flutter_adto 1.5.3:
 
+- **The first launch** waits 1.5 seconds for the app's settings. Flutter waits 2.5.
 - **The app of a new link.** On an account with several apps, `createLink` without `appId` and `createReferralLink` make the link for your oldest app. Flutter makes it for the app that called.
 - **`logout()`** sends the queued events first and then forgets the customer. Await it before you track the next user's events. Flutter forgets the customer at once.
 - **Events after a failed send.** Once 20 events wait, each new event tries to send again. Flutter waits for the next 30-second send.

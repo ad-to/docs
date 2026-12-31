@@ -20,7 +20,7 @@ The code branches on the expression: `* * * * *` runs the webhook retries, the M
 `retryPendingAsaTokens` in `apps/worker/src/asa.ts`:
 
 1. Expires all pending tokens older than 24 hours without calling Apple. The partial index `idx_installs_asa_pending` covers pending installs.
-2. Takes up to 400 remaining tokens, least recently updated first. This gives newer installs a turn even if Apple keeps returning 404 for the same tokens. The job skips the first minute while inline attempts are still running.
+2. Takes up to 400 remaining tokens, least recently updated first. This gives newer installs a turn even if Apple keeps returning 404 for the same tokens. It leaves out a token that arrived in the last minute and has no attempt yet, because the install's own attempts may still be running.
 3. Processes up to five installs at once. If the app has turned Apple Ads off, the job clears the token and pending status without calling Apple. Otherwise it allows five seconds for one `POST https://api-adservices.apple.com/api/v1/` with the token as a `text/plain` body and increments `asa_attempts`:
    - `200` with `attribution: true`: status `resolved`, Apple's record stored in `asa_attribution` (snake_case: `campaign_id`, `ad_group_id`, `keyword_id`, `ad_id`, `conversion_type`, `claim_type`, `click_date`, `impression_date`, `country_or_region`, `supply_placement`), and `app.install_updated` goes to the webhooks that take the install's app.
    - `200` with `attribution: false`: status `no_attribution`.
