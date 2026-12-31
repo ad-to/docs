@@ -20,6 +20,8 @@ Which you see depends on your [role](/dashboard/account-and-sign-in/#teams) in t
 
 Links from before the tabs still land in the right place: `#billing`, a plan picked on the pricing page (`?plan=`) and the return from checkout (`?billing=done`) open **Billing**; `#custom-domain` opens **Links & domains**; `#team` opens **Team**; `#audit-log` opens **Audit log**; `#test-environment`, `#test-devices` and `#revenue-currency` open **General**.
 
+If you signed up with a password, [confirm your email](/dashboard/account-and-sign-in/#confirm-your-email) to get the account key, invite people, add webhooks or connect assistants, stores and ad accounts. Where a setting needs confirmation, you can send the email again from that card.
+
 Messages appear in a banner above the cards of every tab: green for a copied or regenerated key, red for an error.
 
 Changing the account or environment in one tab does not retarget edits from another tab. If a page reports that the account changed, reload it before editing. Dashboard clients send the account id returned by `/api/admin/me` as `X-Adto-Account`; mismatched mutations return `409 account_changed`.
@@ -30,7 +32,7 @@ Changing the account or environment in one tab does not retarget edits from anot
 |---|---|
 | **Email** | The email you sign in with. |
 | **Sign in with Google** | Shown when the deployment has Google sign-in configured: **Connect Google** links a Google account to your sign-in (yours, in every account you work in), and the row then reads **Connected**. Connecting signs out your other sessions. See [Connect Google](/dashboard/account-and-sign-in/#connect-google). |
-| **Data retention** | How many days the account keeps raw taps, installs, events and app starts, 1 to the deployment's maximum (400 on the hosted service). Empty keeps the maximum. **Save** applies it from the next daily run (03:17 UTC): older rows lose their personal columns, or go once the daily totals hold their day; totals stay. See [Scheduled jobs and retention](/guides/scheduled-jobs-and-retention/#anonymization-sweep-daily). |
+| **Data retention** | How many days the account keeps raw taps, installs, events and active days, 1 to the deployment's maximum (400 on the hosted service). Empty keeps the maximum. **Save** applies it from the next daily run (03:17 UTC): older rows lose their personal columns, or go once the daily totals hold their day; totals stay. See [Scheduled jobs and retention](/guides/scheduled-jobs-and-retention/#anonymization-sweep-daily). |
 
 Apart from the retention window and connecting Google nothing on this card is editable. The link address is a card of its own, right below. There is no way to change the account's email or delete it; see [Account and sign-in](/dashboard/account-and-sign-in/).
 
@@ -42,7 +44,9 @@ Only an owner can change the address. Members and viewers see it and read "Only 
 
 ### Change the address
 
-Select **Change** next to the current address and type a new one under **New link address**. Its hint reads "Use your app or company name. You can choose 5 more new addresses.", counting down to "You have used all your new addresses. You can still go back to one you had." Addresses the account gave up are buttons under "You had these before:", and taking one back is free. What else the form says depends on the account's links:
+Select **Change** next to the current address and type a new one under **New link address**. As you type, the form tells you whether the name is available, taken, reserved or already yours. Checking a name doesn't reserve it. If the check fails you can still submit the change. AdTo checks again when you save.
+
+The hint reads "Use your app or company name. You can choose 5 more new addresses.", counting down to "You have used all your new addresses. You can still go back to one you had." Addresses the account gave up are buttons under "You had these before:", and taking one back is free. What else the form says depends on the account's links:
 
 | The account's links | The form says | After the change |
 |---|---|---|
@@ -89,7 +93,11 @@ The currency every revenue total in the dashboard is in, on a card of its own un
 
 Your account's plan on hosted AdTo: its name, price (per month, or per year on yearly billing) and the monthly active users it covers (see [Pricing](https://adto.app/pricing)), and a line on where the subscription stands: when it renews, that a failed payment is being retried, or when a cancelled plan ends. Payments, invoices and tax are handled by [Creem](https://www.creem.io), AdTo's merchant of record. The plan is the live account's: the test environment shows the same one. Every role sees the card; only owners act on it, and others read "An owner of this account chooses and manages the plan."
 
-Under the plan, the card shows the account's **monthly active users** against the plan's limit, for example "12,000 of 10,000 monthly active users · 30 days to October 25", with a bar. They are the devices that opened one of your apps with the AdTo SDK (its once-a-day ping when the app starts) in the 30 UTC days to yesterday; test-environment devices do not count. The number is counted once a day, so today's devices appear tomorrow. An account that [keeps](#account) fewer than 30 days of data is counted over the days it keeps, and the card says so. At or over the limit the bar turns amber and a line names the plan that fits, for example "Over Free's 10,000. Choose Starter below.", with that plan highlighted.
+A bar shows **monthly active users** against your plan's limit. Each device ID counts once in the 30 UTC days through yesterday, however often it's active. Test environments don't count.
+
+A device is [active](/api/events-and-attribution/#post-apiv1device-ping) on the day AdTo receives its daily ping, or an install registration or batch of events with the SDK key. Installs and events sent by your server with the account key don't count.
+
+The count updates once a day, so today's devices appear tomorrow. An account that [keeps](#account) fewer than 30 days of data is counted over the days it keeps, and the card says so. At or over the limit the bar turns amber and the card highlights the plan that fits.
 
 From 80% of the limit until the limit is reached, and while no over-limit warning stands, the card adds a notice, for example "You've used 82% of your plan's monthly active users.", names the next plan up and highlights it. An owner whose paid plan cannot be switched now is told what to do first. On the largest plan, or with a custom limit, it says to email support@adto.app. The notice is only in this card.
 
@@ -113,10 +121,11 @@ Plan changes are recorded in the [audit log](#audit-log), by **AdTo**.
 
 The key your servers and scripts authenticate with. It has every scope, including creating, changing and deleting links, so it never goes into an app: apps get an [SDK key](#sdk-keys). It is `adto_` followed by 32 lowercase hex characters, 36 characters in total. Only owners see this card.
 
-The key is shown once: on the "Account created" screen after sign-up, and right after **Regenerate**. AdTo keeps only its SHA-256 and its first 8 characters, so the card shows those characters followed by dots, for example `adto_3f9a••••••••••••••••••••••••••••`, and nobody, AdTo included, can show the key again.
+Copy the key when you [confirm your email](/dashboard/account-and-sign-in/#confirm-your-email) or sign up with Google. You see it just once. If the card says **No account key yet**, confirm your email or, if it's already confirmed, select **Create key**. AdTo keeps only its SHA-256 and its first 9 characters, so the card shows those characters followed by dots, for example `adto_3f9a••••••••••••••••••••••••••••`, and nobody, AdTo included, can show the key again.
 
 | Action | What happens |
 |---|---|
+| **Create key** | Makes an account key and shows it once. Copy it before you leave the page. |
 | **Regenerate** (red) | Asks "Regenerate the account key? Servers and scripts that use it must be updated; SDK keys are not affected." and then replaces the key in one step. The new key is shown in full with **Copy**, and "New account key generated. Copy it now: it is not shown again. The old key no longer works." Requests that use the old key fail with `401` (`invalid_api_key`) from that moment on. There is no grace period and no password prompt. |
 | **Copy** | Shown only with a key just generated: copies it and shows "Account key copied to clipboard." |
 
@@ -126,7 +135,7 @@ Hint under the key: "Full access, including creating and deleting links: use it 
 
 The keys your apps ship with, `adto_pub_` followed by 32 hex characters. Anyone can extract a key from an app build, so an SDK key can only register installs, report clicks, events and opens, pull the attribution verdict, read links and create temporary links. Creating, changing or deleting links needs a key created with **Allow creating and changing links (links:write)**. See [Authentication](/api/overview/#authentication) for the scopes route by route.
 
-A new account starts with one SDK key, "App key". The card lists every key with its name, the full key, its scope chips, when it was created and last used (stamped at most once an hour), and **Copy** and **Revoke** buttons. Revoked keys stay listed, greyed out, with the date.
+A new account starts with one SDK key, "App key". The card lists every key with its name, the full key, its scope chips, when it was created and last used (stamped at most once an hour), and **Copy** and **Revoke** buttons. Revoked keys stay listed, greyed out, with the date. Until you confirm your email you can use the public app key, but you cannot create or copy a key with `links:write`.
 
 | Action | What happens |
 |---|---|
@@ -164,7 +173,7 @@ For [`adto.identify()`](/sdk/web/#sign-ups-and-sign-ins): the secrets your serve
 
 ## Connected apps
 
-AI assistants signed in to AdTo through [MCP](/guides/automation-and-agents/#mcp-server) from the browser: Claude, Codex, Cursor or any other MCP client. The card shows a prompt to paste into any agent, with **Copy**, and the Claude Code command (`claude mcp add --transport http adto https://api.adto.app/mcp`). Each app in the list shows its name, who connected it (**You** for your own), when it was connected and last used, and **Disconnect**, which ends its access at once. The owner sees and disconnects every app on the account; everyone else sees only their own. An app works with its person's role in the account, so it also stops when they leave the account or sign out everywhere. The card is hidden in support sessions.
+AI assistants signed in to AdTo through [MCP](/guides/automation-and-agents/#mcp-server) from the browser: Claude, Codex, Cursor or any other MCP client. Once you confirm your email, the card shows a prompt to paste into any agent, with **Copy**, and the Claude Code command (`claude mcp add --transport http adto https://api.adto.app/mcp`). Each app in the list shows its name, who connected it (**You** for your own), when it was connected and last used, and **Disconnect**, which ends its access at once. Apps connected to the [test environment](#test-environment) are listed too, marked **Test**; the others work in the live account. When the account has a test environment, the Allow page offers both when you approve an assistant in the browser; see [Live or test environment](/guides/automation-and-agents/#live-or-test-environment). The owner sees and disconnects every app on the account; everyone else sees only their own. An app works with its person's role in the live account, so it also stops when they leave the account or sign out everywhere. The card is hidden in support sessions.
 
 ## Custom domain
 
@@ -172,17 +181,23 @@ On Growth, Scale and custom plans, it puts your links on a subdomain of your own
 
 ## Team
 
-The people who work in this account: the account itself (always an owner), then each member with their role. Owners change a role with its menu, **Remove** someone, and invite by email: enter the address, choose **member**, **viewer** or **owner**, and select **Invite**. A new invite replaces the earlier invite for that address. Removing someone, or their leaving, also revokes their open invite. The invite email's link works 7 days, once, for that address only; someone new joins from it with a password or Google and no link address needed (see [Joining by invite](/dashboard/account-and-sign-in/#joining-by-invite)). Pending invites are listed with **Copy link** and **Revoke** (at most 20 at a time). **Copy link** copies the link the email carries, for you to send another way when the email does not arrive (it may land in junk mail); it works the same, 7 days, for that address only. An invite whose link cannot be made again has no **Copy link**: revoke it and invite again. Someone who belongs to the account but does not own it sees **Leave {account}** at the bottom. What each role can do is in [Teams](/dashboard/account-and-sign-in/#teams).
+The card lists the people who work in the account and their roles. Open **Compare roles** for the [full table](/dashboard/account-and-sign-in/#teams). Owners can change a role or **Remove** someone. To change a role, copy an invite link or invite someone, an owner must [confirm their email](/dashboard/account-and-sign-in/#confirm-your-email). Choosing **Owner** asks for confirmation because owners can delete data, change keys and manage the team and billing.
+
+To invite someone, enter their email and choose **Member**, **Viewer** or **Owner**. Read the description below the menu, then select **Invite**.
+
+A new invite replaces the earlier invite for that address. Removing someone, or their leaving, revokes their open invite. If an owner leaves, is removed or changes to member or viewer, their pending invites for this account end too. The invite email's link works 7 days, once, for that address only; someone new joins from it with a password or Google and no link address needed (see [Joining by invite](/dashboard/account-and-sign-in/#joining-by-invite)). Pending invites are listed with **Copy link** and **Revoke** (at most 20 at a time). **Copy link** copies the link the email carries, for you to send another way when the email does not arrive (it may land in junk mail); it works the same, 7 days, for that address only. If **Copy link** is missing after you confirm, revoke the invite and invite again. Someone who belongs to the account but does not own it sees **Leave {account}** at the bottom. What each role can do is in [Teams](/dashboard/account-and-sign-in/#teams).
 
 ## Test environment
 
 A second account, `t-<username>`, for debug builds. **Create test environment** makes it with copies of your apps and shows its first SDK key; the key is also listed under **SDK keys** in the test environment. Put that key in debug builds: their installs, events, customers and links stay out of your live numbers, and test links carry `t-<username>` where yours carry your username (`https://t-acme.adto.app/<slug>` on the hosted service), so add that host to the debug build's associated domains. Its link address follows the live account's: change yours under [Link address](#link-address) and the test environment's changes with it, older address included.
 
-Once it exists, a **Live** / **Test** switch sits at the top of the sidebar. In the test environment every page shows the test account, an amber banner says so, and **Back to live** returns. Keys you create there are test keys; the custom domain stays with the live account. Changes made there are recorded in the test environment's own audit log, under your email, except team changes: the team is the live account's, so an invite or a role change made while in Test is in the live account's log. The test environment is never signed in to on its own: it has no password.
+Once it exists, a **Live** / **Test** switch sits at the top of the sidebar. In the test environment every page shows the test account, an amber banner says so, and **Back to live** returns. Keys you create there are test keys; the custom domain stays with the live account. Changes made there are recorded in the test environment's own audit log, under your email, except team changes: the team is the live account's, so an invite or a role change made while in Test is in the live account's log. The test environment is never signed in to on its own: it has no password. Assistants can [connect to it over MCP](/guides/automation-and-agents/#live-or-test-environment) too: pick the test environment on the Allow page, or send its account key from a server.
 
 ## Test devices
 
-The phones and emulators your team tests the app on. No [fraud rule](/start/fraud-rules/#test-devices) runs on their installs, late claims or referrals, so a test is never flagged or blocked. Each row shows the device's name (or **Unnamed device**), its device ID and when it was added. Owners add a device by its **Device ID** and an optional **Name**, and **Remove** one; members see the list. The quickest way to add your own phone is **Mark as a test device** in one of its installs on the [Installs](/dashboard/installs/#the-install-detail) page, where its device ID is. A device counts from its next install on. The live account and its test environment each keep their own list, at most 100 devices.
+The phones and emulators your team tests the app on. No [fraud rule](/start/fraud-rules/#test-devices) runs on their installs, late claims or referrals, so a test is never flagged or blocked. Each row shows the device's name (or **Unnamed device**), its device ID and when it was added. On **Live**, only owners can add or remove devices. Members can see the list and erase a listed phone from its install. On **Test**, members can also change the list and erase any device or customer.
+
+To add a device, enter its **Device ID** and an optional **Name**. Choose **Remove** to take it off the list. The quickest way to add your own phone is **Mark as a test device** in one of its installs on the [Installs](/dashboard/installs/#the-install-detail) page, where its device ID is. A device counts from its next install on. The live account and its test environment each keep their own list, at most 100 devices.
 
 ## Audit log
 
@@ -191,7 +206,7 @@ Every change to the account, newest first, 25 at a time (**Show older** loads mo
 - links, temporary links, apps, webhooks, SDK keys, websites, signing secrets, the account key, the custom domain, the revenue currency and the link address, whether changed in the dashboard or through the API (for temporary links, see the exceptions below);
 - a plan checkout or plan switch started, and every change to the subscription that follows (bought, plan changed, payment failing, cancelled, ended);
 - the warning for being over the plan's limit, its reminder, the pause and the resumption of SDK traffic, and a custom limit set by AdTo;
-- every sign-in, wrong password, sign-out and password reset;
+- sign-ins, wrong passwords, sign-outs, confirmation emails sent again, email confirmations and password resets;
 - every CSV export.
 
 Each entry has its number, when it happened, what happened and to what (the link, app, key or webhook), who did it, and the fields that changed, before and after. Who is the email of the person signed in, the account key (by its prefix), an SDK key (by name and prefix), **AdTo** for changes AdTo made itself, or **Someone not signed in** for a wrong password or a reset request. AdTo's own changes are a webhook turned off after 20 failed deliveries, a custom domain's status moving (for example to **Active**), a custom domain removed when the plan no longer includes one, a removed domain deleted at the end of its grace, and the subscription changes Creem reports.
