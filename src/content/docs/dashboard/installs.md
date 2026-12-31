@@ -22,14 +22,14 @@ Each row shows when the app was installed, the verdict (`referrer`, `clipboard` 
 Above the list:
 
 - **Search** finds one install id, one device id or one link. A viewer searches install ids and links only, because viewers never see device ids.
-- **Kind** shows **New installs** at first. The others are **App updates**, **Reinstalls** and **All**. It changes to **All** when you search, choose a fraud flag or **Blocked by a fraud rule**, turn on **Watch**, or select **Every install from this device →**. You can then pick a kind again.
+- **Kind** shows **All** at first, so app updates are in the list with their `app update` chip, beside new installs and reinstalls. **New installs**, **App updates** and **Reinstalls** narrow the list to one kind. It goes back to **All** when you search for something else, choose a fraud flag or **Blocked by a fraud rule**, turn on **Watch**, or select **Every install from this device →**. You can then pick a kind again.
 - **iOS and Android** narrows to one platform.
 - **Every verdict** narrows to credited or organic installs (**Organic** leaves out installs an ad network has), to **Ad network (Apple Ads, Meta)**: installs an ad network has, to one signal (**Store referrer**, **Pasted link** or **Fingerprint**), or to **Blocked by a fraud rule**: installs a blocked rule acted on.
 - **With or without fraud flags** narrows to **Any fraud flag** or to one rule. The Overview's fraud chips open the screen with this filter and **New installs** (`?flag=<rule>&kind=install`).
 
 Clicking a row opens the install detail, described below.
 
-When filters match nothing, the list says "No install matches these filters." When installs of another kind do match, it says so, for example "No new install matches these filters, but app updates or reinstalls do.", and offers **Show all kinds**. An account with no install yet sees "No installs yet. The SDK records one the first time the app starts." above three made-up rows in the list's columns, marked **Example**, to show what an install row looks like.
+When filters match nothing, the list says "No install matches these filters." When you have picked a kind and installs of another kind do match, it says so, for example "No new install matches these filters, but app updates or reinstalls do.", and offers **Show all kinds**. An account with no install yet sees "No installs yet. The SDK records one the first time the app starts." above three made-up rows in the list's columns, marked **Example**, to show what an install row looks like.
 
 ## Watch
 
