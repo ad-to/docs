@@ -24,7 +24,7 @@ The REST API under `/api/v1` is what the Flutter SDK talks to, and what you use 
 | `POST /api/v1/clicks` | key + signature | [Clicks and installs](/api/clicks-and-installs/) |
 | `POST /api/v1/app-installs`, `POST /api/v1/app-installs/:id/claim` | key + signature | [Clicks and installs](/api/clicks-and-installs/) |
 | `POST /api/v1/app-installs/:id/uninstall` | key + signature, from your server | [Uninstall tracking](/guides/uninstall-tracking/) |
-| `POST /api/v1/events`, `GET /api/v1/attribution`, `POST /api/v1/device-ping`, `POST /api/v1/app-opens` | key + signature | [Events and attribution](/api/events-and-attribution/) |
+| `POST /api/v1/events`, `GET /api/v1/attribution`, `POST /api/v1/device-ping`, `POST /api/v1/app-opens`, `POST /api/v1/app-transaction` | key + signature | [Events and attribution](/api/events-and-attribution/) |
 | `GET /api/v1/clicks`, `GET /api/v1/app-installs`, `GET /api/v1/app-opens`, `GET /api/v1/events` | account key + signature | [Export raw data](/api/export/) |
 | `GET /api/v1/web-config`, `POST /api/v1/web-events`, `POST /api/v1/web-identify` | no key: the account's username, from one of its listed websites; `web-identify` also needs a [signature your server made](/sdk/web/#the-signature) | [Web pixel](/sdk/web/#the-endpoints) |
 | `GET /api/v1/devices/:id/export`, `DELETE /api/v1/devices/:id`, the same for `/api/v1/customers/:id` | account key + signature | [A request from one person](/guides/privacy-and-data/#a-request-from-one-person) |
@@ -49,7 +49,7 @@ There are two kinds of key, both managed in [Dashboard: Settings](/dashboard/set
 
 | Scope | Routes |
 |---|---|
-| `sdk` | `POST /api/v1/app-installs`, its claim and its uninstall report, `POST /api/v1/clicks`, `POST /api/v1/events`, `GET /api/v1/attribution`, `POST /api/v1/device-ping`, `POST /api/v1/app-opens` |
+| `sdk` | `POST /api/v1/app-installs`, its claim and its uninstall report, `POST /api/v1/clicks`, `POST /api/v1/events`, `GET /api/v1/attribution`, `POST /api/v1/device-ping`, `POST /api/v1/app-opens`, `POST /api/v1/app-transaction` |
 | `temp_links` | every `/api/v1/temp-links` route |
 | `links:read` | `GET /api/v1/links` and `GET /api/v1/links/:slug` |
 | `links:write` | `POST`, `PUT` and `DELETE` on `/api/v1/links` |
@@ -76,7 +76,7 @@ signature = HMAC-SHA256( key = the API key, message = "<timestamp>.<sha256hex(ra
 
 - The body is hashed exactly as the bytes you send. For `GET` and `HEAD` the body is always the empty string, whatever the request carries. For `DELETE` without a body it is also the empty string.
 - The timestamp must be within 1,800 seconds (30 minutes) of the server clock, in either direction. The signature binds the timestamp to the body, so inside that window a captured request can only be repeated as it was, never altered. Creates answer 409 on a repeat and installs replay their stored verdict; clicks and events are recorded again, so do not retry those blindly.
-- With a public SDK key (`adto_pub_…`), the calls a repeat cannot change are served however far off the clock is, as long as the signature matches: `GET /api/v1/sdk-config`, `GET /api/v1/attribution`, `POST /api/v1/events`, `POST /api/v1/device-ping`, `POST /api/v1/app-installs` and `POST /api/v1/app-installs/:id/claim`. A phone's clock can be hours or weeks off (a wrong time zone, a daylight-saving mix-up, a date set by hand), and that key ships inside the app, so the window only kept real phones out. Such a call moves its events' own times (`client_timestamp`, `open_at`) back by the gap, and every event in it needs a `client_event_id` (one without it comes back in `rejected`). Clicks, app opens and every call with the account key keep the window, and a timestamp before 1970 or after 2100 (milliseconds sent as seconds) is refused on every route.
+- With a public SDK key (`adto_pub_…`), the calls a repeat cannot change are served however far off the clock is, as long as the signature matches: `GET /api/v1/sdk-config`, `GET /api/v1/attribution`, `POST /api/v1/events`, `POST /api/v1/device-ping`, `POST /api/v1/app-transaction`, `POST /api/v1/app-installs` and `POST /api/v1/app-installs/:id/claim`. A phone's clock can be hours or weeks off (a wrong time zone, a daylight-saving mix-up, a date set by hand), and that key ships inside the app, so the window only kept real phones out. Such a call moves its events' own times (`client_timestamp`, `open_at`) back by the gap, and every event in it needs a `client_event_id` (one without it comes back in `rejected`). Clicks, app opens and every call with the account key keep the window, and a timestamp before 1970 or after 2100 (milliseconds sent as seconds) is refused on every route.
 - Every response carries the server's time in its `Date` header, next to `x-request-id`. A client whose clock may be off can sign on that time instead of its own. The SDKs do this when the phone's clock is a minute or more off: they move each queued event's times to the server's clock by the gap they knew when the event was recorded, and send a call refused with `stale_timestamp` once more on the learned time, within that call's own timeout. An event batch is not sent again on the spot; it waits for the queue's next send.
 - The checks run in this order and stop at the first failure: Bearer key, then signature, then the [rate limits](#rate-limits) (IP, device, then the key's own), then the route handler. A call one limit refuses is not counted by the next.
 
@@ -209,6 +209,7 @@ A request body may be up to 1 MB. These routes differ:
 | `POST /api/v1/events`, `POST /api/v1/links/bulk`, `POST /api/admin/links/bulk`, `POST /api/admin/spend-imports` and its preview, `POST /mcp` | 4 MB |
 | `POST /api/v1/web-events` | 128 KB |
 | `POST /api/v1/web-identify` | 16 KB |
+| `POST /api/v1/app-transaction` | 16 KB |
 | `PUT /api/admin/settings/qr-style` and its preview | 365,000 bytes |
 
 A larger body answers `413` with code `payload_too_large` and, on most routes, the limit in the message:

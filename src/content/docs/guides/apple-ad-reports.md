@@ -21,8 +21,8 @@ In the dashboard open [**Integrations**](/dashboard/integrations/) **→ Apple a
 
 **Copy steps for your AI assistant**, on the card, copies all of this as instructions for your coding agent. Or do it yourself:
 
-1. **Save your App Store URL.** In **Apps → Platforms**, with the number in it, such as `https://apps.apple.com/app/id123456789`. Apple's reports name an app only by that number. If your account has several apps, save the bundle ID there too: AdTo needs it to tell their installs apart.
-2. **Open the app once on a real iPhone.** The app needs the AdTo SDK. A simulator doesn't count. A report that arrives before these two steps are done is never shown.
+1. **Save your App Store URL.** In **Apps → Platforms**, with the number in it, such as `https://apps.apple.com/app/id123456789`. Apple's reports name an app only by that number.
+2. **Let Apple confirm that the app is yours.** AdTo needs something signed by Apple from the App Store version of your app. One of these is enough: a version with an AdTo SDK that sends [Apple's receipt](/api/events-and-attribution/#post-apiv1app-transaction) (the next SDK version does), opened once; an [App Store notification](/sdk/revenue/#store-notifications) that reaches AdTo; or an in-app purchase that the SDK reports with Apple's signature. A build from Xcode or TestFlight doesn't count, and neither do RevenueCat's webhooks. The bundle ID in **Apps → Platforms** must be the app's. Reports that arrive earlier are kept and show afterwards.
 3. **Add these lines to the app's `Info.plist`**, at the top level:
 
    ```xml title="Info.plist"
@@ -73,7 +73,7 @@ The AdTo SDK does not do this yet. Look for an SDK in your app that does:
 | State | What it means |
 |---|---|
 | **App Store URL is missing** | Save it first, with the number in it. |
-| **Waiting for the first install from an iPhone** | The SDK has not reported this app from a real iPhone or iPad yet. In an account with several apps, the app also needs its bundle ID. |
+| **Waiting for Apple to confirm the app is yours** | AdTo has nothing signed by Apple yet that says so. See step 2. |
 | **Waiting for a report from Apple** | AdTo is ready. The rest is up to the app and Apple. |
 | **A test report arrived on …** | Apple's reports reach AdTo. No real one has come yet. |
 | **Last report on …** | The latest real one. |

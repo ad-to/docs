@@ -1,11 +1,11 @@
 ---
 title: Events and attribution
-description: Batched post-install events, the attribution pull, device pings and app-open reports.
+description: Batched post-install events, the attribution pull, device pings, app-open reports and the app's App Store receipt.
 sidebar:
   order: 4
 ---
 
-Four routes carry what happens after the install. The Flutter SDK calls them for you (see [Events](/sdk/events/)); this page is the wire contract. All four need the Bearer key and request signature from [API overview](/api/overview/) and are scoped to your account.
+Five routes carry what happens after the install. The Flutter SDK calls them for you (see [Events](/sdk/events/)); this page is the wire contract. All five need the Bearer key and request signature from [API overview](/api/overview/) and are scoped to your account.
 
 ## POST /api/v1/events
 
@@ -203,3 +203,21 @@ Reports that an AdTo link opened the already-installed app (a warm open through 
 | `username` | string | no | Ignored. The slug is always looked up in the caller's own account. |
 
 The request's hashed IP is stored on the row. Response: `200 {"ok": true}`.
+
+## POST /api/v1/app-transaction
+
+Sends the app's App Store receipt, signed by Apple. It proves that the app is yours, which [Apple ad reports](/guides/apple-ad-reports/) need before they show.
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `signed_app_transaction` | string, 15,000 | yes | The `jwsRepresentation` of StoreKit's [`AppTransaction.shared`](https://developer.apple.com/documentation/storekit/apptransaction), on iOS 16 and later. |
+
+| Status | Body |
+|---|---|
+| 200 | `{"ok": true, "proof": true}`: a receipt from the App Store, kept as proof. `{"ok": true, "proof": false}`: one from TestFlight, or a test environment's key. Nothing is kept, and there is no need to send it again. |
+| 400 | `signed_app_transaction` is missing, not a string or too long |
+| 413 | The body is over 16 KB |
+| 422 | `{"error": {"code": "invalid_receipt", …}}`: not signed by Apple, as in a build from Xcode, or not an app receipt |
+| 422 | `{"error": {"code": "bundle_mismatch", …}}`: no app in your account has the receipt's bundle ID |
+
+AdTo keeps the App Store ID, the bundle ID and the dates of the first and latest proof. The rest of the receipt, with its `appTransactionId`, is neither stored nor logged.
