@@ -48,7 +48,7 @@ To test a link:
 
 On **Live**, an owner can erase any device. A member can erase a phone on the account’s [test device list](/dashboard/settings/#test-devices). If your phone is missing, ask an owner to mark it as a test device. In **Test**, members can mark and erase any phone.
 
-To run the same test again on the same phone, open the install, choose **Erase this device**, then tap the link again before you reinstall. An Android phone's next install then counts as new. An iPhone remembers the app after you delete it, so mark it as a test device before you erase it; otherwise it arrives as a reinstall. Erasing removes the device's installs and strips the taps they were credited to of everything personal, so the fingerprint can no longer match an old tap. See [A request from one person](/guides/privacy-and-data/#a-request-from-one-person).
+To run the same test again on the same phone, delete the app from the phone, open the install, choose **Erase this device**, tap the link again, then install the app. An Android phone's next install then counts as new. An iPhone remembers the app after you delete it, so mark it as a test device before you erase it; otherwise it arrives as a reinstall. Erasing removes the device's installs and strips the taps they were credited to of everything personal, so the fingerprint can no longer match an old tap. See [A request from one person](/guides/privacy-and-data/#a-request-from-one-person).
 
 Erasing clears the server's data, not the phone's. On Android that is enough for the next install to count as new. An iPhone keeps the SDK's first-install date and saved device id in the Keychain, which survives deleting the app, so its next install still arrives as a reinstall. For a fresh install:
 
