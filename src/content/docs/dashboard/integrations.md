@@ -11,7 +11,7 @@ With several apps, choose one at the top. Every card is about that app, except w
 
 | Group | Cards |
 |---|---|
-| **Ad networks** | Meta, Apple Ads, Snapchat, X, TikTok, Google Ads, LinkedIn |
+| **Ad networks** | Meta, Apple Ads, Snapchat, X, TikTok, Google Ads, LinkedIn, Apple ad reports (for an app with an iPhone version) |
 | **Purchases** | RevenueCat, App Store and Google Play |
 | **Your tools** | Webhooks, AI assistants |
 
@@ -52,6 +52,12 @@ What your campaigns cost shows in a [report](/dashboard/reports/#spend) that com
 - [Meta Conversions API](/dashboard/apps/#meta-conversions-api): sends results to Meta. The guide is [Send installs to Meta](/guides/send-installs-to-meta/).
 - [TikTok Events API](/dashboard/apps/#tiktok-events-api): sends website actions to TikTok. The guide is [Send website actions to TikTok](/guides/send-website-actions-to-tiktok/).
 
+## Apple ad reports
+
+Apple's own anonymous reports of installs from ads. Its card says what is still missing, or when the last report arrived. Opened, it shows the steps with the lines to copy, and then installs by ad network, conversion windows and conversion values. The guide is [Apple ad reports](/guides/apple-ad-reports/).
+
+This was on the Apps page before. Its old address, `/dashboard/apps?app=<id>#app-apple-postbacks`, opens it here.
+
 ## Purchases
 
 Use one source per app: [RevenueCat](/sdk/revenue/#revenuecat), or the [stores](/dashboard/apps/#store-notifications) themselves.
@@ -65,4 +71,4 @@ Use one source per app: [RevenueCat](/sdk/revenue/#revenuecat), or the [stores](
 
 - **Owners** and **members** change everything here.
 - **Viewers** see the cards and can't change anything. What only members may see says so.
-- In a **test environment**, Meta and TikTok can't be connected: results go out from your live environment only.
+- In a **test environment**, Meta and TikTok can't be connected: results go out from your live environment only. Apple ad reports show in your live environment only too.

@@ -49,7 +49,7 @@ Do not compare AdTo with **Installations** or **Sessions** in App Store Connect.
 - **Ads that do not go through your link.** The install is organic in AdTo, unless [Apple Ads](/sdk/deterministic-attribution/#apple-search-ads) (iOS) or [Meta's referrer](/dashboard/apps/#meta-ads) (Android) names the network. Both need a setting in your app or in AdTo.
 - **Clicks.** Meta counts [link clicks on the ad](https://www.facebook.com/business/help/458681590974355). AdTo counts taps that reach your link, without bots, link previews and [Meta's ad review](/links/how-a-tap-is-routed/#when-the-click-is-recorded).
 - **iPhone.** iOS has no install referrer. AdTo needs a [copied link](/sdk/deterministic-attribution/), or a tap and a first start from the same network address. A switch between Wi-Fi and mobile data, a VPN or iCloud Private Relay can break that.
-- **Apple's frameworks.** AdTo's installs do not come from SKAdNetwork or AdAttributionKit. Do not add them to numbers that do, or expect the two to match.
+- **Apple's frameworks.** AdTo's installs do not come from SKAdNetwork or AdAttributionKit. Do not add them to numbers that do, or expect the two to match. That includes [Apple ad reports](/guides/apple-ad-reports/): the installs in them are already in your install numbers.
 
 **If AdTo [sends installs to Meta](/guides/send-installs-to-meta/)**, look in Ads Manager for the event name you chose (`Lead` unless you changed it), not for app installs. AdTo sends only new installs credited to a tap with Meta's click id, and [holds some back](/guides/send-installs-to-meta/#what-is-held-back). Ads Manager then shows only the events Meta [attributes to its ads](https://www.facebook.com/business/help/337196340694086); Events Manager shows the others too.
 
