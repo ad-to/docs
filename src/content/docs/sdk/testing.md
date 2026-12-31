@@ -15,7 +15,7 @@ await adto.initialize(AdtoConfig(
 ));
 ```
 
-The key alone decides which account gets the data: there is nothing else to set. `AdtoConfig(environment:)` (`live` or `test`) is an optional check, not a switch, and changes nothing at runtime: when the app calls `diagnostics()`, it warns if the key belongs to the other environment. Without it, `diagnostics()` still warns when a release build carries a test key. In the dashboard, the **Live** / **Test** switch at the top of the sidebar shows either account.
+The key alone decides which account gets the data: there is nothing else to set. `AdtoConfig(environment:)` (`live` or `test`) is an optional check, not a switch, and changes nothing at runtime: when the app calls `diagnostics()`, it warns if the key belongs to the other environment. Without it, `diagnostics()` still warns when a release build carries a test key. In the dashboard, the **Live** / **Test** switch at the top of the sidebar shows either account. An AI assistant can [connect to it over MCP](/guides/automation-and-agents/#live-or-test-environment) too: pick the test environment on the Allow page.
 
 ## Check one phone
 

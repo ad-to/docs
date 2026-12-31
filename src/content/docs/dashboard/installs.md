@@ -22,14 +22,14 @@ Each row shows when the app was installed, the verdict (`referrer`, `clipboard` 
 Above the list:
 
 - **Search** finds one install id, one device id or one link. A viewer searches install ids and links only, because viewers never see device ids.
-- **Kind** shows **New installs** at first. The others are **App updates**, **Reinstalls** and **All**. It changes to **All** when you search, choose a fraud flag or **Blocked by a fraud rule**, turn on **Watch**, or select **Every install from this device →**. You can then pick a kind again.
+- **Kind** shows **All** at first, so app updates are in the list with their `app update` chip, beside new installs and reinstalls. **New installs**, **App updates** and **Reinstalls** narrow the list to one kind. It goes back to **All** when you search for something else, choose a fraud flag or **Blocked by a fraud rule**, turn on **Watch**, or select **Every install from this device →**. You can then pick a kind again.
 - **iOS and Android** narrows to one platform.
 - **Every verdict** narrows to credited or organic installs (**Organic** leaves out installs an ad network has), to **Ad network (Apple Ads, Meta)**: installs an ad network has, to one signal (**Store referrer**, **Pasted link** or **Fingerprint**), or to **Blocked by a fraud rule**: installs a blocked rule acted on.
 - **With or without fraud flags** narrows to **Any fraud flag** or to one rule. The Overview's fraud chips open the screen with this filter and **New installs** (`?flag=<rule>&kind=install`).
 
 Clicking a row opens the install detail, described below.
 
-When filters match nothing, the list says "No install matches these filters." When installs of another kind do match, it says so, for example "No new install matches these filters, but app updates or reinstalls do.", and offers **Show all kinds**. An account with no install yet sees "No installs yet. The SDK records one the first time the app starts." above three made-up rows in the list's columns, marked **Example**, to show what an install row looks like.
+When filters match nothing, the list says "No install matches these filters." When you have picked a kind and installs of another kind do match, it says so, for example "No new install matches these filters, but app updates or reinstalls do.", and offers **Show all kinds**. An account with no install yet sees "No installs yet. The SDK records one the first time the app starts." above three made-up rows in the list's columns, marked **Example**, to show what an install row looks like.
 
 ## Watch
 
@@ -46,7 +46,9 @@ To test a link:
 3. Tap the link on the phone and check the tap appears, with **page beacon** if the link shows a page.
 4. Install and open the app. The install appears within a few seconds; open it to read the verdict.
 
-To run the same test again on the same phone, open the install, choose **Erase this device**, then tap the link again before you reinstall. An Android phone's next install then counts as new. An iPhone remembers the app after you delete it, so mark it as a test device before you erase it; otherwise it arrives as a reinstall. Erasing removes the device's installs and strips the taps they were credited to of everything personal, so the fingerprint can no longer match an old tap. Erasing is for owners; see [A request from one person](/guides/privacy-and-data/#a-request-from-one-person).
+On **Live**, an owner can erase any device. A member can erase a phone on the account’s [test device list](/dashboard/settings/#test-devices). If your phone is missing, ask an owner to mark it as a test device. In **Test**, members can mark and erase any phone.
+
+To run the same test again on the same phone, open the install, choose **Erase this device**, then tap the link again before you reinstall. An Android phone's next install then counts as new. An iPhone remembers the app after you delete it, so mark it as a test device before you erase it; otherwise it arrives as a reinstall. Erasing removes the device's installs and strips the taps they were credited to of everything personal, so the fingerprint can no longer match an old tap. See [A request from one person](/guides/privacy-and-data/#a-request-from-one-person).
 
 Erasing clears the server's data, not the phone's. On Android that is enough for the next install to count as new. An iPhone keeps the SDK's first-install date and saved device id in the Keychain, which survives deleting the app, so its next install still arrives as a reinstall. For a fresh install:
 
@@ -70,5 +72,5 @@ The detail opens from this screen, from the Overview's Recent installs and from 
 - **Show values**: a checkbox above the signals. With it on, each signal also shows what the app and the tap reported, as `app 1206×2622 · tap 402×874 @3 = 1206×2622`. The screen compares the app's physical pixels with the tap's screen times its pixel ratio; the time zone reads `UTC+3`; the network reads `AS36935`; the IP version reads `IPv4` or `IPv6`. A dash means that side reported nothing, which is why the signal reads missing. No IP address is ever shown. A viewer sees no network values.
 - **Tap**, **App opens**, **Events** and **Screens**, as on the [Overview](/dashboard/overview/#recent-installs).
 - **Previous attempt**, when the SDK registered the install on a retry and said why the attempt before failed: **Timed out**, **No connection (host lookup failed)**, **Secure connection failed**, **Connection failed**, **Refused: HTTP 503** (with the server's error code when there was one, as in **Refused: HTTP 401 (stale_timestamp)**), **App closed before it finished** or **Failed**.
-- **This device's data**: whether the device is a [test device](/start/fraud-rules/#test-devices), with **Mark as a test device** (it asks for an optional name, the device model to start with) or **Remove from test devices** for owners; **Download everything stored (JSON)** and **Erase this device**; and on this screen **Every install from this device →**, which searches the list for the device id. Viewers do not see this part.
+- **This device's data**: whether the device is a [test device](/start/fraud-rules/#test-devices), with **Mark as a test device** (it asks for an optional name, the device model to start with) or **Remove from test devices** for owners and, in Test, members. Members and owners can **Download everything stored (JSON)**. **Erase this device** appears when you can use it. **Every install from this device →** searches the list for the device id. Viewers do not see this part.
 

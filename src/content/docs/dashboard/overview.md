@@ -187,7 +187,11 @@ The **Installs** numbers can differ a little from the tile, because each is kept
 
 On the **Audience** tab, under Platforms and Top countries, **Retention** answers "did the users stay?" for the installs of the last 90 days, whatever the range selector says. Two boxes filter it: **All links** or one link (installs credited to it), and **All platforms**, **iOS** or **Android**. The card loads on its own and does not take part in the minute refresh.
 
-The cohort is the new installs that carry a device id; the other reinstalls and app updates are left out, and a device counts once, on the day of its earliest new install in the window. A device is active on a day when the app started (the SDK's device ping, sent once a day), a link opened it, or it sent an event that day. Days are calendar days in UTC: day 1 is the UTC day after the install's, so an install at 23:30 that opens again at 00:30 is retained on day 1, and one that opens again at 23:50 the same day is not.
+The cohort is the new installs that carry a device id; the other reinstalls and app updates are left out, and a device counts once, on the day of its earliest new install in the window.
+
+A device is active on a day when AdTo received its daily ping, or an install or a batch of events sent with the SDK key. These are the [active days](/api/events-and-attribution/#post-apiv1device-ping) that monthly active users count. Retention also counts a day with a link open or a recorded event that carries the device id, whichever key sent it.
+
+Days are calendar days in UTC. Day 1 is the UTC day after the install's, so an install at 23:30 that opens again at 00:30 is retained on day 1, and one that opens again at 23:50 the same day is not.
 
 | Part | What it shows |
 |---|---|

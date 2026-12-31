@@ -13,7 +13,7 @@ Stores a batch of events and, through `identify`, your own customer identities.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `device_id` | string, 128 | no | The device the batch comes from. Keys the per-device rate limit. |
+| `device_id` | string, 128 | no | The device the batch comes from. Used for the per-device rate limit. With an SDK key, the batch marks this device [active today](#post-apiv1device-ping). |
 | `install_id` | string, 64 | no | The `install_id` from the install verdict. |
 | `events` | array | yes | 1 to 100 event objects. |
 
@@ -168,7 +168,17 @@ adto GET '/api/v1/attribution?install_id=3d2b6c1e-8f0a-4b7c-9d2e-5a6b7c8d9e0f'
 
 ## POST /api/v1/device-ping
 
-Marks the device active today: one `device_days` row per device and UTC day, written by the day's first ping; later pings that day write nothing. The SDKs send it once a day. It feeds the retention numbers and the monthly active users. With an SDK key, one IP address can add only a limited number of new devices a day; past that a ping still answers `200`, and the device is counted on a later day it opens the app.
+The SDK sends one ping a day. AdTo records one active day per `device_id` and UTC day in `device_days`. Any of these requests can mark the device active, once per day.
+
+- `POST /api/v1/device-ping`
+- `POST /api/v1/app-installs` with an SDK key
+- `POST /api/v1/events` with an SDK key
+
+AdTo uses the UTC day the request arrives, even for a repeat install registration or a batch of queued or duplicate events. Installs and events sent with the account key don't mark a device active. Neither do requests without a device id.
+
+With an SDK key, one IP address can add only a limited number of new devices a day. Past that, requests are still handled as usual, and the device is counted on a later day it reaches AdTo.
+
+AdTo uses these days for [monthly active users](/dashboard/settings/#plan) and [retention](/dashboard/overview/#retention).
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|

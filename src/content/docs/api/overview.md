@@ -54,8 +54,8 @@ There are two kinds of key, both managed in [Dashboard: Settings](/dashboard/set
 | `links:read` | `GET /api/v1/links` and `GET /api/v1/links/:slug` |
 | `links:write` | `POST`, `PUT` and `DELETE` on `/api/v1/links` |
 
-- A new account gets its account key and one SDK key, "App key". Create more SDK keys (one per app or per build channel) and revoke them in Settings; an account holds up to 20 active SDK keys.
-- The server stores only each key's SHA-256 and looks the account up by that hash. A missing or malformed key answers `401` with code `missing_api_key`, an unknown key `invalid_api_key`, a revoked SDK key `revoked_api_key`, before anything else is checked. A key without the route's scope answers `403` with code `insufficient_scope` and the `required_scope`. The server keeps an SDK key and its account for a minute after looking them up, so a key revoked a moment ago can still be accepted until the minute is up.
+- A new account gets one SDK key, "App key", right away. With password sign-up, [confirm your email](/dashboard/account-and-sign-in/#confirm-your-email) to get the account key or create an SDK key with `links:write`. Google sign-up gives you both keys at once. Create more SDK keys (one per app or per build channel) and revoke them in Settings; an account holds up to 20 active SDK keys.
+- The server looks up the account by the key's SHA-256. It also keeps an encrypted copy of each SDK key, so [Settings](/dashboard/settings/#how-the-keys-are-stored) can show it again. A missing or malformed key answers `401` with code `missing_api_key`, an unknown key `invalid_api_key`, a revoked SDK key `revoked_api_key`, before anything else is checked. A key without the route's scope answers `403` with code `insufficient_scope` and the `required_scope`. The server keeps an SDK key and its account for a minute after looking them up, so a key revoked a moment ago can still be accepted until the minute is up.
 - Revoking an SDK key stops every build that ships it within a minute; release a build with a new key first. Regenerating the account key affects only servers and scripts.
 - Keep the account and SDK keys out of source control where you can, and only ever send them to your AdTo base URL.
 
@@ -259,6 +259,7 @@ Every error, on every route, is one JSON shape:
 | 401 | `missing_api_key`, `invalid_api_key`, `signature_required`, `stale_timestamp`, `invalid_signature` | Authentication or signature failed; see above. |
 | 401 | `not_authenticated`, `invalid_session` | Admin API only: no session cookie, or a bad or expired one. |
 | 402 | `plan_limit` | Hosted AdTo only: the account has been over its plan's limit for 14 days, so installs, uninstall reports, in-app clicks, events, opens and the attribution pull are refused until a plan that fits is chosen; see [Settings](/dashboard/settings/#plan). |
+| 403 | `email_unconfirmed` | Admin API only. [Confirm your email](/dashboard/account-and-sign-in/#confirm-your-email) and try again. |
 | 403 | `forbidden` | Admin API only: the route needs the owner role, or bootstrap is not permitted. |
 | 404 | `not_found` | The resource is not in your account (`Link not found`, `Temporary link not found`, `Install not found`, `No install found for this device`), or no route matches. |
 | 409 | `conflict` | The slug is taken (`Slug already exists`, with the `slug`), or the instance is already bootstrapped. |
