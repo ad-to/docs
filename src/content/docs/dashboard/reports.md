@@ -65,7 +65,7 @@ People do not add up. Someone who did an event through two links is one person i
 You can also add the event that counts as a lead. The numbers differ: **Leads** counts each person once, the first time only, and the event counts every time.
 
 **Filters:** **Add filter** opens two pickers.
-- **The first picks what to filter:** campaign, ad platform, platform, country, a UTM, city, OS version, channel, install store, or any other of [the analytics dimensions](/api/admin-api/#the-analytics-query). Type to search.
+- **The first picks what to filter:** campaign, ad platform, placement, platform, country, a UTM, city, OS version, channel, install store, or any other of [the analytics dimensions](/api/admin-api/#the-analytics-query). Type to search.
 - **The second picks its values,** several at once. It lists the values seen in the last year, most taps first:
   - countries by name with their codes;
   - platforms as iOS, Android, Desktop and Other;
@@ -121,6 +121,18 @@ The **platform** is the first of these:
 `utm_medium` plays no part, so one campaign tagged `fb`, `ig` and `an` is one campaign on Meta.
 
 A campaign that some ads tag by its ID and others by its name is one campaign, `<platform>:<ID>`, once AdTo has the ID and the name: from your ad account for Meta, or from an [imported spend file](#import-spend). A name that two campaigns share stays apart from both. A Meta ID shows the campaign's name once AdTo knows it.
+
+### How AdTo reads a placement
+
+**Placement** is where the ad was shown. It is the first of these:
+1. the placement the [ad network](/api/clicks-and-installs/#ad-networks) that has the install names. Meta can name it; Apple Ads installs have none;
+2. the tapped URL's [`placement`](/links/url-parameters/#placement).
+
+A row with neither reads **Not set**, and an install that no link or ad network brought is organic.
+
+- Meta's placements show in words, such as **Instagram Stories** or **Facebook Feed**. Any other value shows as it was sent. The CSV and the API have the value itself, `instagram_stories`.
+- Upper and lower case are the same placement.
+- Taps from before AdTo kept placements read **Not set**, and so does a tap the SDK reports when a link opens the app directly.
 
 ### Saving and sharing
 

@@ -131,6 +131,7 @@ Subtitle: "The link click or the ad network that led to this customer's install.
 | **Click device** | The click's device type, OS and browser, such as `android · Android 14 · Chrome`. |
 | **Referrer** | The origin of the page that sent the click. |
 | **UTM** | The click's `utm_*` parameters, as `source=… · medium=… · campaign=…`. |
+| **Placement** | Where the ad was shown, from the click's [`placement`](/links/url-parameters/#placement), such as **Instagram Stories**. Hidden when the click has none. |
 | **Link params** | The tracking values stored on the click, as `label=… · campaign=… · adgroup=… · creative=… · tracker=…`, from the link's Tracking fields or `adto_*` overrides. |
 | **Deep link** | The `adto_deeplink` route the click carried; with an assist, the route the app opened on: the assisting tap's, else the credited one's. |
 | **Click IP** | The raw IP address of the click; `—` when the deployment sets `STORE_RAW_IP=0`. |
@@ -151,7 +152,7 @@ Shown when your website named the customer with [`adto.identify()`](/sdk/web/#si
 | **Website** | The website the call came from, such as `shop.example.com`. |
 | **Link** | `/{slug}` of the link whose tap brought them, as a link to its live URL; the slug with a **deleted** chip for a link deleted since; **Deleted link** for one deleted with its history; **Organic** when no tap counted. |
 | **Tapped at** | When that link was tapped. |
-| **Ad network**, **Click ID from**, **Ad campaign**, **UTM** | Read from the tap, as in [Attribution](#attribution). |
+| **Ad network**, **Click ID from**, **Ad campaign**, **UTM**, **Placement** | Read from the tap, as in [Attribution](#attribution). |
 | **Country** | Where the call came from, with its flag. |
 | **Browser & system** | The browser and operating system of the call. |
 

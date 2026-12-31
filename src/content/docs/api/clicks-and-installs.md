@@ -27,7 +27,7 @@ Records a click that happened inside the app: the app was already installed and 
 | `device_model` | string | no | Trimmed, unquoted and lowercased. |
 | `metadata` | JSON | no | Stored when truthy. |
 | `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `utm_id` | string | no | Stored as strings. `utm_id` is the campaign's ID at the ad network. A placeholder the network left unfilled is not stored in `utm_id`, `utm_source`, `utm_term` or `utm_content`. |
-| `link_params` | object | no | String-to-string map of the opened URL's `adto_*` parameters. Parsed like the redirect engine does: `adto_deeplink` is checked against the link's app schemes, tracking values are capped at 255 characters, and the link's own `label`, `campaign`, `adgroup` and `creative` fill whatever the URL did not set. See [URL parameters](/links/url-parameters/). |
+| `link_params` | object | no | String-to-string map of the opened URL's `adto_*` parameters, and its [`placement`](/links/url-parameters/#placement). Parsed like the redirect engine does: `adto_deeplink` is checked against the link's app schemes, tracking values are capped at 255 characters, and the link's own `label`, `campaign`, `adgroup` and `creative` fill whatever the URL did not set. See [URL parameters](/links/url-parameters/). |
 | `client_click_time` | string | no | ISO 8601, device clock, when the link reached the device. Dropped silently when unparseable; stored up to 64 characters. |
 | `launch_referrer` | string | no | The launching app's referrer (`Activity.getReferrer()` or `referrerURL`), up to 512 characters. |
 
