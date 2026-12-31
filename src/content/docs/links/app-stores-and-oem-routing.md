@@ -56,7 +56,7 @@ The same rules apply to custom redirects from the tapped URL, the matching rule 
 
 In **App Store Connect › Analytics › Campaigns**, AdTo's own links start with `adto-`; an ad partner's campaigns appear under their own names. For example, a link with the slug `invite` and no campaign set appears as `adto-invite`. A share of `/invite?utm_campaign=summer%20sale` uses `adto-summer_sale` instead. [Link health](/links/how-a-tap-is-routed/#the-app-store-campaign-note) shows the exact name for a tap without overrides.
 
-AdTo leaves an existing `ct` alone, even when it is empty. For other URLs, AdTo uses the [App Store provider token](/dashboard/apps/#app-store-campaign-counts) first, then the URL’s own `pt`. Either must be 1 to 20 digits. With a valid token, AdTo picks the first nonblank name in this order.
+AdTo leaves an existing `ct` alone, even when it is empty. For other URLs, AdTo uses the [App Store provider token](/dashboard/apps/#app-store-campaign-counts) first, then the URL’s own `pt`. Either must be 1 to 20 digits. With a valid token, AdTo picks the first nonblank name in this order. A placeholder the ad network left unfilled, such as `{{campaign.name}}`, counts as blank.
 
 1. the tapped URL's `adto_campaign`, then its `utm_campaign` (an ad network fills these with the ad's campaign name or ID, for example `Leads_ios_ksa_ADTO`; for a Meta ID, App Store Connect shows the campaign's name once AdTo has read it);
 2. the link's **campaign**, then its **UTM campaign**;

@@ -55,7 +55,7 @@ For **source and medium**, AdTo uses the values recorded for the tap, including 
 
 AdTo keeps uppercase and lowercase ASCII letters, digits, `_`, `-` and `.`. It replaces other characters with `_`, merges repeated underscores and trims them from both ends. It cuts each value to 50 characters and removes any trailing underscore. If a value cleans to nothing, AdTo tries the next choice. For example, a tap with only `utm_source=ig` on a link with `utm_medium=Paid Social` gives `ig / Paid_Social`.
 
-For `utm_campaign`, AdTo picks the first nonblank name in this order.
+For `utm_campaign`, AdTo picks the first nonblank name in this order. A placeholder the ad network left unfilled, such as `{{campaign.name}}`, counts as blank.
 
 1. The tap's `adto_campaign`, then its `utm_campaign`. For a repeated key, the first value applies.
 2. The link's **Campaign**, then its `utm_campaign`.

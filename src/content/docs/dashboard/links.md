@@ -80,7 +80,7 @@ Three tabs in the top bar, **Permanent {n}**, **Temporary {n}** and **Referrals 
 
 | Column | What it shows | Period |
 |---|---|---|
-| **Link** | The link's name, when it has one; then `/slug`, which opens the live link in a new tab; a copy icon that turns into a check mark for 1.5 seconds; chips for the campaign and the label when set, and **Paused** (amber; hover for your reason), **Expired** (red; hover for where taps go) or **Archived**; underneath, the destination host and path, or `App fallback` when the link inherits the app's Fallback URL, then `· expires in 3d 4h` when an expiry is set. Between them, a chip for each group the link is in. | |
+| **Link** | The link's name, when it has one; then `/slug`, which opens the live link in a new tab; a copy icon that turns into a check mark for 1.5 seconds; chips for the campaign and the label when set, and **Paused** (amber; hover for your reason), **Expired** (red; hover for where taps go) or **Archived**; underneath, the destination host and path, or `App fallback` when the link inherits the app's Fallback URL, then `· expires in 3d 4h` when an expiry is set. Between them, a chip for each group the link is in, and one such as **Meta ads** for each network whose ads use the link ([ad link](/dashboard/integrations/#ad-link)). | |
 | **Clicks** | The link's click counter. It increases on every web tap, every click reported by the SDK and every click the server reconstructs from an install referrer, and it never decreases. A green `+{n} 7d` underneath counts the clicks of the last 7 days. | Lifetime; the `7d` line covers a rolling 7 days |
 | **Installs** | New installs matched to one of this link's clicks: first installs and [reinstalls after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install). Underneath, `+{n} reinstalls` counts the other reinstalls a new tap on this link won (a reinstall routed back to its first install's click stays organic), and `{n}% conv.` is new installs ÷ the click counter, rounded to a whole percent, shown only when both are above 0, and `{n} flagged` counts the new installs from a tap on this link that tripped a [fraud rule](/start/fraud-rules/), credited or not: a link whose installs a blocked rule withheld still shows them. | Lifetime Click the number to list those installs; each opens the install detail described on [Overview](/dashboard/overview/#recent-installs), and **Open in Installs, to filter or watch →** opens the [Installs](/dashboard/installs/) screen searched for the link. |
 | **Opens** | Times this link opened the already installed app. | Lifetime |
@@ -153,13 +153,17 @@ Press **Import {n} links** to create up to 100 links per request. {n} leaves out
 
 ## Editing a link
 
-**Edit** opens the link's own page, `/dashboard/links?edit=<slug>`, in place of the list. Its top bar reads **Links /** and the link's name (or its `/slug` when it has none), with the link's URL and a copy button under it, and holds **Close** (**Discard** once something changed) and **Save changes**. The **Links** link goes back to the list. The blocks are in tabs (`&section=` in the address): **General** (name and groups, the QR code, expiry), **Social preview** (the preview and routing), **Routing** (routing rules and the route check), **Tracking** and **Health**. Temporary links have no Tracking tab and no name, groups, QR code or routing rules. A tab whose fields changed carries an orange dot, and **Save changes** saves every tab at once.
+**Edit** opens the link's own page, `/dashboard/links?edit=<slug>`, in place of the list. Its top bar reads **Links /** and the link's name (or its `/slug` when it has none), with the link's URL and a copy button under it, and holds **Close** (**Discard** once something changed) and **Save changes**. The **Links** link goes back to the list. The blocks are in tabs (`&section=` in the address): **General** (name and groups, the QR code, expiry), **Campaigns**, **Social preview** (the preview and routing), **Routing** (routing rules and the route check), **Tracking** and **Health**. Temporary links have no Campaigns or Tracking tab and no name, groups, QR code or routing rules. A tab whose fields changed carries an orange dot, and **Save changes** saves every tab at once.
 
 **Link health**, on the **Health** tab, checks the saved link when the page opens: a score from 0 to 100, the checks that fail with a shortcut to settings when available, the passing ones folded away, and what a tap does with and without the app on an iPhone, an Android phone and a computer. A Play referrer warning can appear even at score 100. Correct a link or rule URL in the link editor. **Check again** reruns it after you save. See [Link health](/links/how-a-tap-is-routed/#link-health).
 
 ### Name and groups
 
 Permanent links only, on the **General** tab. **Name** (up to 200 characters, only you see it) and **Groups**, the same checklist as the create form, where a new group can be created on the spot. Clearing the name and unticking every group both save. The top bar shows the name, with the slug under it, when the link has one.
+
+### Campaigns
+
+Permanent links only. The campaigns that came through this link in the last 30 days, with the taps and installs of each. One link can serve every campaign of an ad network, and this is where you see them apart. It shows up to 50 campaigns; **Open the full report** has the rest, and other periods. How AdTo reads the name is in [How AdTo reads a campaign](/dashboard/reports/#how-adto-reads-a-campaign).
 
 ### Tracking
 
@@ -227,7 +231,11 @@ The last row sets the same `fallback_url` field, with the same labels, as the cr
 | **Restore** | On the **Deleted** view: the link works again, with its history. |
 | **Delete permanently** | On the **Deleted** view, for owners only: it takes the link's history. See below. |
 
+A link that your ads use at a network says so before you pause, archive or delete it, or let it expire: "Your Meta ads use this link." The API does not ask.
+
 ### Delete permanently
+
+A link your ads use can't be deleted permanently. Choose another link, or none, for that network in [Integrations](/dashboard/integrations/#ad-link) first. The API answers `409 ad_link_in_use`.
 
 The trash icon on the **Deleted** view asks:
 
