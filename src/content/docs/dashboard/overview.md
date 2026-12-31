@@ -16,7 +16,7 @@ The top bar reads **Overview**, with five tabs under it. The open tab is part of
 | Tab | What it holds |
 |---|---|
 | **Summary** | Four [KPI tiles](#kpi-tiles) and the [chart](#the-summary-chart) |
-| **Sources** | [Installs by campaign](#installs-by-campaign), [Installs by source](#installs-by-source), [Top referrers](#top-referrers) and [Breakdown](#breakdown) |
+| **Sources** | [Installs by campaign](#installs-by-campaign), [Installs by source](#installs-by-source), [Where clicks come from](#where-clicks-come-from) and [Breakdown](#breakdown) |
 | **Audience** | [Platforms](#platforms), [Top countries](#top-countries), [Retention](#retention), [Top devices](#top-devices), [Carriers](#carriers) and [Connectivity at install](#connectivity-at-install) |
 | **Quality** | [How installs were matched](#how-installs-were-matched), [Match confidence & referrer health](#match-confidence--referrer-health) and [Apple Search Ads](#apple-search-ads) |
 | **Activity** | [Recent events](#recent-events) and [Recent installs](#recent-installs) |
@@ -128,17 +128,26 @@ The ID stays the value: two campaigns with one name are two rows, and filters, C
 
 The clicks and installs grouped by the tap's `utm_source`, with no top-8 limit: the first 8 show, and **Show all** lists the rest. Rows have no conversion rate. An install an ad network has counts under the network's name, **Apple Ads** or **Meta**. That bar stays separate even when a link's `utm_source` has the same name.
 
-### Top referrers
+### Where clicks come from
 
-Subtitle: "The site of the page each click came from."
+Subtitle: "The site or app each click came from."
 
-The top 8 referring sites by clicks in the window. AdTo stores only the origin of the referring page (`https://news.ycombinator.com`, never the full URL). Clicks without a referrer, and clicks referred from one of AdTo's own domains, count as `(direct/none)`. Hover a truncated value to see it in full; the bar is relative to the sum of the rows shown.
+The 8 sites and apps with the most clicks in the window, each with its clicks and its share of all clicks, not only of the rows shown. A share under 1% shows as `<1%`. The bars are of all clicks too. When some clicks came from ads, a bar's darker part is **From ads** and its lighter part **Other**. A click is from an ad when its `utm_medium` says it was bought, the rule of the [`paid` channel](/api/admin-api/#the-analytics-query).
+
+- **A known network or service** is one row under its name, whatever address the click came from: `l.instagram.com` and `www.instagram.com` are **Instagram**, `t.co` and `twitter.com` are **X**, and Google's country domains are **Google**. Its Android app counts there too.
+- **A part of a network with a use of its own** keeps its address, such as `business.facebook.com` or `adsmanager.facebook.com`. Gmail is a row of its own, not Google.
+- **Any other site** is its host, without `www.`. AdTo stores only the origin of the referring page (`https://news.ycombinator.com`), never the full URL.
+- **An Android app** AdTo doesn't know by name shows as its package.
+- **Opened in the app** is a tap that opened your app right away, without a browser, so there is no page to name. The SDK reported it.
+- **No referrer** is a tap in a browser that did not say where it came from: a message, an email, a QR code, an address typed in, or an app or a site that hides it. A tap that came from one of AdTo's own domains counts here too.
+
+Under the rows is the number of all clicks in the window and how many came from other sites. The card counts the clicks AdTo still keeps one by one, so past your plan's data retention it can say fewer than the **Clicks** tile. **See all in Reports** opens [every site](/dashboard/reports/#every-link-by-one-dimension) with the same names and numbers.
 
 Empty state: "No clicks in this window."
 
 ## Breakdown
 
-On the **Sources** tab, under the charts, **Breakdown** puts every metric side by side for one dimension: clicks, installs (new installs), reinstalls, conversion, opens, leads, revenue and LTV (the net revenue to date of the window's new installs, per install: what an install from that source has been worth so far; app revenue only, since a website purchase has no install), per link, campaign (a platform and a name, as in [Reports](/dashboard/reports/#how-adto-reads-a-campaign)), ad platform, link campaign (the link's **Campaign** field), country, platform, OS, language, referrer, channel (the referrer and UTM values read as one source: search, social, AI assistant, email and so on, listed under [the analytics query](/api/admin-api/#the-analytics-query)), UTM value, app version, match source, ad network and ad network campaign (the network that has the install, as on [Installs](/dashboard/installs/)), install store (the App Store, Google Play or another Android store), install source (what Google Play says brought an Android install: Instagram, a Google search, Gemini, an ad), routing rule (to compare A/B variants), page button (the button a visitor took on a link page), event source (the app, the website through `adto.js`, or a store) or sign-up method (how the customer first signed up) (the **By** menu). It covers the range selector's window, cut into days in your browser's time zone, and loads on its own rather than on the minute refresh.
+On the **Sources** tab, under the charts, **Breakdown** puts every metric side by side for one dimension: clicks, installs (new installs), reinstalls, conversion, opens, leads, revenue and LTV (the net revenue to date of the window's new installs, per install: what an install from that source has been worth so far; app revenue only, since a website purchase has no install), per link, campaign (a platform and a name, as in [Reports](/dashboard/reports/#how-adto-reads-a-campaign)), ad platform, link campaign (the link's **Campaign** field), country, platform, OS, language, referrer (the address as it arrived), site or app (the referrer by name, as in [Where clicks come from](#where-clicks-come-from)), channel (the referrer and UTM values read as one source: search, social, AI assistant, email and so on, listed under [the analytics query](/api/admin-api/#the-analytics-query)), UTM value, app version, match source, ad network and ad network campaign (the network that has the install, as on [Installs](/dashboard/installs/)), install store (the App Store, Google Play or another Android store), install source (what Google Play says brought an Android install: Instagram, a Google search, Gemini, an ad), routing rule (to compare A/B variants), page button (the button a visitor took on a link page), event source (the app, the website through `adto.js`, or a store) or sign-up method (how the customer first signed up) (the **By** menu). It covers the range selector's window, cut into days in your browser's time zone, and loads on its own rather than on the minute refresh.
 
 - Click a value to keep only it. A chip appears above the table, "Country is GB"; click another value to add it to the chip.
 - Hover a row and click **−** to leave that value out instead: "Country is not US". A chip keeps values or leaves them out, not both; picking the other way for the same dimension replaces it.

@@ -136,6 +136,12 @@ A campaign that some ads tag by its ID and others by its name is one campaign, `
 
 The numbers come from the same queries as the Overview's [Breakdown](/dashboard/overview/), so they agree with it for the same period and filters. A period that starts before the data your account keeps says so above the totals.
 
+## Every link by one dimension
+
+**See all in Reports**, under [Where clicks come from](/dashboard/overview/#where-clicks-come-from) on the Overview, opens a report of all your links, split by the site or app each click came from. It covers the Overview's range in the same UTC days, so its names and numbers are the card's, and it lists up to 1,000 sites, each with its clicks, installs, reinstalls, conversion, app opens, leads, revenue and LTV.
+
+**By** changes the dimension, filter chips keep values or leave them out, and **Export CSV** downloads the table, as in the Overview's [Breakdown](/dashboard/overview/#breakdown). This report is not saved. To keep one, start a **New report**, choose its links and pick **Site or app** under **Split by**. **Site or app** is also a filter of any report. **Referrer**, beside it, is the address as it arrived.
+
 ## Spend
 
 A report of campaigns shows what they cost. There is nothing to switch on: **Spend** appears when a compared campaign is Meta's and AdTo reads its spend from an ad account you selected when you [connected Meta](/guides/send-installs-to-meta/), or when you have [imported spend](#import-spend) and a compared campaign has a name. A report of links has none, because one campaign can use many links.
