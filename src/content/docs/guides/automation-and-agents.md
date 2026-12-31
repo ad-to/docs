@@ -9,7 +9,7 @@ Everything the Flutter SDK does with links, a script or an AI agent can do too. 
 
 ## What you need
 
-- Your account key from Settings. It starts with `adto_` and is followed by 32 hex characters, and has every scope. Scripts use it; apps use SDK keys (`adto_pub_…`), which cannot change links. Regenerating it invalidates the old key immediately. See [Settings](/dashboard/settings/).
+- For scripts, use your [account key](/dashboard/settings/#account-key) (`adto_` and 32 hex characters). You get it when you [confirm your email](/dashboard/account-and-sign-in/#confirm-your-email) or sign up with Google. It has every scope. Regenerating it in Settings stops the old key immediately. Your app uses an SDK key (`adto_pub_…`).
 - Every `/api/v1` call except `GET /api/v1/resolve/{username}/{slug}` needs `Authorization: Bearer <key>` and a request signature.
 - `curl` 7.76 or newer (for `--fail-with-body`), `openssl` and `jq`.
 
@@ -30,7 +30,7 @@ Connect Claude Code:
 claude mcp add --transport http adto https://api.adto.app/mcp
 ```
 
-The first time Claude Code uses the server, it opens AdTo in your browser. If it does not, run `/mcp`, pick `adto` and choose **Authenticate**. Sign in, pick the account, and choose **Allow**.
+The first time Claude Code uses the server, it opens AdTo in your browser. If it does not, run `/mcp`, pick `adto` and choose **Authenticate**. Sign in, pick the account, and choose **Allow**. If AdTo asks you to confirm your email, open the link in the email and select **Confirm this email**, then connect again from your agent. No email? Send one from the dashboard banner.
 
 Other clients take the same URL and sign in the same way the first time they use it:
 
@@ -50,6 +50,16 @@ The connection keeps working until one of these happens:
 - you leave the account
 - you sign out everywhere
 
+### Live or test environment
+
+When the account has a [test environment](/dashboard/settings/#test-environment), the Allow page lists it beside the live account: `acme, live` and `acme, test environment`. Live is selected first. A test connection works only in the test environment and cannot change live links or numbers. It has your role in the live account and ends the same way as a live connection. `initialize` and `list_apps` tell the assistant which one it has. One connection works in one environment, so to use both, add the server twice under two names:
+
+```bash
+claude mcp add --transport http adto-test https://api.adto.app/mcp
+```
+
+When its Allow page opens, pick `acme, test environment`. An existing connection stays where it is; to move it to the other environment, connect again.
+
 On a server or in CI, where no browser can open, send the account key instead:
 
 ```bash
@@ -57,7 +67,7 @@ claude mcp add --transport http adto https://api.adto.app/mcp \
   --header "Authorization: Bearer $ADTO_ACCOUNT_KEY"
 ```
 
-Other clients take the same two values, the URL and the `Authorization` header, in their MCP settings.
+Other clients take the same two values, the URL and the `Authorization` header, in their MCP settings. The test environment's account key, shown once when the environment is created, works the same way, in the test environment only.
 
 | Tool | What it does |
 |---|---|
@@ -71,7 +81,7 @@ Other clients take the same two values, the URL and the `Authorization` header, 
 | `create_links` | Up to 100 links in one call; those without a slug get generated ones. Each succeeds or fails on its own; the result lists `created` and `errors`, with the index, slug and error code of each failure. |
 | `update_link` | Changes the given fields of a link. A missing field keeps its value; `null` or `""` clears it. |
 | `upsert_link` | Updates the link with this `external_id` (else this `slug`), or creates it; one of the two is required, and a link created by `external_id` alone gets a generated slug. For syncing links from your own system. |
-| `delete_link` | Deletes a link: it answers 404 and its history stays. With `permanent: true` its clicks, attributed installs, events and opens go too; that needs the account key, not an SDK key. |
+| `delete_link` | Deletes a link: it answers 404 and its history stays. With `permanent: true` its clicks, attributed installs, events and opens go too; that needs an owner sign-in or the account key. |
 | `restore_link` | Brings back a link deleted without `permanent`. |
 | `clone_link` | Makes a new link from one by slug: its target, app, preview, routing, rules, tracking and switches, under `new_slug` or a generated one. See [Clone](/api/links/#clone). |
 | `get_link_qr` | The QR code of a permanent link, as a PNG picture in your QR style. SVG text only in the plain style. |
@@ -83,20 +93,20 @@ Other clients take the same two values, the URL and the `Authorization` header, 
 | `restore_temp_link` | Bring back a deleted temporary link. It keeps its expiry. |
 | `resolve_link` | What a link points to, as the public resolve route answers it. |
 | `get_attribution` | The verdict of one install, by `device_id` or `install_id`. |
-| `overview` | The Overview page numbers for the last N days: clicks, visitors, new installs (first installs and reinstalls after a long absence), the other reinstalls, conversion, revenue, leads, opens, referrals and free trials, each with the previous value and relative change up to the same UTC time, plus campaigns, sources, countries, devices and fraud flags. Trials come with their conversion rate and the number still running. Account key only. |
-| `attribution_quality` | Match sources and confidence per platform, referrer health, click-to-install latency, SDK versions, and how each fingerprint signal compared on installs a deterministic signal decided (`signal_check`). Account key only. |
-| `retention` | Day 1, 7 and 30 retention and weekly cohorts, optionally of one link, campaign or platform. Account key only. |
-| `analytics` | Clicks, new installs, reinstalls, opens, leads and revenue over a window, by day (by hour for `24h`), by one or two dimensions, or as totals, with filters that keep or drop values. Name `trials` in `event` for free trials and their conversion rate. The [analytics query](/api/admin-api/#analytics) as a tool; for a campaign use `ad_campaign`, such as `meta:Summer`. Leads count each person once, for the app's lead event; answers name it in `lead_definition`. Account key only. |
+| `overview` | The Overview page numbers for the last N days: clicks, visitors, new installs (first installs and reinstalls after a long absence), the other reinstalls, conversion, revenue, leads, opens, referrals and free trials, each with the previous value and relative change up to the same UTC time, plus campaigns, sources, countries, devices and fraud flags. Trials come with their conversion rate and the number still running. Needs a sign-in or the account key. |
+| `attribution_quality` | Match sources and confidence per platform, referrer health, click-to-install latency, SDK versions, and how each fingerprint signal compared on installs a deterministic signal decided (`signal_check`). Needs a sign-in or the account key. |
+| `retention` | Day 1, 7 and 30 retention and weekly cohorts, optionally of one link, campaign or platform. Needs a sign-in or the account key. |
+| `analytics` | Clicks, new installs, reinstalls, opens, leads and revenue over a window, by day (by hour for `24h`), by one or two dimensions, or as totals, with filters that keep or drop values. Name `trials` in `event` for free trials and their conversion rate. The [analytics query](/api/admin-api/#analytics) as a tool; for a campaign use `ad_campaign`, such as `meta:Summer`. Leads count each person once, for the app's lead event; answers name it in `lead_definition`. Needs a sign-in or the account key. |
 | `list_saved_reports` | The saved reports of the dashboard: id, name, what each compares, metrics, filters and period. A sign-in sees what you see in the dashboard; the account key sees only the reports shared with the team. Needs a sign-in or the account key. |
 | `run_saved_report` | The numbers of one saved report, as the dashboard shows them: totals, table, chart or breakdown. You can ask for another period for one run; the saved report does not change. Needs a sign-in or the account key; the account key runs only reports shared with the team. |
-| `list_apps` | Your apps with their store and platform identifiers and the [Play campaign switch](/links/play-console-campaigns/) as a boolean, without secrets. Account key only. |
-| `create_app`, `update_app` | Register an app, or change some of its fields (bundle ids, store links, signing fingerprints, social preview), through [`/api/v1/apps`](/api/apps/); its well-known files are served at once. Account key only. |
+| `list_apps` | The username and `environment` (`live` or `test`) of the account connected, and its apps with their store and platform identifiers and the [Play campaign switch](/links/play-console-campaigns/) as a boolean, without secrets. Needs a sign-in or the account key. |
+| `create_app`, `update_app` | Register an app, or change some of its fields (bundle ids, store links, signing fingerprints, social preview), through [`/api/v1/apps`](/api/apps/); its well-known files are served at once. Requires member or owner sign-in or the account key. |
 | `doctor` | [Check setup after each step](#set-up-in-one-sitting), including the latest test install and its credit. Read-only. Requires member or owner sign-in or the account key. |
-| `setup_status` | The [setup checklist](/dashboard/apps/) of one app, including the Apple and Google rules for the well-known files. Account key only. |
-| `link_health` | One link's [health score](/links/how-a-tap-is-routed/#link-health), 0 to 100: the app's identifiers and association files on the link's host, where a phone without the app goes, and the shared preview, each failing check with what to fix. Check `status` too. Play referrer warnings have zero weight. Counts no tap. Account key only. |
-| `get_flutter_snippet` | The `pubspec.yaml` line and the `initialize()` call, filled with one of your SDK keys and your base URL. Account key only. |
+| `setup_status` | The [setup checklist](/dashboard/apps/) of one app, including the Apple and Google rules for the well-known files. Needs a sign-in or the account key. |
+| `link_health` | One link's [health score](/links/how-a-tap-is-routed/#link-health), 0 to 100: the app's identifiers and association files on the link's host, where a phone without the app goes, and the shared preview, each failing check with what to fix. Check `status` too. Play referrer warnings have zero weight. Counts no tap. Needs a sign-in or the account key. |
+| `get_flutter_snippet` | The `pubspec.yaml` line and the `initialize()` call, filled with one of your SDK keys and your base URL. Requires member or owner sign-in or the account key. |
 | `get_react_native_snippet` | For a React Native or Expo app: the install command, the Expo plugin or the bare setup, and the start code with your SDK key. Requires member or owner sign-in or the account key. |
-| `get_native_snippet` | The same for a Swift or Kotlin app: the install lines and the `initialize` call of the [iOS](/ios/) or [Android](/android/) SDK (`platform`: `ios` or `android`). Account key only. |
+| `get_native_snippet` | The same for a Swift or Kotlin app: the install lines and the `initialize` call of the [iOS](/ios/) or [Android](/android/) SDK (`platform`: `ios` or `android`). Requires member or owner sign-in or the account key. |
 
 The `attribution_quality` numbers can be up to a minute old. The `retention` tool always reads the current numbers. The dashboard can keep its retention numbers, and the customers in its Audience tab, for up to ten minutes, so the two can differ for a few minutes.
 
