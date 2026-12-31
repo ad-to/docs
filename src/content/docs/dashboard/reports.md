@@ -71,7 +71,7 @@ You can also add the event that counts as a lead. The numbers differ: **Leads** 
   - platforms as iOS, Android, Desktop and Other;
   - **Not set** for links that carried no value.
 
-  For a value not seen yet, such as a `utm_campaign` about to start, type it in. A **Campaign** or **Ad platform** is picked from the list. **Done** closes the list; **Add** applies the filter.
+  For a value not seen yet, such as a `utm_campaign` about to start, type it in. A Meta placement can be typed by its name, such as **Facebook Stories**, or by its value. A **Campaign** or **Ad platform** is picked from the list. **Done** closes the list; **Add** applies the filter.
 
 A filter keeps only the values chosen. Click its chip to change it; × removes it. A filter made through the API can leave values out instead; its chip then reads "not".
 
@@ -130,7 +130,7 @@ A campaign that some ads tag by its ID and others by its name is one campaign, `
 
 A row with neither reads **Not set**, and an install that no link or ad network brought is organic.
 
-- Meta's placements show in words, such as **Instagram Stories** or **Facebook Feed**. Any other value shows as it was sent. The CSV and the API have the value itself, `instagram_stories`.
+- Meta's placements show in words, such as **Instagram Stories** or **Facebook Feed**. Any other value shows in lower case, however it was sent. The CSV and the API have the value itself, `instagram_stories`.
 - Upper and lower case are the same placement.
 - Taps from before AdTo kept placements read **Not set**, and so does a tap the SDK reports when a link opens the app directly.
 
