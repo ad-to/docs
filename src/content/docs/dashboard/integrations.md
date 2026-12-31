@@ -54,7 +54,7 @@ What your campaigns cost shows in a [report](/dashboard/reports/#spend) that com
 
 ## Apple ad reports
 
-Apple's own anonymous reports of installs from ads. Its card says what is still missing, or when the last report arrived. Opened, it shows the steps with the lines to copy, and then installs by ad network, conversion windows and conversion values. The guide is [Apple ad reports](/guides/apple-ad-reports/).
+Apple's own reports of installs from ads. Its card says what is still missing, or when the last report arrived. Opened, it shows the steps with the lines to copy, and then installs by ad network, conversion windows and conversion values. The guide is [Apple ad reports](/guides/apple-ad-reports/).
 
 This was on the Apps page before. Its old address, `/dashboard/apps?app=<id>#app-apple-postbacks`, opens it here.
 

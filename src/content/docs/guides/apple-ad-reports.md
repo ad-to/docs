@@ -22,7 +22,9 @@ In the dashboard open [**Integrations**](/dashboard/integrations/) **→ Apple a
 **Copy steps for your AI assistant**, on the card, copies all of this as instructions for your coding agent. Or do it yourself:
 
 1. **Save your App Store URL.** In **Apps → Platforms**, with the number in it, such as `https://apps.apple.com/app/id123456789`. Apple's reports name an app only by that number.
-2. **Send Apple's App Store notifications to AdTo.** They show AdTo that the app is yours. Copy the App Store notification URL in [**Integrations → Purchases**](/dashboard/apps/#store-notifications). If there is none yet, turn on store notifications first. Paste it in App Store Connect, or in RevenueCat if you use it: [where the URL goes](#send-apples-app-store-notifications-to-adto). Reports that arrive before the first notification are kept and show afterwards.
+2. **Send Apple's App Store notifications to AdTo.** They show AdTo that the app is yours. Copy the App Store notification URL in [**Integrations → Purchases**](/dashboard/apps/#store-notifications). If there is none yet, turn on store notifications first. Then look at what gets Apple's notifications now, before you paste it: [where the URL goes](#send-apples-app-store-notifications-to-adto). Reports that arrive before the first notification are kept and show afterwards.
+
+   **No in-app purchases in your app?** Apple then sends no notification by itself. Your developer has to [ask Apple for a test one](https://developer.apple.com/documentation/appstoreserverapi/request-a-test-notification), and we have not confirmed yet that Apple sends it for such an app. Do this step first, and change the app only when the card no longer says **Waiting for an App Store notification**.
 3. **Add these lines to the app's `Info.plist`**, at the top level:
 
    ```xml title="Info.plist"
@@ -40,15 +42,19 @@ Then wait. Apple decides when to send a report, often days after the install.
 
 ### Send Apple's App Store notifications to AdTo
 
-The app needs its bundle ID in **Apps → Platforms**, because a notification names the app by it. Then the notification URL goes in one place:
+The app needs its bundle ID in **Apps → Platforms**, because a notification names the app by it.
 
-- **Nothing gets Apple's notifications now.** In App Store Connect, open your app, then **App Information → App Store Server Notifications**. Under **Production Server URL**, [set the URL](https://developer.apple.com/help/app-store-connect/configure-in-app-purchase-settings/enter-server-urls-for-app-store-server-notifications) and choose **Version 2**. AdTo then also [records your App Store purchases](/sdk/revenue/#store-notifications), each one once.
-- **RevenueCat gets them.** Leave App Store Connect as it is. In RevenueCat, open your iOS app under **Apps** and paste the URL under [**Apple Server Notification Forwarding URL**](https://www.revenuecat.com/docs/platform-resources/server-notifications/apple-server-notifications). If AdTo gets your purchases from RevenueCat, the **RevenueCat** card shows an App Store notification URL for this. It records no purchases, so none is counted twice. RevenueCat's own webhooks don't show that the app is yours, because Apple doesn't sign them.
-- **Your own server gets them.** Apple takes one production URL per app, so replacing yours would stop them there. Keep it, and have your server send the body of each request on to AdTo's URL, unchanged and within a day.
+Look first at App Store Connect → your app → **App Information → App Store Server Notifications → Production Server URL**. Apple takes one URL per app, so replacing one that is there would stop the notifications to that tool.
+
+- **Empty.** Click **Set Up URL**, paste it and choose **Version 2** ([Apple's guide](https://developer.apple.com/help/app-store-connect/configure-in-app-purchase-settings/enter-server-urls-for-app-store-server-notifications)).
+- **RevenueCat's URL is there.** Leave it. In RevenueCat, open your iOS app under **Apps** and paste AdTo's URL under [**Apple Server Notification Forwarding URL**](https://www.revenuecat.com/docs/platform-resources/server-notifications/apple-server-notifications). AdTo reads Version 2 only. If App Store Connect says Version 1 for that URL, ask your developer. If AdTo gets your purchases from RevenueCat, the **RevenueCat** card shows an App Store notification URL for this. It records no purchases, so none is counted twice, and **Deliveries** there lists what arrived and why one was ignored. RevenueCat's own webhooks don't show that the app is yours, because Apple doesn't sign them.
+- **Any other URL is there**, such as your own server, Adapty, Qonversion or another tool. Leave it, and have that server or tool send each notification on to AdTo's URL, unchanged and at once.
+
+With store notifications on, AdTo also [records your App Store purchases, renewals and refunds](/sdk/revenue/#store-notifications) from them. One that your app reports too counts once if the app sends `store` and Apple's `transactionId` with it. If not, it counts twice.
 
 Apple sends a notification when something happens with an in-app purchase, such as a purchase, a renewal or a refund. To get one sooner, your developer can [ask Apple for a test notification](https://developer.apple.com/documentation/appstoreserverapi/request-a-test-notification) in production. One from the sandbox doesn't count.
 
-**An app without in-app purchases** gets no notification unless you ask for a test one. Apple's documentation doesn't say whether that works for such an app.
+If two AdTo accounts get one app's notifications, neither sees its reports. Write to us.
 
 Keep the notifications on. AdTo forgets that an app is yours when none has arrived for `RETENTION_DAYS` days, 400 unless your server sets another number.
 
@@ -72,7 +78,7 @@ Apple sends reports only for an app that registers with SKAdNetwork once, the fi
 The AdTo SDK does not do this yet. Look for an SDK in your app that does:
 
 - **Meta's SDK** does it, unless `FacebookSKAdNetworkReportEnabled` is off in your `Info.plist` or code. Meta must also have it switched on on its side, which you can't see in your app.
-- **Adjust's SDK** does it, unless SKAdNetwork is turned off in its config (`disableSkanAttribution`).
+- **Adjust's SDK** does it, unless SKAdNetwork is turned off in its config (`disableSkanAttribution`, in version 4 `deactivateSKAdNetworkHandling`).
 - **Firebase Analytics** [does it](https://firebase.google.com/docs/analytics/ios/get-started), unless `GOOGLE_ANALYTICS_REGISTRATION_WITH_AD_NETWORK_ENABLED` is `NO` in your `Info.plist`.
 - **Other ad SDKs**, TikTok's too: ask them whether they register with SKAdNetwork on current iOS versions.
 
@@ -90,7 +96,7 @@ The AdTo SDK does not do this yet. Look for an SDK in your app that does:
 | **App Store URL is for another app** | Apple's notifications name another app than the URL in **Apps → Platforms**. Correct the URL. |
 | **Waiting for an App Store notification** | None has shown yet that the app is yours. See step 2. |
 | **Waiting for a report from Apple** | AdTo is ready. The rest is up to the app and Apple. |
-| **A test report arrived on …** | Apple's reports reach AdTo. No real one has come yet. |
+| **A test report arrived on …** | Apple's reports reach AdTo. It has no real one right now. |
 | **Last report on …** | The latest real one. |
 
 Reports show in your live environment only.
@@ -136,4 +142,4 @@ See also [Why numbers differ](/guides/why-numbers-differ/).
 
 ## Deleting
 
-AdTo keeps the reports for your [retention period](/guides/scheduled-jobs-and-retention/). Deleting the app deletes them, unless another app of yours has the same App Store number.
+AdTo keeps the reports for your [retention period](/guides/scheduled-jobs-and-retention/). Deleting the app deletes them, unless another app of yours has the same App Store number. Reports that arrived before Apple's first notification go at the end of the period.
