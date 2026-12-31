@@ -325,6 +325,7 @@ Each tap can be credited to one install only, so tap again before each retry. Th
 | `Adto is not initialized. Call Adto.initialize() first.` | A method ran before `initialize`. | Call `initialize` first. |
 | The iOS build fails to sign, naming Associated Domains | The Apple team is a free personal team, or the App ID lacks the capability. | Use a paid team, and enable Associated Domains on the App ID (EAS does it for you). |
 | The link opens the browser or the store | The domain is not verified for this build, or the native folders are older than your plugin options. | Run `Adto.diagnostics()`, check the dashboard record and fingerprint, then rebuild and reinstall. |
+| `onLinkClick` fires, but `linkResolution` is `null` | Collection is off, or the link's details did not arrive within 4 seconds (since 1.3.0; before, 30). | Use `click.clickParams?.deepLink` or `click.slug`, or open a default screen. |
 | The app opens on an unmatched route screen | Expo Router read the link's path as a route. | Add [`+native-intent.ts`](#tell-expo-router-to-leave-link-urls-to-adto). |
 | `matched: false` with `installState: 'update'` | The device already had the app. | Delete the app first. |
 
