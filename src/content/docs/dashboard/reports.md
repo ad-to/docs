@@ -166,6 +166,7 @@ Spend is the first column, and the table starts with the most spent. These colum
 | **Cost / lead** | Leads | Spend ÷ leads, for the [lead event](/dashboard/apps/#lead-event) |
 | **Cost / trial** | Trials | Spend ÷ free trials, in an account that has had a trial |
 | **ROAS** | Revenue | Revenue from new installs ÷ spend |
+| **Predicted ROAS** | Revenue | What ROAS is likely to be once running free trials have ended. See [Predicted ROAS](#predicted-roas) |
 | **Cost / paying customer** | Revenue | Spend ÷ people who installed in the period and have paid so far |
 | **Revenue from new installs** | Revenue | Revenue so far from people who installed in the period, also when they paid after it |
 
@@ -175,6 +176,29 @@ Revenue here has refunds taken off, but not store fees. Amounts are in your acco
 - A campaign's cost counts from the first day AdTo saw something from it, such as a tap or an install.
 - Spend is by day and by campaign. The chart has no spend by the hour, the split by another dimension has none, and a filter by anything but campaign or ad platform leaves it unknown.
 - A campaign's results are what AdTo credits to it, so they can differ from what the ad network shows.
+
+### Predicted ROAS
+
+ROAS counts a free trial as nothing until it is paid, so a campaign that started a few days ago looks worse than it will be. When people from your campaigns still have a trial running, the ROAS card also shows **Predicted**, and the table has a **Predicted ROAS** column. ROAS itself doesn't change.
+
+AdTo looks at your own free trials that ended in the last 90 days. For each running trial it takes the past ones from the same store and country, for the same product, that had run as long and were also still set to renew, or also switched off. The share of those that paid is the chance, and their average first payment is the amount. Where you have few such trials, all your trials in that store, or in your account, count for more. The expected payments are added to the revenue from new installs, and the sum is divided by spend.
+
+It is an estimate, and it leaves out:
+
+- Renewals: only the first payment after a trial counts.
+- Store fees, as in ROAS.
+- Refunds that come later.
+
+What you see depends on how much there is to go on:
+
+| You see | When |
+|---|---|
+| One number, such as `0.37×` | 30 or more trials are running. Hover it for the range that about 8 in 10 results are in |
+| A range, such as `0.2–0.55×` | Fewer than 30 are running, so one number would say too much |
+| **Not enough ended trials yet** | Fewer than 100 of your trials ended in the last 90 days, or fewer than 10 of them were paid |
+| Nothing | No trial from these campaigns is running, or ROAS isn't known |
+
+Beside it is how many trials are still running, and how many of those have their renewal switched off. A prediction covers the whole period, so days and the previous period have none.
 
 ### Import spend
 
