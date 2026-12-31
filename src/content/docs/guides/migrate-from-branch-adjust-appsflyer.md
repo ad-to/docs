@@ -66,7 +66,7 @@ Adjust's tracker URL parameters keep their names in AdTo with a `adto_` prefix.
 | Apple Search Ads through AdServices | `AdtoCollection.appleSearchAdsToken` in `collect` (off by default). The result is on `install.appleSearchAds`, on `getAttributionData()`, on the webhook and on the Overview card. |
 | Server callbacks | Webhooks; `sign_up` / `login` callbacks with `app_user_id` and `tracker`: `customer.identified` with **Only attributed** |
 | Reattribution | No equivalent for installs: a late deterministic signal can upgrade an organic or fingerprint verdict; a credited install never changes link. Events within the re-engagement window after a link opens the installed app (7 days by default, per app) count for that link; see [Events](/sdk/events/#how-events-reach-a-link). |
-| SKAdNetwork and AdAttributionKit | [Apple ad reports](/guides/apple-ad-reports/): Apple's copies of winning postbacks, checked and shown by ad network. AdTo sets no conversion values. |
+| SKAdNetwork and AdAttributionKit | [Apple ad reports](/guides/apple-ad-reports/): Apple's copies of winning postbacks, checked and shown by ad network. AdTo sets no conversion values. The SDK you remove is often what registers your app with Apple: read [Register with SKAdNetwork](/guides/apple-ad-reports/#register-with-skadnetwork) before you do. |
 | Other ad-network integrations | [Meta](/guides/send-installs-to-meta/) and [TikTok](/guides/send-website-actions-to-tiktok/) |
 
 ## AppsFlyer
@@ -90,7 +90,7 @@ Adjust's tracker URL parameters keep their names in AdTo with a `adto_` prefix.
 | Pull API, Master API | The [raw export](/api/export/) of clicks, installs, opens and events, and the MCP [`analytics` tool](/guides/automation-and-agents/#mcp-server) for totals by link, campaign, country and other dimensions, both with the account key; `GET /api/v1/links` (lifetime `click_count`); the dashboard |
 | Protect360 | [Fraud rules](/start/fraud-rules/) on every install (emulator, impossible speed, click injection, a non-Play installer, an unknown signing key, install velocity and tap floods per network, stale and replayed signals) and every referral (the referrer's own device or network). Each app picks the rules that withhold credit or reject a referral; the others only flag. No device attestation yet. |
 | Apple Search Ads | `appleSearchAds` on the verdict |
-| SKAdNetwork and AdAttributionKit | [Apple ad reports](/guides/apple-ad-reports/): Apple's copies of winning postbacks, checked and shown by ad network. AdTo sets no conversion values. |
+| SKAdNetwork and AdAttributionKit | [Apple ad reports](/guides/apple-ad-reports/): Apple's copies of winning postbacks, checked and shown by ad network. AdTo sets no conversion values. The SDK you remove is often what registers your app with Apple: read [Register with SKAdNetwork](/guides/apple-ad-reports/#register-with-skadnetwork) before you do. |
 | Conversion Studio | None |
 | Other ad-network integrations | [Meta](/guides/send-installs-to-meta/) and [TikTok](/guides/send-website-actions-to-tiktok/) |
 

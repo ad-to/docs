@@ -21,7 +21,7 @@ In the dashboard open [**Integrations**](/dashboard/integrations/) **→ Apple a
 
 **Copy steps for your AI assistant**, on the card, copies all of this as instructions for your coding agent. Or do it yourself:
 
-1. **Save your App Store URL.** In **Apps → Platforms**, with the number in it, such as `https://apps.apple.com/app/id123456789`. Apple's reports name an app only by that number.
+1. **Save your App Store URL.** In **Apps → Platforms**, with the number in it, such as `https://apps.apple.com/app/id123456789`. Apple's reports name an app only by that number. If your account has several apps, save the bundle ID there too: AdTo needs it to tell their installs apart.
 2. **Open the app once on a real iPhone.** The app needs the AdTo SDK. A simulator doesn't count. A report that arrives before these two steps are done is never shown.
 3. **Add these lines to the app's `Info.plist`**, at the top level:
 
@@ -32,8 +32,8 @@ In the dashboard open [**Integrations**](/dashboard/integrations/) **→ Apple a
    <string>https://adto.app</string>
    ```
 
-   The first is for SKAdNetwork and the second for AdAttributionKit. Xcode lists the second as **AdAttributionKit - Postback Copy URL**. That is only its label: don't put the key inside an `AdAttributionKit` dictionary.
-4. **Check that the app registers with Apple.** Your app, or an ad SDK in it such as Meta's, must register with SKAdNetwork at first launch. Without that, Apple sends no reports. [How to check](#register-with-skadnetwork).
+   The first is for SKAdNetwork and the second for AdAttributionKit. The first is also Apple's address for Private Click Measurement, its reports about ads that lead to a website. AdTo doesn't take those. Xcode lists the second as **AdAttributionKit - Postback Copy URL**. That is only its label: don't put the key inside an `AdAttributionKit` dictionary.
+4. **Check that the app registers with Apple.** Apple sends reports only for an app that registers with SKAdNetwork once, the first time it is opened after an install. Adjust, Firebase Analytics and Meta's SDK normally do this. The AdTo SDK does not yet. If your app has one of them, add nothing. [How to check](#register-with-skadnetwork).
 5. **Release an app update.** The lines work only in a version that has them.
 
 Then wait. Apple decides when to send a report, often days after the install.
@@ -53,37 +53,44 @@ An ad can also bring back someone who has the app already. For AdAttributionKit'
 
 ### Register with SKAdNetwork
 
-Apple [asks the app](https://developer.apple.com/documentation/storekit/configuring-an-advertised-app) to update its conversion value when it first launches. That call starts the first conversion window. SKAdNetwork passes it on to [AdAttributionKit](https://developer.apple.com/documentation/adattributionkit/adattributionkit-skadnetwork-interoperability), so one call covers both.
+Apple sends reports only for an app that registers with SKAdNetwork once, the first time it is opened after an install. The app does that when it [updates its conversion value](https://developer.apple.com/documentation/storekit/configuring-an-advertised-app). SKAdNetwork passes the call on to [AdAttributionKit](https://developer.apple.com/documentation/adattributionkit/adattributionkit-skadnetwork-interoperability), so one call covers both.
 
-- **Meta's SDK** does it once per install, unless `FacebookSKAdNetworkReportEnabled` is off in your `Info.plist` or code.
+The AdTo SDK does not do this yet. Look for an SDK in your app that does:
+
+- **Meta's SDK** does it, unless `FacebookSKAdNetworkReportEnabled` is off in your `Info.plist` or code. Meta must also have it switched on on its side, which you can't see in your app.
 - **Adjust's SDK** does it, unless SKAdNetwork is turned off in its config (`disableSkanAttribution`).
 - **Firebase Analytics** [does it](https://firebase.google.com/docs/analytics/ios/get-started), unless `GOOGLE_ANALYTICS_REGISTRATION_WITH_AD_NETWORK_ENABLED` is `NO` in your `Info.plist`.
 - **Other ad SDKs**, TikTok's too: ask them whether they register with SKAdNetwork on current iOS versions.
-- **No ad SDK**: your developer calls [`updatePostbackConversionValue(0)`](https://developer.apple.com/documentation/storekit/skadnetwork) once, at the first launch of a new install. Never at every launch, and never for people who update the app: it could replace a value that is waiting at Apple. If an ad SDK sets conversion values too, choose one of the two.
+
+**If one of them does it, add nothing.** A second call can replace the value it reports to your ad networks.
+
+**If nothing in your app does it**, your developer can call [`SKAdNetwork.updatePostbackConversionValue(0)`](https://developer.apple.com/documentation/storekit/skadnetwork) once per install, at the first launch, and keep a flag that it was done. Not at every launch, and not after an update: it could replace a value that is waiting at Apple.
+
+**If you remove an SDK that did this**, reports stop until something else registers.
 
 ## What the card says
 
 | State | What it means |
 |---|---|
 | **App Store URL is missing** | Save it first, with the number in it. |
-| **Waiting for the first install from an iPhone** | The SDK has not reported this app from a real iPhone or iPad yet. |
-| **Waiting for Apple's first report** | AdTo is ready. The rest is up to the app and Apple. |
+| **Waiting for the first install from an iPhone** | The SDK has not reported this app from a real iPhone or iPad yet. In an account with several apps, the app also needs its bundle ID. |
+| **Waiting for a report from Apple** | AdTo is ready. The rest is up to the app and Apple. |
 | **A test report arrived on …** | Apple's reports reach AdTo. No real one has come yet. |
 | **Last report on …** | The latest real one. |
 
-If the same App Store URL is saved in more than one AdTo account, none of them sees reports. AdTo can't tell from a report whose it is. Reports show in your live environment only.
+Reports show in your live environment only.
 
 ## Test it on an iPhone
 
-Apple can make a test report without an ad. It takes an iPhone with iOS 18 or later. The test uses AdAttributionKit, so it doesn't test the SKAdNetwork line.
+Apple can make a test report without an ad. You need an iPhone with iOS 18.4 or later, signed in with a normal Apple Account, and a Mac with Xcode. The test uses AdAttributionKit, so it doesn't test the SKAdNetwork line.
 
-1. Do steps 1 to 5 above, and install the app **from the App Store**. In a build from Xcode, Apple's test report has `0` in place of your app's number, so AdTo can't tell which app it is for.
-2. Turn on [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) on the iPhone.
+1. Do steps 1 to 5 above. Then install the app **from the App Store** and don't open it yet. If it was opened on this iPhone before, delete it and install it again. In a build from Xcode, Apple's test report has `0` in place of your app's number, so AdTo can't tell which app it is for.
+2. Connect the iPhone to the Mac and pair it in Xcode. Then turn on [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) in **Settings → Privacy & Security**. It shows there only after pairing.
 3. Open **Settings → Developer** and find **Ad Attribution Testing**. Turn on **AdAttributionKit Developer Mode**. A conversion window then takes 3 minutes. Apple turns this off again after two weeks.
 4. Tap **Development Postbacks**, type the app's bundle ID and tap **Configure Development Postbacks**.
 5. Tap **Use Developer Postback URL**. It reads the address from your app's `Info.plist`, so it must show `https://adto.app/.well-known/appattribution/report-attribution/`. If it doesn't, the installed version doesn't have the lines.
 6. Fill in the rest and create the test report.
-7. Open the app, so that it updates its conversion value. An SDK that does this once per install may not do it again. In that case, ask your developer to call it.
+7. Open the app. Its SDK registers now, which starts the 3-minute window.
 8. Wait 3 minutes, go back to **Development Postbacks** and tap **Transmit Development Postbacks**.
 
 Open the card again: it says **A test report arrived on …**. Test reports are not counted in the numbers. Apple describes the tool in [Creating postbacks in developer settings](https://developer.apple.com/documentation/adattributionkit/creating-postbacks-in-developer-settings).
@@ -95,7 +102,7 @@ Open the card again: it says **A test report arrived on …**. Test reports are 
 | **Installs** | Someone installed the app after an ad. |
 | **Redownloads** | The same, by someone who had the app before. |
 | **Re-engaged** | An ad brought back someone who has the app. Shown only when there are some. |
-| **1st, 2nd, 3rd window** | Apple can send up to three reports for one install: for days 0 to 2 after the first launch, days 3 to 7, and days 8 to 35. |
+| **1st, 2nd, 3rd window** | Apple can send up to three reports for one install: for days 0 to 2 after the first launch, days 3 to 7, and days 8 to 35. The second and third come only for newer ads (SKAdNetwork 4 or AdAttributionKit), and only when the app updates its value in those days. |
 | **Conversion values** | What your app or its ad SDK told Apple about the user: a number from 0 to 63, or **low**, **medium** or **high**. What each means is set there, not in AdTo. |
 | **no value** | Apple left the value out, or the app set none. Apple leaves it out when few people installed from the ad, to protect them. |
 
