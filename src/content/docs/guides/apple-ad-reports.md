@@ -22,7 +22,7 @@ In the dashboard open [**Integrations**](/dashboard/integrations/) **→ Apple a
 **Copy steps for your AI assistant**, on the card, copies all of this as instructions for your coding agent. Or do it yourself:
 
 1. **Save your App Store URL.** In **Apps → Platforms**, with the number in it, such as `https://apps.apple.com/app/id123456789`. Apple's reports name an app only by that number.
-2. **Let Apple confirm that the app is yours.** AdTo needs something signed by Apple from the App Store version of your app. One of these is enough: a version with an AdTo SDK that sends [Apple's receipt](/api/events-and-attribution/#post-apiv1app-transaction) (the next SDK version does), opened once; an [App Store notification](/sdk/revenue/#store-notifications) that reaches AdTo; or an in-app purchase that the SDK reports with Apple's signature. A build from Xcode or TestFlight doesn't count, and neither do RevenueCat's webhooks. The bundle ID in **Apps → Platforms** must be the app's. Reports that arrive earlier are kept and show afterwards.
+2. **Send Apple's App Store notifications to AdTo.** They show AdTo that the app is yours. Copy the App Store notification URL in [**Integrations → Purchases**](/dashboard/apps/#store-notifications). If there is none yet, turn on store notifications first. Paste it in App Store Connect, or in RevenueCat if you use it: [where the URL goes](#send-apples-app-store-notifications-to-adto). Reports that arrive before the first notification are kept and show afterwards.
 3. **Add these lines to the app's `Info.plist`**, at the top level:
 
    ```xml title="Info.plist"
@@ -37,6 +37,20 @@ In the dashboard open [**Integrations**](/dashboard/integrations/) **→ Apple a
 5. **Release an app update.** The lines work only in a version that has them.
 
 Then wait. Apple decides when to send a report, often days after the install.
+
+### Send Apple's App Store notifications to AdTo
+
+The app needs its bundle ID in **Apps → Platforms**, because a notification names the app by it. Then the notification URL goes in one place:
+
+- **Nothing gets Apple's notifications now.** In App Store Connect, open your app, then **App Information → App Store Server Notifications**. Under **Production Server URL**, [set the URL](https://developer.apple.com/help/app-store-connect/configure-in-app-purchase-settings/enter-server-urls-for-app-store-server-notifications) and choose **Version 2**. AdTo then also [records your App Store purchases](/sdk/revenue/#store-notifications), each one once.
+- **RevenueCat gets them.** Leave App Store Connect as it is. In RevenueCat, open your iOS app under **Apps** and paste the URL under [**Apple Server Notification Forwarding URL**](https://www.revenuecat.com/docs/platform-resources/server-notifications/apple-server-notifications). If AdTo gets your purchases from RevenueCat, the **RevenueCat** card shows an App Store notification URL for this. It records no purchases, so none is counted twice. RevenueCat's own webhooks don't show that the app is yours, because Apple doesn't sign them.
+- **Your own server gets them.** Apple takes one production URL per app, so replacing yours would stop them there. Keep it, and have your server send the body of each request on to AdTo's URL, unchanged and within a day.
+
+Apple sends a notification when something happens with an in-app purchase, such as a purchase, a renewal or a refund. To get one sooner, your developer can [ask Apple for a test notification](https://developer.apple.com/documentation/appstoreserverapi/request-a-test-notification) in production. One from the sandbox doesn't count.
+
+**An app without in-app purchases** gets no notification unless you ask for a test one. Apple's documentation doesn't say whether that works for such an app.
+
+Keep the notifications on. AdTo forgets that an app is yours when none has arrived for `RETENTION_DAYS` days, 400 unless your server sets another number.
 
 ### If another tool gets the reports now
 
@@ -73,7 +87,8 @@ The AdTo SDK does not do this yet. Look for an SDK in your app that does:
 | State | What it means |
 |---|---|
 | **App Store URL is missing** | Save it first, with the number in it. |
-| **Waiting for Apple to confirm the app is yours** | AdTo has nothing signed by Apple yet that says so. See step 2. |
+| **App Store URL is for another app** | Apple's notifications name another app than the URL in **Apps → Platforms**. Correct the URL. |
+| **Waiting for an App Store notification** | None has shown yet that the app is yours. See step 2. |
 | **Waiting for a report from Apple** | AdTo is ready. The rest is up to the app and Apple. |
 | **A test report arrived on …** | Apple's reports reach AdTo. No real one has come yet. |
 | **Last report on …** | The latest real one. |
