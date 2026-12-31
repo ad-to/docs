@@ -14,6 +14,8 @@ This is for ads that open a web address.
 1. In the dashboard, open [**Integrations**](/dashboard/integrations/), and then the network.
 2. If you have several apps, choose the app at the top.
 3. Under **Ad link**, press **Create the link**. To keep a link you already use, press **Use one of my links**.
+
+   **Create the link** gives the link a short generated address. For one you can read, such as `/meta-ads`, create it in [Links](/dashboard/links/) first and choose it with **Use one of my links**.
 4. Copy each field and paste it into the ad. Leave the words in brackets as they are: the network fills them in.
 5. Use the same text in every campaign.
 

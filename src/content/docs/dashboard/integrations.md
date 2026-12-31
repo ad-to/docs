@@ -15,13 +15,13 @@ With several apps, choose one at the top. Every card is about that app, except w
 | **Purchases** | RevenueCat, App Store and Google Play |
 | **Your tools** | Webhooks, AI assistants |
 
-**Set up**, **Connect** or **Manage** opens a card. Its address is `/dashboard/integrations?app=<id>&open=meta`, so you can share it with your team. **Request it**, at the foot of the page, is for a network or tool that isn't there.
+**Set up**, **Connect** or **Manage** (**View** for a viewer) opens a card. Its address is `/dashboard/integrations?app=<id>&open=meta`, so you can share it with your team. **Request it**, at the foot of the page, is for a network or tool that isn't there.
 
 ## What a network's card says
 
 | Line | States |
 |---|---|
-| **Ad link** | The link your ads use, such as `/meta-ads`, or **Not set up**. **Paused**, **Expired** or **Deleted** means taps on it don't open your app. |
+| **Ad link** | The link your ads use, such as `/k3TqZ`, or **Not set up**. **Paused**, **Expired** or **Deleted** means taps on it don't open your app. |
 | **Costs**, **Costs from a file** | **Automatic** when AdTo reads them from Meta. Else the last day you imported, or **No file yet**. |
 | **Send results** | **On**, **Off**, **Paused** or **Not set up** for Meta and TikTok. **Not open to your account yet** and **Not in the test environment** say why you can't connect. **Coming soon** means AdTo can't send results to that network. |
 
