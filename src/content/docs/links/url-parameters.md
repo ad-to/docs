@@ -113,6 +113,16 @@ The Overview's **Installs by source** chart groups installs by the `utm_source` 
 
 The tap also keeps `utm_id`, the campaign's ID at the ad network. No report reads it yet. A placeholder the network left unfilled, such as `{{ad.id}}`, counts as no value in `utm_id`, `utm_source`, `utm_term` and `utm_content`. For the last three, the link's own value takes its place.
 
+### `placement`
+
+`placement` on the tapped URL says where the ad was shown. Meta fills it in when the ad's URL parameters have `placement={{placement}}`, as [the text AdTo gives you](/guides/one-link-for-all-your-campaigns/#meta) does:
+
+```
+https://acme.adto.app/meta-ads?placement=instagram_stories
+```
+
+The tap keeps it, up to 255 characters, and [reports](/dashboard/reports/#how-adto-reads-a-placement) can split and filter by it. A `{{placement}}` left unfilled counts as none, and a link has no default for it. It is still one of the tap's own parameters, so the app and the website get it as below.
+
 ### Link-level UTM values
 
 A link can carry its own `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content` (API fields of the same names; **Tracking** in the link editor). They do two things:

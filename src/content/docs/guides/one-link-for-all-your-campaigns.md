@@ -34,10 +34,12 @@ https://acme.adto.app/meta-ads
 **URL parameters**
 
 ```text wrap
-utm_source={{site_source_name}}&utm_medium=paid&utm_campaign={{campaign.name}}&utm_id={{campaign.id}}&utm_term={{adset.id}}&utm_content={{ad.id}}
+utm_source={{site_source_name}}&utm_medium=paid&utm_campaign={{campaign.name}}&utm_id={{campaign.id}}&utm_term={{adset.id}}&utm_content={{ad.id}}&placement={{placement}}
 ```
 
 Meta sends the name a campaign had when it was first published. To always see today's name, [connect Meta](/guides/send-installs-to-meta/#connect-to-meta) and choose an ad account. The dashboard then gives you a text with IDs only, `utm_campaign={{campaign.id}}`, and shows the names it reads from Meta. Ads that already run keep their old text.
+
+`placement` is where the ad was shown, such as Instagram Stories or Facebook Feed. If your ads run with an older text that doesn't have it, add `&placement={{placement}}` to its end.
 
 ### TikTok
 
@@ -117,6 +119,7 @@ If the address already has a `?`, add it with `&` instead. See [`adto_deeplink`]
 
 - **One link:** press **See its campaigns** on the network's page, or open the link in [Links](/dashboard/links/) and choose **Campaigns**. It shows the taps and installs of each campaign in the last 30 days.
 - **All campaigns:** open a [report](/dashboard/reports/) and compare **Campaigns**. With your costs in AdTo it also shows what an install cost.
+- **Where Meta showed the ads:** in a report, set **Split by** to **Placement**. See [How AdTo reads a placement](/dashboard/reports/#how-adto-reads-a-placement).
 
 If a campaign is missing, look at the ad's text at the network first. A tap whose text the network didn't fill in counts as a tap without a campaign.
 
