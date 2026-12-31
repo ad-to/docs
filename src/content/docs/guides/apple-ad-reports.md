@@ -19,6 +19,8 @@ AdTo checks Apple's signature on each one and shows, for the last 7, 30 or 90 da
 
 In the dashboard open [**Integrations**](/dashboard/integrations/) **→ Apple ad reports** and choose the app at the top. The card is there for an app with an iPhone version, and says what is still missing.
 
+**Copy steps for your AI assistant**, on the card, copies all of this as instructions for your coding agent. Or do it yourself:
+
 1. **Save your App Store URL.** In **Apps → Platforms**, with the number in it, such as `https://apps.apple.com/app/id123456789`. Apple's reports name an app only by that number.
 2. **Open the app once on a real iPhone.** The app needs the AdTo SDK. A simulator doesn't count. A report that arrives before these two steps are done is never shown.
 3. **Add these lines to the app's `Info.plist`**, at the top level:
@@ -54,8 +56,10 @@ An ad can also bring back someone who has the app already. For AdAttributionKit'
 Apple [asks the app](https://developer.apple.com/documentation/storekit/configuring-an-advertised-app) to update its conversion value when it first launches. That call starts the first conversion window. SKAdNetwork passes it on to [AdAttributionKit](https://developer.apple.com/documentation/adattributionkit/adattributionkit-skadnetwork-interoperability), so one call covers both.
 
 - **Meta's SDK** does it once per install, unless `FacebookSKAdNetworkReportEnabled` is off in your `Info.plist` or code.
-- **Other ad SDKs**: look in their documentation for SKAdNetwork.
-- **No ad SDK**: your developer calls [`updatePostbackConversionValue`](https://developer.apple.com/documentation/storekit/skadnetwork) at first launch. If an ad SDK sets conversion values too, choose one of the two.
+- **Adjust's SDK** does it, unless SKAdNetwork is turned off in its config (`disableSkanAttribution`).
+- **Firebase Analytics** [does it](https://firebase.google.com/docs/analytics/ios/get-started), unless `GOOGLE_ANALYTICS_REGISTRATION_WITH_AD_NETWORK_ENABLED` is `NO` in your `Info.plist`.
+- **Other ad SDKs**, TikTok's too: ask them whether they register with SKAdNetwork on current iOS versions.
+- **No ad SDK**: your developer calls [`updatePostbackConversionValue(0)`](https://developer.apple.com/documentation/storekit/skadnetwork) once, at the first launch of a new install. Never at every launch, and never for people who update the app: it could replace a value that is waiting at Apple. If an ad SDK sets conversion values too, choose one of the two.
 
 ## What the card says
 
