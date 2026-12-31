@@ -128,7 +128,7 @@ Epoch values must fall between 1970 and 2100, otherwise they become `null`.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `ad_id` | string | The advertising id. Stored in a separate table keyed by install id, never joined to `device_id`, deleted by the retention job. |
+| `ad_id` | string | The advertising id. Stored only when `os` is `ios`, in a separate table keyed by install id, and deleted by the retention job. For Android, and when `os` is missing or anything else, it is ignored and the install is registered as usual. |
 | `ad_tracking_limited` | boolean | Truthy stores `1`; absent or `null` stores `0`. |
 
 ### What the server does, in order

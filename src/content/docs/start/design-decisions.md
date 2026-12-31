@@ -248,8 +248,8 @@ URL scheme gets the route's URL, which does not carry them. The limits are on
 still belongs in `adto_deeplink`.
 
 **27. No ad-network click route.** Ad networks cannot send
-AdTo their clicks server to server, and the advertising id is stored but never
-matched on; an ad's install is credited to a link only when its tap went through
+AdTo their clicks server to server, and the advertising id is never matched on
+(the IDFA is stored, the Google Advertising ID is not); an ad's install is credited to a link only when its tap went through
 that link. What Apple Ads or Meta's install referrer say about an install is
 [reported apart](/api/clicks-and-installs/#ad-networks). *Rejected for now:* an `s2s/click` route with per-network tokens and an
 advertising-id rung in the ladder. It suits networks that do

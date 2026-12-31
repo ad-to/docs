@@ -120,7 +120,9 @@ await FlutterAdto().initialize(const AdtoConfig(
 
 - `AdtoAdId.provider` only reads; it never prompts. Ask with `requestTracking()` before `initialize()` so the install registration can carry the IDFA. iOS shows the prompt only while the app is active and only when `Info.plist` has `NSUserTrackingUsageDescription`.
 - When the user did not allow tracking (ATT not authorized, an Android opt-out, the all-zero id), the install carries `ad_tracking_limited: true` and no id.
-- The server stores `ad_id` in its own table, never joined to the device id, and deletes it at the retention cutoff.
+- On iOS, the server stores the IDFA in its own table, by install id. The install also has the device id, so the two can be linked: the device's [data export](/guides/privacy-and-data/#a-request-from-one-person) includes the IDFA, and erasing the device deletes it. Nothing else reads it: AdTo does not match, report or send with it, and it is deleted at the retention cutoff.
+- On Android, the server does not store the Google Advertising ID. An app may send it; the install is registered as usual and the ID is ignored. AdTo has no use for it, so you can set `advertisingIdProvider` on iOS only.
+- The server does not check consent. Ask for it in your app before you pass an ID.
 - Its privacy manifest declares the IDFA as a Device ID used for tracking (`NSPrivacyTracking` `true`, no tracking domains: the package itself contacts no server). On Android, declare the Advertising ID in the Play Console (Policy, App content, Advertising ID) and in Data safety.
 - A `collect` set without `AdtoCollection.adId` turns the read off even with a provider.
 
