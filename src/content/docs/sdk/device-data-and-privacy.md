@@ -136,7 +136,7 @@ To prevent a build from ever requesting the token, supply an explicit `collect` 
 |---|---|
 | `NSPrivacyTracking` | `false` |
 | `NSPrivacyTrackingDomains` | empty |
-| Collected data types | Since 1.5.3: Device ID, Coarse Location, Product Interaction, Advertising Data, Other Usage Data, Other Diagnostic Data, Other Data Types, User ID, Purchase History, Name, Email Address and Phone Number. All are linked to the user, and none is used for tracking. |
+| Collected data types | Since 1.5.3: Device ID, Coarse Location, Product Interaction, Advertising Data, Other Usage Data, Other Diagnostic Data, Other Data Types, User ID, Purchase History, Name, Email Address and Phone Number. All are linked to the user, and the SDK itself uses none for tracking. If you connect an ad network in the dashboard, check your App Store answers for that too. |
 | Accessed API types | `NSPrivacyAccessedAPICategoryFileTimestamp`, reason `C617.1`: the install and update dates are read from the creation timestamps of the app's own executable, Library and Documents directories. No user defaults, disk space or boot time APIs. |
 
 The purposes are:

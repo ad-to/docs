@@ -138,7 +138,7 @@ const AdtoConfig({
 
 Installs and link clicks carry the plain OS version (`17.5`, `14`) whatever `collect` names, when the phone gives one.
 
-The iOS privacy manifest declares everything the SDK can send, all of it linked to the user and none of it used for tracking. Beside the types in the table:
+The iOS privacy manifest declares everything the SDK can send, all of it linked to the user. The SDK itself uses none of it for tracking. If you connect an ad network in the dashboard, check your App Store answers for that too. Beside the types in the table:
 
 - **Always:** Coarse Location (the country, region and city that the server finds from the IP address; the SDK never asks for the location), Product Interaction (the install, opened links, screen views), Other Diagnostic Data (how often the install was sent and why the last try failed) and Other Data Types (the app and OS version, language, time zone and install dates; with the device tier also the model, screen, network type and display settings).
 - **When your app passes them:** User ID, Name, Email Address, Phone Number and Other Data Types (the gender and sign-in method) in `identify`, User ID also in `createReferralLink`, Purchase History in `trackConversion`, and Other Usage Data in `trackEvent`.
