@@ -66,7 +66,8 @@ Adjust's tracker URL parameters keep their names in AdTo with a `adto_` prefix.
 | Apple Search Ads through AdServices | [Apple Ads](/dashboard/apps/#apple-ads) is on by default for new installs since flutter_adto 1.5.3. Older SDKs and builds with an explicit `collect` set need `AdtoCollection.appleSearchAdsToken` in it. The dashboard switch must also be on. The result is on `install.appleSearchAds`, on `getAttributionData()`, on the webhook and on the Overview card. |
 | Server callbacks | Webhooks; `sign_up` / `login` callbacks with `app_user_id` and `tracker`: `customer.identified` with **Only attributed** |
 | Reattribution | No equivalent for installs: a late deterministic signal can upgrade an organic or fingerprint verdict; a credited install never changes link. Events within the re-engagement window after a link opens the installed app (7 days by default, per app) count for that link; see [Events](/sdk/events/#how-events-reach-a-link). |
-| SKAdNetwork, ad-network integrations | None |
+| SKAdNetwork and AdAttributionKit | [Apple ad reports](/guides/apple-ad-reports/): Apple's copies of winning postbacks, checked and shown by ad network. AdTo sets no conversion values. The SDK you remove is often what registers your app with Apple: read [Register with SKAdNetwork](/guides/apple-ad-reports/#register-with-skadnetwork) before you do. |
+| Other ad-network integrations | [Meta](/guides/send-installs-to-meta/) and [TikTok](/guides/send-website-actions-to-tiktok/) |
 
 ## AppsFlyer
 
@@ -89,7 +90,9 @@ Adjust's tracker URL parameters keep their names in AdTo with a `adto_` prefix.
 | Pull API, Master API | The [raw export](/api/export/) of clicks, installs, opens and events, and the MCP [`analytics` tool](/guides/automation-and-agents/#mcp-server) for totals by link, campaign, country and other dimensions, both with the account key; `GET /api/v1/links` (lifetime `click_count`); the dashboard |
 | Protect360 | [Fraud rules](/start/fraud-rules/) on every install (emulator, impossible speed, click injection, a non-Play installer, an unknown signing key, install velocity and tap floods per network, stale and replayed signals) and every referral (the referrer's own device or network). Each app picks the rules that withhold credit or reject a referral; the others only flag. No device attestation yet. |
 | Apple Search Ads | `appleSearchAds` on the verdict |
-| SKAdNetwork, Conversion Studio, ad-network integrations | None |
+| SKAdNetwork and AdAttributionKit | [Apple ad reports](/guides/apple-ad-reports/): Apple's copies of winning postbacks, checked and shown by ad network. AdTo sets no conversion values. The SDK you remove is often what registers your app with Apple: read [Register with SKAdNetwork](/guides/apple-ad-reports/#register-with-skadnetwork) before you do. |
+| Conversion Studio | None |
+| Other ad-network integrations | [Meta](/guides/send-installs-to-meta/) and [TikTok](/guides/send-website-actions-to-tiktok/) |
 
 AppsFlyer separates routing (UDL) from attribution data (GCD). AdTo separates them inside one object: `routing` says where to send a new user, `matched` and `clickParams` say who gets credit.
 
@@ -186,4 +189,4 @@ A `clickid` or `pid` already in the tracking link is kept. Store URLs, scheme li
 
 ## What AdTo does not do
 
-AdTo has no SKAdNetwork or AdAttributionKit support, no ad-network integrations beyond reading the Apple Search Ads token and Meta's install referrer and reporting to [Meta](/guides/send-installs-to-meta/) and [TikTok](/guides/send-website-actions-to-tiktok/) once you connect them, no other postbacks and no re-attribution windows. It takes an advertising identifier only when the app supplies one (`advertisingIdProvider`; in Flutter, usually the optional `flutter_adto_adid` package; not in the iOS and Android betas), and its SDKs are for Flutter, React Native, [iOS](/ios/) and [Android](/android/) (both beta), and the web. The full list, with the probabilistic-matching limits and Apple's fingerprinting rules, is on [What AdTo does not do](/start/what-adto-does-not-do/).
+AdTo credits no install through SKAdNetwork or AdAttributionKit and sets no conversion values. It can show [Apple's copies of winning postbacks](/guides/apple-ad-reports/); an app's `Info.plist` names one address for them, so your old tool stops getting them when you switch. AdTo has no ad-network integrations beyond reading the Apple Search Ads token and Meta's install referrer and reporting to [Meta](/guides/send-installs-to-meta/) and [TikTok](/guides/send-website-actions-to-tiktok/) once you connect them, no other postbacks and no re-attribution windows. It takes an advertising identifier only when the app supplies one (`advertisingIdProvider`; in Flutter, usually the optional `flutter_adto_adid` package; not in the iOS and Android betas), and its SDKs are for Flutter, React Native, [iOS](/ios/) and [Android](/android/) (both beta), and the web. The full list, with the probabilistic-matching limits and Apple's fingerprinting rules, is on [What AdTo does not do](/start/what-adto-does-not-do/).
