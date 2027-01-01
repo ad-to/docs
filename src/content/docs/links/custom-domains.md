@@ -23,7 +23,7 @@ On hosted AdTo, a custom domain comes with the Growth and Scale plans and with c
 Cloudflare makes the certificate's records a moment after the domain is added. If they are not ready yet, the card says so, and they appear within a minute or two.
 3. Wait. Each record is marked **✓ Found** once Cloudflare has used it, or for the CNAME, once public DNS shows it. The card checks every minute while it is open (every ten seconds while records are still to come), and the server once an hour otherwise; **Check now** asks at once.
 
-The TXT records let the certificate issue while `go.yourbrand.com` still points wherever it does today. That is what makes moving a live link domain over (from Branch or Firebase Dynamic Links, say) free of downtime: the CNAME changes only once AdTo can already answer on it with HTTPS. If the subdomain is new and nothing uses it yet, you can add the CNAME straight away and skip the TXT records; Cloudflare then validates over HTTP once the CNAME points at it.
+The TXT records let the certificate issue while `go.yourbrand.com` still points wherever it does today. That is what makes moving a live link domain over (from Branch, say) free of downtime: the CNAME changes only once AdTo can already answer on it with HTTPS. If the subdomain is new and nothing uses it yet, you can add the CNAME straight away and skip the TXT records; Cloudflare then validates over HTTP once the CNAME points at it.
 
 ## The states
 
