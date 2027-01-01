@@ -86,7 +86,7 @@ export default defineConfig({
 					details: [
 						'AdTo is a hosted deep-linking and install-attribution service: short links that open an installed app or route visitors through the app stores, deferred deep linking for new installs, post-install events and a real-time dashboard.',
 						'The site lives at https://adto.app (API at https://api.adto.app, links on `{username}.adto.app`). The Flutter SDK `flutter_adto`, the React Native SDK `react-native-adto` and, in beta, the Swift SDK `AdtoSDK` and the Android SDK `app.adto:adto-android` are MIT and default to those hosts.',
-						'These pages describe the behaviour of flutter_adto 1.5.3, react-native-adto 1.3.0, the iOS SDK 1.0.0-beta.2, the Android SDK 1.0.0-beta.1 and the AdTo service.',
+						'These pages describe the behaviour of flutter_adto 1.5.3, react-native-adto 1.3.0, the iOS and Android SDKs 1.0.0-beta.2 and the AdTo service.',
 					].join('\n\n'),
 					optionalLinks: [
 						{
