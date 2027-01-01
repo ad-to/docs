@@ -126,10 +126,12 @@ App Store Server Notifications v2 for one app. `:token` comes from the dashboard
 | Status | Body |
 |---|---|
 | 200 | `{"ok": true, "outcome": "recorded"}`; `outcome` is `recorded`, `updated`, `duplicate`, `ignored`, `unmatched`, `test` or `sandbox` (a Sandbox notification on a live app's URL, which changes nothing) |
-| 400 | `signedPayload is required`, or the payload has no `notificationUUID` |
+| 400 | `signedPayload is required`, also for a Version 1 notification, or the payload has no `notificationUUID` |
 | 401 | `{"error": {"code": "invalid_signature", "message": "signedPayload: <reason>"}}` |
 | 404 | `Unknown store notification URL` |
 | 422 | `{"error": {"code": "bundle_mismatch", …}}` |
+
+While the app's purchases come from RevenueCat, `:token` is the RevenueCat webhook's. A notification forwarded there shows that the app is yours, for [Apple ad reports](/guides/apple-ad-reports/), records no purchase and answers `ignored`. The dashboard lists it with the reason.
 
 ## POST /api/v1/store/play/:token
 

@@ -108,6 +108,8 @@ In App Store Connect, open the app, then **App Information → App Store Server 
 | `TEST` | logged only |
 | anything else | logged and ignored |
 
+The first one from production also shows AdTo that the app is yours, which [Apple ad reports](/guides/apple-ad-reports/) need.
+
 ### Google Play
 
 Play publishes real-time developer notifications to a Pub/Sub topic (Play Console → **Monetization setup**). In Google Cloud, create a **push** subscription on that topic with the Play URL as the endpoint, turn on authentication, and pick a service account. Enter that account's email under **Pub/Sub account** and select **Save**. AdTo refuses pushes signed for another account or URL and notifications for another package.
@@ -139,7 +141,7 @@ Select **Deliveries** to see the last 20 notifications for the app and their res
 
 If the app sells through [RevenueCat](https://www.revenuecat.com/), RevenueCat can report purchases, renewals, cancellations and refunds instead of the stores. Prices then arrive for Google Play too, and the app doesn't need to call `trackConversion`. It also reports what customers buy on the web ([web purchases](#web-purchases)). RevenueCat's webhooks come with its Pro plan.
 
-Use one source per app to avoid counting the same Play purchase twice under different IDs. In **Integrations → RevenueCat**, select **Use RevenueCat**. If store notifications are already on, confirm the switch to disable both store URLs. Copy the webhook URL and authorization value into RevenueCat. The dashboard shows the value only once. **New URL and value** replaces both and disables the old ones.
+Use one source per app to avoid counting the same Play purchase twice under different IDs. In **Integrations → RevenueCat**, select **Use RevenueCat**. If store notifications are already on, confirm the switch to disable both store URLs. Copy the webhook URL and authorization value into RevenueCat. The dashboard shows the value only once. **New URL and value** replaces both and disables the old ones. The App Store notification URL below the webhook URL is for [Apple ad reports](/guides/apple-ad-reports/#send-apples-app-store-notifications-to-adto) only: it records no purchases.
 
 In RevenueCat, open **Integrations → Webhooks**, add a webhook with the URL, paste the value as the **authorization header value**, and send it production events. Use **Send test event** to check it: the dashboard lists it as `test`. A request without the value is refused with `401`. Sandbox events are logged as `sandbox` and never count as revenue.
 

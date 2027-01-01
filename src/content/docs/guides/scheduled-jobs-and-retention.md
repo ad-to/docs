@@ -203,6 +203,8 @@ Then `anonymiseExpiredDeviceData` runs one `db.batch`, so every statement commit
 | `breakdown_daily` | DELETE rows | `day` before the cutoff's day, for every account | whole row |
 | `device_days` | DELETE rows | `day` before the cutoff's day, or `DEVICE_DAY_RETENTION_DAYS` ago when shorter | whole row |
 | `app_sessions` | DELETE rows | `started_at < cutoff`, or `SESSION_RETENTION_DAYS` ago when shorter | whole row |
+| `apple_postbacks` ([Apple ad reports](/guides/apple-ad-reports/)) | DELETE rows | `received_at < cutoff`; a report that no account is shown, or that arrived before Apple's first notification, goes at `RETENTION_DAYS` | whole row |
+| `apple_app_proofs` (which App Store notifications showed that [an app is yours](/guides/apple-ad-reports/#send-apples-app-store-notifications-to-adto)) | DELETE rows | `last_at` older than `RETENTION_DAYS`, whatever the account's own window | whole row |
 | `rejected_requests` | DELETE rows | `created_at` older than 30 days, whatever the retention setting | whole row |
 | `events` | SET NULL | `created_at < cutoff` | `device_id`, `customer_id`, `metadata`, `ip_raw` |
 | `customers` | SET NULL | `updated_at < cutoff` (last identify, not creation) | `name`, `email`, `phone`, `first_install_id` |

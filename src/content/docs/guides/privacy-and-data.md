@@ -88,7 +88,13 @@ When a `/api/v1` call is refused as malformed, the server stores the account, th
 
 ## Store notifications
 
-`store_notifications` keeps the source, notification ID, type, subtype, environment, transaction ID, outcome and receipt time for App Store, Google Play and RevenueCat deliveries. It also keeps the store named by RevenueCat, including for ignored events. To handle late cancellations, a restore includes a hashed subscription identifier and the time the provider reported. AdTo deletes these logs after 90 days. The revenue events follow normal event retention. `app_store_endpoints` keeps each app's URL token and the Pub/Sub service account email until the app or its endpoint is deleted.
+`store_notifications` keeps the source, notification ID, type, subtype, environment, transaction ID, outcome, why an App Store one forwarded by RevenueCat was ignored, and receipt time for App Store, Google Play and RevenueCat deliveries. It also keeps the store named by RevenueCat, including for ignored events. To handle late cancellations, a restore includes a hashed subscription identifier and the time the provider reported. AdTo deletes these logs after 90 days. The revenue events follow normal event retention. `app_store_endpoints` keeps each app's URL token and the Pub/Sub service account email until the app or its endpoint is deleted.
+
+## Apple ad reports
+
+`apple_postbacks` keeps [Apple's reports of installs from ads](/guides/apple-ad-reports/): the ad network, the app's App Store ID, the app or website that showed the ad, the kind of conversion, the conversion value, what Apple signed with its signature, and when it arrived. A report names no person and no device, and AdTo keeps no IP address with it. They are deleted at retention, and when you delete the app, unless another app of yours has the same App Store ID. Reports that arrived before Apple's first notification showed that the app is yours go at retention only.
+
+`apple_app_proofs` keeps what shows that an app is yours, taken from [Apple's App Store notifications](/guides/apple-ad-reports/#send-apples-app-store-notifications-to-adto): the account, the app, its App Store ID and bundle ID, and when Apple signed the first and the latest one. A row goes with its app, or after `RETENTION_DAYS` without a new notification.
 
 ## Data that leaves the server
 
@@ -130,7 +136,7 @@ AdTo records when you [confirm your email](/dashboard/account-and-sign-in/#confi
 | Delete a link permanently (dashboard **Delete permanently**, `?permanent=true`) | In one batch: events whose `matched_slug` is the link or whose install was attributed through its clicks; the link's app opens and referrals; `customers.first_install_id` cleared where it pointed at those installs; the attributed installs; every click on the link; the link row. The data disappears from Overview and per-link analytics. |
 | Delete a temporary link | The same two paths. |
 | "Delete expired" temporary links | Only the `temp_links` rows; clicks and installs stay. |
-| Delete an app | Its links fall back to the oldest remaining app; installs and clicks are untouched; its store notification URLs stop working. |
+| Delete an app | Its links fall back to the oldest remaining app; installs and clicks are untouched; its store notification URLs stop working; its [Apple ad reports](/guides/apple-ad-reports/#deleting) are deleted. |
 | Regenerate the API key | The old key stops working immediately. |
 | Erase a device or a customer | See [A request from one person](#a-request-from-one-person). |
 | Shorten the retention window (Settings → **Data retention**) | From the next daily run, the account's raw rows older than its window are anonymized or deleted, as the 400-day window does for every account. |
