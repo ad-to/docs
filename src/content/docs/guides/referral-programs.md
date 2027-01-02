@@ -138,7 +138,7 @@ The rules of step 5 compare the devices and networks of an install, and a websit
 
 `referral.fraud_flags` lists the rules that hit, and nothing else: there is no install to add flags of its own. `guaranteed` means only that the page named a tap AdTo recorded.
 
-**A flag changes nothing by itself.** The referral is recorded, and `referral.converted` goes out with the flags so your reward code can decide. A rule acts only when an app rejects on it: tick **Reject referral** for that rule under [Apps > Fraud rules](/dashboard/apps/#fraud-rules). The setting is read from the referral link's app, else from the website's app ([Settings > Websites](/dashboard/settings/#websites)), else from your oldest app.
+**A flag changes nothing by itself.** The referral is recorded, and `referral.converted` goes out with the flags so your reward code can decide. A rule acts only when an app rejects on it: tick **Reject referral** for that rule under [Apps > Fraud rules](/dashboard/apps/#fraud-rules). The setting is read from the referral link's app, else from the website's app ([Settings > Website > Websites](/dashboard/settings/#websites)), else from your oldest app.
 
 **A rejected referral** is stored as `rejected`, sends no `referral.converted` and is not counted, as in the app. The rest of the sign-up stays as it is: the customer, their `customer.identified` and the link's `signup` lead.
 

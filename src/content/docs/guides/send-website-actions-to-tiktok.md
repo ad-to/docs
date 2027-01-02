@@ -26,7 +26,7 @@ You need:
 
 - A TikTok ad account with a **pixel** (a web data source in [TikTok Events Manager](https://ads.tiktok.com/i18n/events_manager)).
 - The ad's destination set to an **AdTo link** that leads to a page on one of your listed websites, and the link bound to the app.
-- [adto.js](/sdk/web/) on that page, with the page's website listed in [**Settings > Websites**](/dashboard/settings/#websites).
+- [adto.js](/sdk/web/) on that page, with the page's website listed in [**Settings > Website > Websites**](/dashboard/settings/#websites).
 
 A test environment cannot be connected: its traffic is your own. It has no TikTok Events API card.
 
@@ -71,7 +71,7 @@ One exception: an app that was connected while the login was offered keeps its c
 A new connection sends nothing. The card lists what is still missing:
 
 1. **Pick a pixel**, if you connected without one.
-2. **Save the page.** **The page with the button or the form** is the https address of the page the visitor acts on. Its website must be on your list in Settings > Websites. Only actions reported from this page are sent, and TikTok is given this address without its query string.
+2. **Save the page.** **The page with the button or the form** is the https address of the page the visitor acts on. Its website must be on your list in Settings > Website > Websites. Only actions reported from this page are sent, and TikTok is given this address without its query string.
 3. **Report the action from that page**, with an id of its own:
 
    ```js
