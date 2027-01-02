@@ -95,8 +95,10 @@ Other clients take the same two values, the URL and the `Authorization` header, 
 | `get_attribution` | The verdict of one install, by `device_id` or `install_id`. |
 | `overview` | The Overview page numbers for the last N days: clicks, visitors, new installs (first installs and reinstalls after a long absence), the other reinstalls, conversion, revenue, leads, opens, referrals and free trials, each with the previous value and relative change up to the same UTC time, plus campaigns, sources, countries, devices and fraud flags. Trials come with their conversion rate and the number still running. Needs a sign-in or the account key. |
 | `attribution_quality` | Match sources and confidence per platform, referrer health, click-to-install latency, SDK versions, and how each fingerprint signal compared on installs a deterministic signal decided (`signal_check`). Needs a sign-in or the account key. |
-| `retention` | Day 1, 7 and 30 retention and weekly cohorts, optionally of one link, campaign or platform. Needs a sign-in or the account key. |
-| `analytics` | Clicks, new installs, reinstalls, opens, leads and revenue over a window, by day (by hour for `24h`), by one or two dimensions, or as totals, with filters that keep or drop values. Name `trials` in `event` for free trials and their conversion rate. The [analytics query](/api/admin-api/#analytics) as a tool; for a campaign use `ad_campaign`, such as `meta:Summer`. Leads count each person once, for the app's lead event; answers name it in `lead_definition`. Needs a sign-in or the account key. |
+| `retention` | Day 1, 7 and 30 retention and weekly cohorts, optionally of one link, campaign or platform. `campaign` is a campaign as the reports count it; `utm_campaign` and `link_campaign` read only that field of the tap. Needs a sign-in or the account key. |
+| `analytics` | Clicks, new installs, reinstalls, opens, leads and revenue over a window, by day (by hour for `24h`), by one or two dimensions, or as totals, with filters that keep or drop values. Name `trials` in `event` for free trials and their conversion rate. The [analytics query](/api/admin-api/#analytics) as a tool; for a campaign use `ad_campaign`, such as `meta:Summer`. Leads count each person once, for the app's lead event; answers name it in `lead_definition`. It counts people and names none: for who they are, use the next two. Needs a sign-in or the account key. |
+| `list_customers` | The customers who came from a campaign, a link or an ad platform, one row each, with their install, leads, purchases and revenue. `contact` is `full`, `masked` or `none`. Takes the filters of [`GET /api/v1/customers`](/api/customers/). Requires member or owner sign-in or the account key. |
+| `list_installs` | The installs of a campaign, a link or a platform where nobody signed in, or the others too with `has_customer`. Takes the filters of [`GET /api/v1/installs`](/api/customers/). Requires member or owner sign-in or the account key. |
 | `list_saved_reports` | The saved reports of the dashboard: id, name, what each compares, metrics, filters and period. A sign-in sees what you see in the dashboard; the account key sees only the reports shared with the team. Needs a sign-in or the account key. |
 | `run_saved_report` | The numbers of one saved report, as the dashboard shows them: totals, table, chart or breakdown. You can ask for another period for one run; the saved report does not change. Needs a sign-in or the account key; the account key runs only reports shared with the team. |
 | `list_apps` | The username and `environment` (`live` or `test`) of the account connected, and its apps with their store and platform identifiers and the [Play campaign switch](/links/play-console-campaigns/) as a boolean, without secrets. Needs a sign-in or the account key. |
@@ -112,7 +114,15 @@ The `attribution_quality` numbers can be up to a minute old. The `retention` too
 
 To compare clicks with the previous week, call `analytics` with `{"event":"clicks","interval":"7d","compare":"previous"}`. Each row includes `previous.clicks`. The [analytics query](/api/admin-api/#the-analytics-query) returns the earlier dates and retention flag in `window.previous`.
 
-The link and attribution tools call the matching `/api/v1` route with your key, so validation, scopes and rate limits are the same as for curl. A failed call comes back as a tool error whose text starts with the API's error code, for example `conflict: Slug already exists`, and carries the full API error body.
+To see who came from a campaign, ask for it by name:
+
+```text
+Which users came from our "Summer sale" campaign last month, and which of them bought something?
+```
+
+The assistant calls `list_customers`, then `list_installs` for the installs where nobody signed in. When nothing comes back, the answer says where the campaign's name is stored, so the assistant can ask again. Results with contact details go to the assistant you use.
+
+The link, attribution, customer and install tools call the matching `/api/v1` route with your key, so validation, scopes and rate limits are the same as for curl. A failed call comes back as a tool error whose text starts with the API's error code, for example `conflict: Slug already exists`, and carries the full API error body.
 
 ## Set up in one sitting
 
