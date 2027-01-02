@@ -35,12 +35,12 @@ A row passes when it fits all the filters you send.
 | `tz` | The time zone of those days, such as `Europe/Berlin`. Default `UTC`. |
 | `kind` | `all` (default): every install, updates of an app that was there before AdTo included. `counted`: without those updates. `new`: only what the reports count as installs. |
 | `purchased` | `true` or `false`: with or without a paid purchase, of the customer or on the install. |
-| `contact` | Customers only. `full` (default), `masked` (`a****@example.com`, the last 3 digits of the phone) or `none`. |
+| `contact` | Customers only. `full` (default), `masked` (`a****@example.com`, the last 3 digits of the phone) or `none`. A `customer_id` that is an email address is masked too, unless this is `full`. |
 | `has_customer` | Installs only. `false` (default): nobody signed in. `true`: somebody did. `any`: both. |
 | `limit` | Rows a page, 1 to 200. Default 50. |
 | `cursor` | `next_cursor` of the previous page, with the same filters. |
 
-Listing customers needs at least one of `campaign`, `utm_campaign`, `link_campaign`, `link` and `ad_platform`. A parameter the route does not know answers `400`.
+Listing customers needs at least one of `campaign`, `utm_campaign`, `link_campaign`, `link` and `ad_platform`. A parameter the route does not know answers `400`, and a blank value counts as not given.
 
 ## The answer
 
@@ -85,7 +85,7 @@ Listing customers needs at least one of `campaign`, `utm_campaign`, `link_campai
 - `campaign_source` says what named the campaign: the ad `network`, the tap's `utm_campaign`, or the link's own campaign (`link_campaign`).
 - A customer known only from your [website](/dashboard/customers/#customers-known-only-from-your-website) has `platform` `web`, no install, and `web_signup_at`. `summary.website_only` counts them.
 - `revenue` is net of refunds, in `currency`.
-- An install row has `device_id`, `device_model` and `os_version` instead of the contact details, and `customer_ids` when `has_customer` is `true` or `any`.
+- An install row has `device_id`, `device_model` and `os_version` instead of the contact details, and `customer_ids` when `has_customer` is `true` or `any`. In `customer_ids`, an email address is always masked.
 - `summary` comes with the first page and covers everything the filters leave, not this page alone: `customers`, and `installs` with `with_customer`, `without_customer` and `by_kind`. For customers, the counts of installs are left out with `purchased`.
 
 ## When nothing comes back
@@ -103,3 +103,14 @@ An empty first page has a `hint`. Its `message` says why, and `found` where the 
 ```
 
 Ask again with `campaign` set to the `ad_campaign` value, or with the filter of that field.
+
+## When two campaigns have the same name
+
+A name that two campaigns have or had lists only what is tagged with the name itself, as in the reports: it could be either campaign's. What is tagged with a campaign's ID is under that ID. The first page then has a `hint` whose `ad_campaigns` are the values to ask for, one request each:
+
+```json
+{
+  "message": "2 campaigns have or had the name Summer sale, and only what is tagged with the name itself counts under it. …",
+  "ad_campaigns": ["meta:120211", "meta:120212"]
+}
+```
