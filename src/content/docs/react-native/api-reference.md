@@ -53,7 +53,7 @@ type AdtoConfig = {
 | `pasteboard` | A copied AdTo link that names a click, read once at first launch | None (no required-reason API); iOS 16+ shows the paste alert | None; Android 12+ shows the clipboard notice |
 | `oemReferrers` | The Huawei, Samsung, Xiaomi and vivo store referrers (Android) | Not applicable | None of its own |
 | `appleSearchAdsToken` | The AdServices attribution token (iOS 14.3+), on by default; no IDFA, no prompt. Off with the Apple Ads switch in the dashboard ([Integrations → Apple Ads](/dashboard/apps/#apple-ads)) or a `collect` set without it | Advertising Data (analytics and developer advertising, linked, not tracking) | Not applicable |
-| `adId` | The id from `advertisingIdProvider` | Device ID used for tracking; the ATT prompt | Advertising ID; the `AD_ID` permission |
+| `adId` | The id from `advertisingIdProvider` | Device ID, linked to the user and used for tracking; the ATT prompt | Advertising ID; the `AD_ID` permission |
 
 Without `collect`: the device tier on, the Apple Ads token as set on the dashboard under [Integrations → Apple Ads](/dashboard/apps/#apple-ads) (else on), the pasteboard and OEM referrers as set on the Apps page (else the pasteboard on iOS only, OEM referrers on), the advertising id only with a provider.
 
