@@ -5,7 +5,7 @@ sidebar:
   order: 10
 ---
 
-This is the public API of `app.adto:adto-android` `1.0.0-beta.1`. It is a beta, so it can still change. The guide is on [Android (Kotlin and Java)](/android/).
+This is the public API of `app.adto:adto-android` `1.0.0-beta.2`. It is a beta, so it can still change. The guide is on [Android (Kotlin and Java)](/android/).
 
 Everything is in the package `app.adto`. Signatures are in Kotlin. In Java, read a property `name` with `getName()`, or `isName()` when the name starts with `is`, and use the callback forms in place of `suspend` functions. Every enum has `values()` and `valueOf(String)`, and in Kotlin `entries`. The classes that the SDK gives back have no public constructor to use: `AdtoConfig`, `AdtoUser`, `AdtoConversion` and `AdtoLinkRequest` are made with their `Builder`.
 

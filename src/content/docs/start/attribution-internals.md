@@ -178,7 +178,7 @@ When the ladder and the fingerprint found nothing to credit or route, a reinstal
 
 ### 5. After the insert
 
-The row and, when `ad_id` was sent, an `ad_identifiers` row are written in one batch. Then, in `waitUntil`: the Apple Search Ads round-trip when `asa_token` was sent (three attempts five seconds apart, stopping at the first `5xx` or network error; `invalid` on 400; `pending` otherwise, for the cron), and the `app.installed` webhook event for the app the verdict concerns. The response is the verdict. `apple_search_ads` is always present (null when no token was ever sent); `link` is present only for a permanent link, a temporary-link match has `username` and `slug` with `custom_params` null.
+The row and, when `ad_id` was sent, an `ad_identifiers` row are written in one batch. Then, in `waitUntil`: the Apple Search Ads round-trip when AdTo accepted `asa_token` (three attempts five seconds apart, stopping at the first `5xx` or network error; `invalid` on 400; `pending` otherwise, for the cron), and the `app.installed` webhook event for the app the verdict concerns. The response is the verdict. `apple_search_ads` is always present (null when AdTo accepted no token); `link` is present only for a permanent link, a temporary-link match has `username` and `slug` with `custom_params` null.
 
 ## The stored explanation
 
@@ -237,11 +237,11 @@ Then, in order:
 6. A pasted link or Meta referrer older than the deterministic window: its flag (`stale_clipboard` / `stale_meta`) is merged, `claim: "rejected"`, `claim_reason: "stale_click"`.
 7. Otherwise the deterministic click wins over whatever the fingerprint had guessed (the old click is released by no longer being referenced) and over organic: `matched = 1`, `match_source`, `referrer_source`, `match_confidence = 'guaranteed'` (`'high'` for a synthesized click), `routing_click_id = NULL`, `claimed_at = now`. The install is judged again against the new tap: the install and click rules run afresh (flags about the released tap go), the ladder's own flags (`stale_*`, `click_reuse`) stay, `match_details.fraud_checks` is rewritten and `blocked_by` recomputed; a blocked rule that hits again withholds the credit as above. The webhook fires with `app.install_updated`. Response: `claim: "upgraded"`.
 
-An `asa_token` on a claim restarts the Apple round-trip unless the row is already `resolved` or `no_attribution`; `invalid` and `expired` rows accept a new token.
+With Apple Ads on, an `asa_token` on a claim restarts the Apple round-trip unless the row is already `resolved` or `no_attribution`; `invalid` and `expired` rows accept a new token.
 
 ## Apple Search Ads
 
-Independent of the click ladder: the SDK sends the AdServices token, the server exchanges it with Apple and stores the result on the install (`asa_status`, `asa_attribution`). An attributed resolution re-fires the webhook. Statuses, retries and the 24-hour expiry are on [Scheduled jobs and retention](/guides/scheduled-jobs-and-retention/); the SDK side is on [Deterministic attribution](/sdk/deterministic-attribution/).
+When the [Apple Ads switch](/dashboard/apps/#apple-ads) is off, AdTo ignores the AdServices token on installs and claims. Otherwise, independently of the click ladder, the server exchanges the token with Apple and stores the result on the install (`asa_status`, `asa_attribution`). An attributed resolution re-fires the webhook. Statuses, retries and the 24-hour expiry are on [Scheduled jobs and retention](/guides/scheduled-jobs-and-retention/); the SDK side is on [Deterministic attribution](/sdk/deterministic-attribution/).
 
 ## What the SDK keeps on the device
 

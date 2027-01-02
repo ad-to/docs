@@ -9,7 +9,7 @@ sidebar:
 
 ## Requirements
 
-- Expo SDK 57 or 58, or React Native 0.86 to 0.88 with [Expo modules](https://docs.expo.dev/bare/installing-expo-modules/) (`npx install-expo-modules` in a bare app). The package does not enforce this: its peer dependencies (`expo`, `react` and `react-native`) are `*`, so an older version installs without a warning, and the range above is the tested one.
+- Expo SDK 57 to 59, or React Native 0.86 to 0.89 with [Expo modules](https://docs.expo.dev/bare/installing-expo-modules/) (`npx install-expo-modules` in a bare app). The package does not enforce this: its peer dependencies (`expo`, `react` and `react-native`) are `*`, so an older version installs without a warning, and the range above is the tested one. New apps on Expo SDK 59 or later build iOS with Swift Package Manager, which needs react-native-adto 1.3.0 or later.
 - iOS 16.4 or newer, Android 7 (API 24) or newer.
 - A development build. The SDK has native code: in Expo Go it delivers links but registers no install and keeps nothing between launches, and says so in its debug log.
 - An SDK key (`adto_pub_…`) from the dashboard's Settings, SDK keys. Never ship the account key: it can delete links.
@@ -20,7 +20,7 @@ sidebar:
 npx expo install react-native-adto
 ```
 
-Updating an app to 1.2.0 needs a new native build, not only a JavaScript (OTA) update: part of the [consent](#consent) fix is in the Swift and Kotlin code.
+Updating an app to 1.3.0 needs a new native build, not only a JavaScript (OTA) update. The iOS privacy manifest, the Android store referrer fixes and part of the language fix are in the native code.
 
 `react-native-adto` 1.1.0 adds `iosRedirectUrl` and `androidRedirectUrl` to `AdtoLinkFields`, `AdtoLink` and `AdtoRoutingRule`. Use them for [phones without the app](/api/links/#without-the-app). The deprecated `redirectUrl` still sends `redirect_url` for any platform you omit. AdTo always returns `null` for `redirectUrl` on links and rules. The next major SDK version will remove it.
 
@@ -65,7 +65,7 @@ After installing the package, install the iOS pods: `npx pod-install` (or `cd io
 import { Platform } from 'react-native';
 import Adto from 'react-native-adto';
 
-// Subscribe first: the link that opened the app arrives during initialize.
+// Subscribe first, so the link that opened the app is not missed.
 Adto.onLinkClick((click) => {
   // Route on adto_deeplink when the URL carries one, else on the link's path for this platform.
   const link = click.linkResolution;
@@ -84,11 +84,19 @@ The SDK defaults to `https://api.adto.app` and links on `{username}.adto.app`. `
 
 For an AdTo link tapped inside the app (a chat message, a push), `Adto.handleUrl(url)` routes it the same way and reports it as an open, not a click. `getInitialLink()` returns the cold-start link.
 
+Since 1.3.0:
+
+- **Links arrive in the order they were opened.** A link from `handleUrl` waits its turn too, but `handleUrl` itself returns as soon as its own link is ready.
+- **A link waits up to about 4 seconds for its details.** Then it reaches `onLinkClick` with `linkResolution` null. Use `clickParams?.deepLink` or the `slug` to choose a screen, or open a default one. Before, a link could wait 30 seconds.
+- **`initialize()` does not wait for the details of the link that opened the app.** It can resolve before that link reaches `onLinkClick`, so don't take its end as a sign that no link came.
+- **A link that arrives while the SDK starts** is delivered after the one that opened the app. Before, it was lost. React Native itself can still drop a second link that comes before your app's JavaScript listens for links, usually within the first second of a cold start.
+- **The first launch** waits up to 2.5 seconds for the app's settings before it handles the link and registers the install. Before, it waited 1.5 seconds.
+
 Since 1.2.0, the link that opened the app also reaches a first `onLinkClick` listener that subscribes late: it waits up to 60 seconds, and a newer tap takes its place. Route from the listener or from `getInitialLink()`, not both, or the app can open the same screen twice.
 
 ## Deferred deep links and attribution
 
-On the first launch `initialize` registers the install, once per install, with an idempotency key it keeps until the server answers; a failure is retried on later launches with the same key. It reads the deterministic signals first: the Google Play, Huawei, Samsung, Xiaomi and vivo install referrers on Android, a copied AdTo link on iOS, Meta's on-device referrer when the app has a Facebook App ID, and the Apple Search Ads token when `collect` names it. The verdict arrives on `onAppInstalled`:
+On the first launch `initialize` registers the install, once per install, with an idempotency key it keeps until the server answers; a failure is retried on later launches with the same key. It reads the deterministic signals first: the Google Play, Huawei, Samsung, Xiaomi and vivo install referrers on Android, a copied AdTo link on iOS, Meta's on-device referrer when the app has a Facebook App ID, and the [Apple Search Ads token](/dashboard/apps/#apple-ads) on iOS. Since 1.3.0, Apple Ads follows the dashboard by default and starts on, for new installs only. Older SDKs and builds that set `collect` need `appleSearchAdsToken` in the list. The verdict arrives on `onAppInstalled`:
 
 ```ts
 Adto.onAppInstalled((verdict) => {
@@ -115,6 +123,21 @@ await Adto.trackEvent('level_up', { level: 3 });
 `identify` follows the Flutter SDK's rules: pass `name`, `email` and `phone` whenever the app has them, leave out the ones it does not (never a placeholder such as `"N/A"`; `user.phone ?? undefined` when the app's field can be `null`), and call it after sign-up, after every sign-in and at launch when a session is restored (an identical call is skipped). Since 1.2.0 it also takes `gender`, `'female'` or `'male'` (any other value is not sent), and `signInMethod`, how the user signed up or signed in: `'email'` (email and password), `'google'`, `'apple'`, `'facebook'`, `'github'`, `'phone'`, `'guest'` or `'other'`. Leave `signInMethod` out when the app does not know it, as when it restores a session at launch.
 
 Events wait in a durable queue on the device and go out in batches of up to 100, at 20 events or every 30 seconds; each carries the customer id, the link that last opened the app and a `client_event_id`, so a resent batch is stored once. Conversions take the store transaction fields described on [Revenue](/sdk/revenue/), including a StoreKit 2 `appStoreJws`. The rules are the Flutter SDK's; see [Events](/sdk/events/).
+
+```ts
+await Adto.flush();  // send what is queued now
+await Adto.logout(); // forget the customer, then send what is queued
+```
+
+Since 1.3.0:
+
+- **`logout()` forgets the customer at once**, so an event you track right after it has none, even if you did not await it. Events already queued keep theirs.
+- **`flush()`, `logout()` and `dispose()` wait for a send that is already on its way.** On a very slow network this can take over a minute, so don't keep your sign-out screen waiting for `logout()`.
+- **After a failed send**, new events wait for the next 30-second send. `flush()` still sends at once.
+- **A Wi-Fi sign-in page** that answers in place of AdTo no longer loses events. They stay queued for the next send.
+- **A `revenue` that is `NaN` or infinite**, such as a price that did not parse, tracks nothing. With debug logging on, the SDK prints a warning. Before, the purchase was sent without an amount.
+
+On an account with several apps, a link from `createLink` or `createReferralLink` belongs to the app that makes it since 1.3.0, when the dashboard has its package name or bundle ID. Otherwise, and in older versions, it goes to your oldest app. An `appId` in `createLink` always wins.
 
 ### Screen views
 
@@ -169,7 +192,7 @@ try {
 }
 ```
 
-`setEnabled(false)` rejects when the choice could not be saved or the queued events could not be cleared. Collection stays off, and `setEnabled(true)` rejects too until `setEnabled(false)` succeeds. A rejected answer holds only while the app runs: if the opt-out was not saved, the next launch reads the previous choice again, and after a saved yes it collects and sends what is queued. So call `setEnabled` until it succeeds, and if you use a consent manager, call it at every start-up with the answer it holds.
+`setEnabled(false)` rejects when the choice could not be saved or the queued events could not be cleared. Collection stays off, and `setEnabled(true)` rejects too until `setEnabled(false)` succeeds. A rejected answer holds only while the app runs: if the opt-out was not saved, the next launch reads the previous choice again, and after a saved yes it collects. Since 1.3.0 the queued events are cleared even when the opt-out could not be saved. So call `setEnabled` until it succeeds, and if you use a consent manager, call it at every start-up with the answer it holds.
 
 If the saved choice cannot be read, the SDK sends nothing until it can read it, or until the app calls `setEnabled`. A damaged file that names no choice stays off until `setEnabled` is called. The [API reference](/react-native/api-reference/#events) has every case.
 
@@ -191,6 +214,6 @@ const report = await Adto.diagnostics();
 
 The same as the Flutter SDK, under the same switches, named in `AdtoConfig.collect`: `deviceTier`, `pasteboard`, `oemReferrers`, `appleSearchAdsToken` and `adId`. The store disclosures each triggers are in the [API reference](/react-native/api-reference/#adtoconfig) and on [Device data and privacy](/sdk/device-data-and-privacy/). The SDK never reads an advertising id; an app that wants one on the install passes `advertisingIdProvider`. The iOS privacy manifest is bundled, and every request is signed with the SDK key.
 
-## Differences from the Flutter SDK
+## Coming from the Flutter SDK
 
-The behaviour is the same, except for the Android [store referrers](/links/app-stores-and-oem-routing/#how-the-sdk-reads-the-referrer-back). react-native-adto 1.2.0 never reads Samsung Galaxy Store's, can lose Xiaomi GetApps' in a release build with R8 on (the default in Expo SDK 58), and among several referrers takes the one whose install began last. The shape is JavaScript's. Methods take option objects (`createLink({ slug, target })`), listeners return a subscription with `remove()`, times are `Date` objects and absent values `null`, `collect` is an array, and the referrer wait is `installReferrerTimeoutMs`. The paste button is a component, and React Navigation and Expo Router tracking is `trackNavigation` instead of a navigator observer.
+Version 1.3.0 follows the same rules as flutter_adto 1.5.3, but its API has the shape of JavaScript. Methods take option objects (`createLink({ slug, target })`), listeners return a subscription with `remove()`, times are `Date` objects and absent values `null`, `collect` is an array, and the referrer wait is `installReferrerTimeoutMs`. The paste button is a component, and React Navigation and Expo Router tracking is `trackNavigation` instead of a navigator observer. After `dispose()` you can call `initialize()` again, which the Flutter SDK does not allow.

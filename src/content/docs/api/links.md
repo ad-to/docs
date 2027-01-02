@@ -131,7 +131,8 @@ With **iOS tap-to-store** on, the [tap-to-store page](/links/how-a-tap-is-routed
 | `name` | string | no | Trimmed; at most 200 characters; no control characters. `""` stores `null`. |
 | `group_ids` | array of strings | no | Up to 50 of your [link group](#link-groups) ids. An id that is not one of yours answers `400 Unknown group_id: …`. On update it replaces the link's groups; `[]` or `null` takes the link out of every group, and leaving it out keeps them. |
 | `target` | string or null | no | An http(s) URL. `null`, `""` or absent stores `null` (inherit the app's fallback URL). |
-| `app_id` | string | no | The id of one of your apps. Default: your oldest app, or `null` when the account has no app yet. |
+| `app_id` | string | no | The id of one of your apps. Default: the app named by `package_name`, else your oldest app, or `null` when the account has no app yet. |
+| `package_name`, `platform` | string | no | The Android package or iOS bundle ID of the app that makes the link, and `ios` or `android`. Used only without `app_id`. The Flutter SDK sends both since 1.5.3, the React Native SDK since 1.3.0, and so do the iOS and Android SDKs. |
 | `metadata` | JSON object | no | Your own key-value data. `null` or `""` stores `null`; any other non-object value (a string, number, boolean or array) answers `400 {"error": {"code": "invalid_request", "message": "metadata must be a JSON object"}}`. |
 | `og_title`, `og_description` | string | no | Trimmed; at most 150 characters each. `""` stores `null`. |
 | `og_image_url` | string | no | An http(s) URL. `""` stores `null`. |

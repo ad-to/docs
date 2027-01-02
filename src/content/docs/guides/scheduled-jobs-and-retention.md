@@ -19,9 +19,9 @@ The code branches on the expression: `* * * * *` runs the webhook retries, the M
 
 `retryPendingAsaTokens` in `apps/worker/src/asa.ts`:
 
-1. Selects up to 100 installs with `asa_status = 'pending'` and a non-null `asa_token`, oldest `asa_token_at` first (index `idx_installs_asa_pending`).
-2. For each one, if the token arrived more than 24 hours ago (`ASA_TOKEN_TTL_MS`), the row is settled as `expired` without calling Apple. Apple answers 404 forever for such tokens.
-3. Otherwise it makes exactly one `POST https://api-adservices.apple.com/api/v1/` with the token as a `text/plain` body and increments `asa_attempts`:
+1. Expires all pending tokens older than 24 hours without calling Apple. The partial index `idx_installs_asa_pending` covers pending installs.
+2. Takes up to 400 remaining tokens, least recently updated first. This gives newer installs a turn even if Apple keeps returning 404 for the same tokens. It leaves out a token that arrived in the last minute and has no attempt yet, because the install's own attempts may still be running.
+3. Processes up to five installs at once. If the app has turned Apple Ads off, the job clears the token and pending status without calling Apple. Otherwise it allows five seconds for one `POST https://api-adservices.apple.com/api/v1/` with the token as a `text/plain` body and increments `asa_attempts`:
    - `200` with `attribution: true`: status `resolved`, Apple's record stored in `asa_attribution` (snake_case: `campaign_id`, `ad_group_id`, `keyword_id`, `ad_id`, `conversion_type`, `claim_type`, `click_date`, `impression_date`, `country_or_region`, `supply_placement`), and `app.install_updated` goes to the webhooks that take the install's app.
    - `200` with `attribution: false`: status `no_attribution`.
    - `400`: status `invalid`.
@@ -29,7 +29,7 @@ The code branches on the expression: `* * * * *` runs the webhook retries, the M
    - `5xx`, a network error or a malformed body: stays `pending`.
 4. Whenever a status is settled, `asa_resolved_at` is set and `asa_token` is nulled: the token is a one-time credential and is never kept.
 
-More than 100 pending tokens are spread over successive passes. The three inline attempts the install request itself makes, five seconds apart, are described on [Attribution internals](/start/attribution-internals/).
+An install or claim can also make [up to three attempts](/api/clicks-and-installs/#apple-search-ads) in the background, five seconds apart.
 
 ## Daily rollups (both triggers)
 

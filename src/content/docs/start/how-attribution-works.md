@@ -30,7 +30,7 @@ On the first launch the SDK registers the install once (an idempotent `install_a
 - the pasteboard, on iOS by default (`AdtoCollection.pasteboard`), only when it holds a URL and only if that URL is an AdTo link for this deployment;
 - Meta's on-device install referrer on Android, when the app has a Facebook App ID (`AdtoConfig.fbAppId`, else the one saved in the dashboard under Integrations → Meta);
 - the device tier (model, OS, language, screen, text size and Increase Contrast (iOS only), dark mode, Reduce Motion, connectivity, carrier), on by default, which the fingerprint needs;
-- the Apple Search Ads token when `collect` names `appleSearchAdsToken`.
+- the [Apple Search Ads token](/dashboard/apps/#apple-ads) on iOS, on by default for new installs since flutter_adto 1.5.3, react-native-adto 1.3.0 and the iOS SDK 1.0.0-beta.2.
 
 A signal that arrives later, in the same process or on a later launch, is sent as a claim. See [Late claims](#late-claims) below.
 
@@ -167,7 +167,7 @@ Every install is checked against explainable fraud rules: an emulator, a tap too
 
 ## Apple Search Ads
 
-Apple Search Ads is a separate signal and never changes `matched`. When `collect` names `appleSearchAdsToken`, the SDK sends Apple's AdServices token with the install (or with a later claim). The server exchanges it with Apple: three attempts 5 seconds apart during the request, then one attempt per cron run, until the token's 24-hour lifetime ends. The verdict's `apple_search_ads` object reports the status:
+Apple Search Ads is a separate signal and never changes `matched`. With the [Apple Ads switch](/dashboard/apps/#apple-ads) on, AdTo can use Apple's AdServices token with the install (or with a later claim). Older SDKs and builds with an explicit `collect` list need `appleSearchAdsToken` in it. AdTo asks Apple in the background and can [retry for up to 24 hours](/api/clicks-and-installs/#apple-search-ads). The verdict's `apple_search_ads` object reports the status:
 
 | Status | Meaning |
 |---|---|
@@ -176,9 +176,8 @@ Apple Search Ads is a separate signal and never changes `matched`. When `collect
 | `no_attribution` | Apple found no record |
 | `invalid` | Apple rejected the token |
 | `expired` | 24 hours passed without an answer |
-| `failed` | No token was present when the lookup ran |
 
-The field is always present on the verdict and is `null` until a token was ever sent. The Overview's Apple Search Ads card appears once the window contains a result.
+The field is always present on the verdict and is `null` until AdTo accepts a token. The Overview's Apple Search Ads card appears once the window contains a result.
 
 ## Where you see the verdict
 

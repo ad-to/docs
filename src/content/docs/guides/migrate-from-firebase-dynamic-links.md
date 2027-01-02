@@ -191,7 +191,7 @@ const unsubscribe = dynamicLinks().onLink((data) => open(data.url));
 import { Platform } from 'react-native';
 import Adto from 'react-native-adto';
 
-// Subscribe first: the link that opened the app arrives during initialize.
+// Subscribe first, so the link that opened the app is not missed.
 Adto.onLinkClick((click) => {
   if (click.error) return;
   const link = click.linkResolution;

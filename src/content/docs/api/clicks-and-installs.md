@@ -145,7 +145,7 @@ Epoch values must fall between 1970 and 2100, otherwise they become `null`.
 5. **Link check.** A matched click whose link no longer exists makes the install organic.
 6. **Fraud rules.** The flags below are evaluated and stored, with what each rule compared. When the app the verdict concerns (the credited or routed link's app, else the install's own app, else the oldest) blocks a rule that hit (`fraud_block_rules`), a credited install's `matched` becomes `0`; `matched_click_id`, `matched_slug`, `match_source`, `referrer_source` and `match_confidence` stay as evidence, the click stays consumed, and the rule is recorded in `blocked_by`. A blocked `stale_clipboard` or `stale_meta` drops the stale routing instead.
 7. **Insert.** The row is written together with any synthesized click and the ad identifier. If two retries with the same `install_attempt_id` race, the unique index lets one in and the other receives the winner's verdict with `"replayed": true`.
-8. **Apple Search Ads.** A token starts its round-trip with Apple after the response is sent, so the verdict's `network` reads `pending` until Apple answers (see [Ad networks](#ad-networks)).
+8. **Apple Search Ads.** An accepted token starts its round-trip with Apple after the response is sent, so the verdict's `network` reads `pending` until Apple answers (see [Ad networks](#ad-networks)).
 9. **Webhook.** `app.installed` goes to the webhooks that take the app the verdict concerns, after the response. See [Webhooks](/api/webhooks/).
 
 ### A withheld install on the wire
@@ -204,7 +204,7 @@ When a blocked rule withholds the credit, the response has `"matched": false`, `
 | `counted_as` | string | always | What the install counts as in the reports: `install` (a device new to the app, or a [reinstall after a long absence](/start/how-attribution-works/#a-reinstall-after-a-long-absence-counts-as-a-new-install), where `is_reinstall` stays `true`), `reinstall` or `update` (an existing user's first launch of a build with the SDK). A [new user reported after an app update](/start/how-attribution-works/#a-new-user-reported-after-an-app-update) is `install`. |
 | `install_state` | string or null | always | What the SDK reported. |
 | `routing` | object or null | always | Where to route the user. Present when matched (mirrors the attribution, `confidence` equals `match_confidence`) and when the fingerprint ended at `medium` (`confidence: "medium"`, `matched` stays `false`: route the user, credit nobody). `null` otherwise. Fields: `username`, `slug`, `deep_link`, `click_params`, `confidence`, `clicked_at`. |
-| `apple_search_ads` | object or null | always | `null` when no token was ever sent. See below. |
+| `apple_search_ads` | object or null | always | `null` when AdTo accepted no token. See below. |
 | `network` | object or null | always | Which ad network has the install; `null` while no network was asked. See [Ad networks](#ad-networks). |
 | `install_id` | string | always | The install row's id. Keep it: claims, events and the attribution pull use it. |
 | `replayed` | `true` | on replays | The verdict was stored earlier; this request wrote nothing. |
@@ -260,7 +260,7 @@ Every call refreshes telemetry first: non-null signal fields overwrite the store
 
 Claims never run the fingerprint: a claim with no deterministic signal is `rejected / no_signal` even when a fingerprint candidate exists.
 
-An `asa_token` on a claim is accepted unless the row's status is already `resolved` or `no_attribution`; it sets the status back to `pending` with zero attempts and starts the round-trip, including on `unchanged` and `rejected` claims.
+With Apple Ads enabled, an `asa_token` on a claim is accepted unless the row's status is already `resolved` or `no_attribution`; it sets the status back to `pending` with zero attempts and starts the round-trip, including on `unchanged` and `rejected` claims.
 
 ```bash title="A referrer that arrived on the third launch"
 adto POST /api/v1/app-installs/3d2b6c1e-8f0a-4b7c-9d2e-5a6b7c8d9e0f/claim '{
@@ -318,7 +318,9 @@ A report sent with an SDK key is held to the [rate limit](/api/overview/#rate-li
 
 ## Apple Search Ads
 
-`asa_token` is exchanged server-side with Apple's attribution API. The result is provenance only: it never changes `matched`, which is about AdTo links. Whether Apple Ads has the install is in `network` ([Ad networks](#ad-networks)). See [Deterministic attribution](/sdk/deterministic-attribution/) for the SDK side.
+The [Apple Ads switch](/dashboard/apps/#apple-ads) defaults to on. AdTo checks the install’s app on both routes, using the stored package on a claim. An unknown or missing package uses the account’s oldest app with an iOS bundle ID, or the only app on a one-app account. An Android app with the same ID never decides. When off, both routes return their usual success and ignore `asa_token`. AdTo stores no token, leaves `asa_status` null for a new install and makes no call to Apple. This also applies when `collect` explicitly requests the token or a first launch has no [SDK settings](/api/apps/#sdk-settings) yet.
+
+An accepted `asa_token` is exchanged server-side with Apple's attribution API. The result is provenance only: it never changes `matched`, which is about AdTo links. Whether Apple Ads has the install is in `network` ([Ad networks](#ad-networks)). See [Deterministic attribution](/sdk/deterministic-attribution/) for the SDK side.
 
 | `status` | Meaning |
 |---|---|
@@ -327,27 +329,26 @@ A report sent with an SDK key is held to the [rate limit](/api/overview/#rate-li
 | `no_attribution` | Apple answered `attribution: false` (no record, or an age or gender targeted ad group). Record fields are `null`. No webhook. |
 | `invalid` | Apple answered HTTP 400: the token is malformed. Not retried. |
 | `expired` | More than 24 hours passed since the token reached the server. Marked without calling Apple. |
-| `failed` | No token was available when the server tried to resolve. |
 
 How the round-trip runs:
 
 - The install or claim response answers before Apple does, with `"status": "pending"`.
-- Inline, after the response: up to 3 attempts, 5 seconds apart (`ASA_RETRY_DELAY_MS`). HTTP 200 settles the row as `resolved` or `no_attribution`; 400 settles it as `invalid`; 404 (token minted too recently) is retried on the next attempt; a 5xx, a network error or a malformed body stops the inline attempts at once and leaves the row `pending`.
-- Both scheduled jobs (hourly at :07 and daily at 03:17 UTC) take up to 100 pending tokens, oldest first, and make one attempt each. Tokens older than 24 hours are marked `expired` without a call. See [Scheduled jobs and retention](/guides/scheduled-jobs-and-retention/).
+- Inline, after the response: up to 3 attempts, 5 seconds apart (`ASA_RETRY_DELAY_MS`). Each request times out after 5 seconds. HTTP 200 settles the row as `resolved` or `no_attribution`; 400 settles it as `invalid`; 404 (token minted too recently) is retried on the next attempt; a 5xx, a network error or a malformed body stops the inline attempts at once and leaves the row `pending`.
+- Both scheduled jobs (hourly at :07 and daily at 03:17 UTC) take up to 400 pending tokens, least recently updated first, five at a time, and make one attempt each. Tokens older than 24 hours are marked `expired` without a call. See [Scheduled jobs and retention](/guides/scheduled-jobs-and-retention/).
 - Settling clears the token from the row; `asa_attempts` keeps the count.
-- Only `resolved` and `no_attribution` are final: a later token on a `pending`, `invalid`, `expired` or `failed` row restarts the process; a later token on a settled row is ignored.
+- Only `resolved` and `no_attribution` are final: a later token on a `pending`, `invalid` or `expired` row restarts the process; a later token on a settled row is ignored.
 
 ## Ad networks
 
 `network` on the verdict says which ad network has the install, in one shape for every network. Two networks are asked:
 
-- **Apple Ads**, when the SDK sends `asa_token` (iOS).
+- **Apple Ads**, when AdTo accepts `asa_token` (iOS).
 - **Meta**, when the app's [Meta key](/dashboard/apps/#meta-ads) opened the ad Meta encrypts into the Google Play install referrer (Android). Meta's answer is there as soon as the referrer is, so it is never `pending`: with the install, or with the late claim that first brings the referrer (the SDK sends one when it reads the referrer after registering), which then sends `app.install_updated`.
 
 | `network` | When |
 |---|---|
-| `null` | No network was asked about the install: the SDK sent no Apple Search Ads token, and no Meta ad was opened from the referrer. |
-| `{"status": "pending", "touch": null}` | A network was asked and has not answered. The install response reads this whenever it carried a token, since Apple is asked after the response is sent: [`GET /api/v1/attribution`](/api/events-and-attribution/#get-apiv1attribution) and the `app.install_updated` webhook bring the answer. |
+| `null` | No network was asked about the install: AdTo accepted no Apple Search Ads token, and no Meta ad was opened from the referrer. |
+| `{"status": "pending", "touch": null}` | A network was asked and has not answered. The install response reads this whenever AdTo accepted its token, since Apple is asked after the response is sent: [`GET /api/v1/attribution`](/api/events-and-attribution/#get-apiv1attribution) and the `app.install_updated` webhook bring the answer. |
 | `{"status": "resolved", "touch": null}` | Every network asked has answered and none has the install: an AdTo link has it, or nobody does. |
 | `{"status": "resolved", "touch": {…}}` | A network has the install. `touch` is the ad behind it. |
 

@@ -11,7 +11,7 @@ This guide takes an Expo app from nothing to an AdTo link that opens it, and to 
 
 You need:
 
-- Expo SDK 57 or 58. The package does not enforce this: its peer dependency on `expo` is `*`, so an older SDK installs it without a warning, and the range above is the tested one.
+- Expo SDK 57 to 59. The package does not enforce this: its peer dependency on `expo` is `*`, so an older SDK installs it without a warning, and the range above is the tested one. New apps on Expo SDK 59 or later build iOS with Swift Package Manager, which needs react-native-adto 1.3.0 or later.
 - iOS 16.4 or newer, Android 7 (API 24) or newer.
 - An AdTo account, and its **SDK key** (`adto_pub_…`) from the dashboard's Settings, SDK keys. Never put the account key in an app: it can delete links.
 - A [development build](https://docs.expo.dev/develop/development-builds/introduction/). The SDK has native code, which Expo Go cannot load: there links open, but no install is registered and nothing is kept between launches.
@@ -325,6 +325,7 @@ Each tap can be credited to one install only, so tap again before each retry. Th
 | `Adto is not initialized. Call Adto.initialize() first.` | A method ran before `initialize`. | Call `initialize` first. |
 | The iOS build fails to sign, naming Associated Domains | The Apple team is a free personal team, or the App ID lacks the capability. | Use a paid team, and enable Associated Domains on the App ID (EAS does it for you). |
 | The link opens the browser or the store | The domain is not verified for this build, or the native folders are older than your plugin options. | Run `Adto.diagnostics()`, check the dashboard record and fingerprint, then rebuild and reinstall. |
+| `onLinkClick` fires, but `linkResolution` is `null` | Collection is off, or the link's details did not arrive within about 4 seconds (since 1.3.0; before, 30). | Use `click.clickParams?.deepLink` or `click.slug`, or open a default screen. |
 | The app opens on an unmatched route screen | Expo Router read the link's path as a route. | Add [`+native-intent.ts`](#tell-expo-router-to-leave-link-urls-to-adto). |
 | `matched: false` with `installState: 'update'` | The device already had the app. | Delete the app first. |
 

@@ -14,7 +14,7 @@ final link = await adto.createReferralLink(customerId: currentUser.id);
 share(link.url); // e.g. https://acme.adto.app/r-3fa94c1b2e
 ```
 
-`createReferralLink` returns the user's referral link, creating it on the first call and returning the same link afterwards. It works with the app's ordinary SDK key, which cannot create other links. The link has no destination of its own: it opens the app, or sends the visitor to the store and your app's fallback URL, like any link bound to your app. `customerId` is the id you pass to `identify`. The link's campaign is `referral` unless you pass `campaign`. Slugs starting with `r-` belong to referral links: no other link or temporary link can take one.
+`createReferralLink` returns the user's referral link, creating it on the first call and returning the same link afterwards. It works with the app's ordinary SDK key, which cannot create other links. The link has no destination of its own: it opens the app, or sends the visitor to the store and your app's fallback URL, like any link bound to your app. With several apps, the link belongs to the app that made it (Flutter 1.5.3 and later, React Native 1.3.0 and later, and the iOS and Android SDKs). From an older version it belongs to your oldest app. `customerId` is the id you pass to `identify`. The link's campaign is `referral` unless you pass `campaign`. Slugs starting with `r-` belong to referral links: no other link or temporary link can take one.
 
 From a server, the same call is `POST /api/v1/referral-links` with `{"customer_id": "…"}`; it answers 201 with the new link, or 200 with the existing one.
 
