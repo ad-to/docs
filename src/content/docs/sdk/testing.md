@@ -7,7 +7,7 @@ sidebar:
 
 ## A test environment for debug builds
 
-Create a test environment in the dashboard (Settings → [Test environment](/dashboard/settings/#test-environment)): a second account, `t-<username>`, with the same apps. Give debug builds its SDK key, and its link host in their associated domains (`applinks:t-acme.adto.app` and the Android intent filter), so nothing you test reaches your live numbers:
+Create a test environment in the dashboard (Settings → Testing → [Test environment](/dashboard/settings/#test-environment)): a second account, `t-<username>`, with the same apps. Give debug builds its SDK key, and its link host in their associated domains (`applinks:t-acme.adto.app` and the Android intent filter), so nothing you test reaches your live numbers:
 
 ```dart
 await adto.initialize(AdtoConfig(

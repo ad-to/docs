@@ -9,7 +9,7 @@ Your links also send people to your website: the desktop QR page's website link,
 
 ## Set it up
 
-1. **List your website.** In [**Settings > Websites**](/dashboard/settings/#websites), add the address of each site, like `shop.example.com` (it must use `https`; `localhost:3000` works while you develop), up to 20. Add each subdomain on its own. With more than one app, pick the app each site belongs to. AdTo takes events only from a listed address. A [test environment](/dashboard/settings/#test-environment) has its own list.
+1. **List your website.** In [**Settings > Website > Websites**](/dashboard/settings/#websites), add the address of each site, like `shop.example.com` (it must use `https`; `localhost:3000` works while you develop), up to 20. Add each subdomain on its own. With more than one app, pick the app each site belongs to. AdTo takes events only from a listed address. A [test environment](/dashboard/settings/#test-environment) has its own list.
 
    From then on, a link that sends a visitor to a listed website [adds the click id](#the-click-id-on-your-links) to the address by itself.
 2. **Add the script** to every page, before your own code that calls it:
@@ -115,7 +115,7 @@ A click counts when it is one of your account's and no older than the app's **Pa
 
 ### The signature
 
-A page can say anything, so a user counts only with a signature your own server made. Create a signing secret in [**Settings > Web sign-ups**](/dashboard/settings/#web-sign-ups) (`idsec_` and 64 hex characters, shown once) and keep it on the server, never in the page.
+A page can say anything, so a user counts only with a signature your own server made. Create a signing secret in [**Settings > Website > Web sign-ups**](/dashboard/settings/#web-sign-ups) (`idsec_` and 64 hex characters, shown once) and keep it on the server, never in the page.
 
 The signature is one string:
 
@@ -231,8 +231,8 @@ The page is not told the answer, so a refusal is silent there. Find it in two pl
 | `signature_missing` | 422 | Pass `signature`. |
 | `signature_invalid` | 422 | The signature does not match this account and `customer_id`. Compare your code with [the test value](#the-signature); check that the page sends the same id the server signed, and that `account` is the username in `data-account`. Both times are whole seconds, not milliseconds, and the id must not be empty or `undefined`. |
 | `signature_expired` | 422 | Older than an hour, or dated more than 5 minutes ahead. Sign when you answer the sign-up or sign-in, and check the server's clock. |
-| `identify_not_set_up` | 422 | The account has no signing secret: create one in Settings > Web sign-ups. |
-| `origin_not_allowed` | 403 | The page's address is not in Settings > Websites, or `data-account` is wrong. Not listed under rejected requests. |
+| `identify_not_set_up` | 422 | The account has no signing secret: create one in Settings > Website > Web sign-ups. |
+| `origin_not_allowed` | 403 | The page's address is not in Settings > Website > Websites, or `data-account` is wrong. Not listed under rejected requests. |
 
 A refused call stores no customer and no sign-up.
 
@@ -442,4 +442,4 @@ Errors of `web-identify`: the `422` refusals [above](#when-a-call-is-refused), t
 
 ### Coming from site keys
 
-Site keys and `data-site-key` are gone, and a page that still has the old tag records nothing. List the website in Settings > Websites, then change the tag to `data-account="<username>"`.
+Site keys and `data-site-key` are gone, and a page that still has the old tag records nothing. List the website in Settings > Website > Websites, then change the tag to `data-account="<username>"`.

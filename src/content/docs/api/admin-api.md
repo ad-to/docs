@@ -128,7 +128,7 @@ See [Settings: Plan](/dashboard/settings/#plan).
 
 ## Test environment
 
-An account's test environment is a second account, `t-<username>`, with the same apps; see [Settings: Test environment](/dashboard/settings/#test-environment).
+An account's test environment is a second account, `t-<username>`, with the same apps; see [Settings → Testing → Test environment](/dashboard/settings/#test-environment).
 
 | Method and path | Auth | Purpose | Response |
 |---|---|---|---|

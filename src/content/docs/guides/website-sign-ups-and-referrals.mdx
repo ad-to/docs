@@ -19,7 +19,7 @@ This page goes from an empty account to the first `referral.converted`. The exam
 
 2. ## List your website
 
-   In [**Settings > Websites**](/dashboard/settings/#websites), enter the address your users sign up on, like `example.com`, and select **Add website**. Add each subdomain on its own: `www.example.com` and `app.example.com` are two addresses.
+   In [**Settings > Website > Websites**](/dashboard/settings/#websites), enter the address your users sign up on, like `example.com`, and select **Add website**. Add each subdomain on its own: `www.example.com` and `app.example.com` are two addresses.
 
    Two things follow from the list. AdTo takes calls only from a listed address, and a link that sends a visitor to one adds the click id to the address as `adto_click`.
 
@@ -33,7 +33,7 @@ This page goes from an empty account to the first `referral.converted`. The exam
 
 4. ## Add the script
 
-   Put the snippet on every page, before your own code that calls it. **Copy snippet** in Settings > Websites has your username in it.
+   Put the snippet on every page, before your own code that calls it. **Copy snippet** in Settings > Website > Websites has your username in it.
 
    ```html
    <script>window.adto = window.adto || [];</script>
@@ -48,11 +48,11 @@ This page goes from an empty account to the first `referral.converted`. The exam
 
 5. ## Create a signing secret
 
-   In [**Settings > Web sign-ups**](/dashboard/settings/#web-sign-ups), select **Create signing secret** and copy it: `idsec_` and 64 hex characters, shown once. Keep it on your server, in an environment variable or a secret store. It never goes into the page.
+   In [**Settings > Website > Web sign-ups**](/dashboard/settings/#web-sign-ups), select **Create signing secret** and copy it: `idsec_` and 64 hex characters, shown once. Keep it on your server, in an environment variable or a secret store. It never goes into the page.
 
 6. ## Sign each user on your server
 
-   A page can say anything, so AdTo counts a user only with a signature your server made. Make one when your server answers a sign-up or a sign-in, and hand it to the page with the user. To have your AI coding agent do this whole setup in your project's language, select **Copy steps for your AI assistant** in [**Settings > Web sign-ups**](/dashboard/settings/#web-sign-ups) and paste the prompt into it.
+   A page can say anything, so AdTo counts a user only with a signature your server made. Make one when your server answers a sign-up or a sign-in, and hand it to the page with the user. To have your AI coding agent do this whole setup in your project's language, select **Copy steps for your AI assistant** in [**Settings > Website > Web sign-ups**](/dashboard/settings/#web-sign-ups) and paste the prompt into it.
 
    <Tabs syncKey="server">
      <TabItem label="Laravel">
@@ -178,7 +178,7 @@ This page goes from an empty account to the first `referral.converted`. The exam
 | What you see | Look at |
 |---|---|
 | No `adto_click` in the address after the tap | The Fallback URL is not on a listed website (scheme, host and port must match), or a redirect of yours dropped the query string. |
-| The console shows `403` and `origin_not_allowed` | The page's address is not in Settings > Websites, or `data-account` is wrong. |
+| The console shows `403` and `origin_not_allowed` | The page's address is not in Settings > Website > Websites, or `data-account` is wrong. |
 | The console shows `422` and a `signature_…` reason | [When a call is refused](/sdk/web/#when-a-call-is-refused) says what each one means. |
 | The console shows `adto: identify not sent, it needs signature` (or `customerId`) | The page called `identify` without that value. Check that your server's answer reaches the page. |
 | Nothing in the console | The call was not made, or it was already sent on this page: a new signature alone does not send it again within the hour, so reload the page after you fix a refused call. `data-debug` has to be on the tag. Also check that a Content-Security-Policy or an ad blocker does not block `adto.js`, and turn on **Preserve log** if the page changes after the sign-up. |
