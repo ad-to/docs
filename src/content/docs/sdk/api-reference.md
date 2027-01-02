@@ -134,7 +134,7 @@ const AdtoConfig({
 | `pasteboard` | A copied AdTo link that names a click, read once at first launch | None (no required-reason API); iOS 16+ shows the paste alert | None; Android 12+ shows the clipboard notice |
 | `oemReferrers` | The Huawei, Samsung, Xiaomi and vivo store referrers (Android) | Not applicable | None of its own: the store's referrer for this install |
 | `appleSearchAdsToken` | The AdServices attribution token (iOS 14.3+), on by default; no IDFA, no prompt. Off with the Apple Ads switch in the dashboard ([Integrations → Apple Ads](/dashboard/apps/#apple-ads)) or a `collect` set without it | Advertising Data (analytics and developer advertising, linked, not tracking) | Not applicable |
-| `adId` | The IDFA after ATT, or the GAID, from `advertisingIdProvider` | Device ID used for tracking; the ATT prompt | Advertising ID; the `AD_ID` permission |
+| `adId` | The IDFA after ATT, or the GAID, from `advertisingIdProvider` | Device ID, linked to the user and used for tracking; the ATT prompt | Advertising ID; the `AD_ID` permission |
 
 Installs and link clicks carry the plain OS version (`17.5`, `14`) whatever `collect` names, when the phone gives one.
 
